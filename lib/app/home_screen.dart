@@ -90,7 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
       await session.load();
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ViewerScreen(session: session)));
-      session.save();
+      session.dispose();
     } on Object catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not open: $e')));
     } finally {

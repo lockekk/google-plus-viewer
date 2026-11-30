@@ -10,6 +10,7 @@ import '../app/session.dart';
 import '../app/stats_screen.dart';
 import '../core/model.dart';
 import '../core/options.dart';
+import '../core/planner.dart';
 import 'lightbox.dart';
 import 'page_sheet.dart';
 import 'style.dart';
@@ -49,6 +50,15 @@ class _ViewerScreenState extends State<ViewerScreen> {
     h['find'] = (a) async {
       final it = s.scan.items.firstWhere((i) => i.searchText.contains(a));
       await s.jumpToItem(it.id);
+    };
+    h['export'] = (dir) async {
+      final items = s.printableItems(fromPage: s.currentPage, toPage: s.currentPage + 30);
+      final o = s.options.copy()
+        ..split1 = SplitBy.none
+        ..split2 = SplitBy.none
+        ..maxFileMB = 0;
+      final plan = buildPlan(items, o);
+      await runExport(ExportJob(plan: plan, options: o, outDir: dir, session: s, copyMedia: true), (i, n, f, m) {});
     };
     h['hide'] = (_) async {
       final pg = s.pagination;

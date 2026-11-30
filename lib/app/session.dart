@@ -86,20 +86,24 @@ class ArchiveSession extends ChangeNotifier {
 
   void save() {
     _saveTimer?.cancel();
-    _saveTimer = Timer(const Duration(milliseconds: 400), () async {
-      final j = {
-        'options': options.toJson(),
-        'hidden': hidden.toList(),
-        'showHidden': showHidden,
-        'zoom': zoom,
-        'fitWidth': fitWidth,
-        'doc': docIndex,
-        'page': currentPage,
-      };
-      final tmp = File('$_statePath.tmp');
-      await tmp.writeAsString(jsonEncode(j));
-      await tmp.rename(_statePath);
-    });
+    _saveTimer = Timer(const Duration(milliseconds: 400), _writeNow);
+  }
+
+  void _writeNow() {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    final j = {
+      'options': options.toJson(),
+      'hidden': hidden.toList(),
+      'showHidden': showHidden,
+      'zoom': zoom,
+      'fitWidth': fitWidth,
+      'doc': docIndex,
+      'page': currentPage,
+    };
+    final tmp = File('$_statePath.tmp');
+    tmp.writeAsStringSync(jsonEncode(j));
+    tmp.renameSync(_statePath);
   }
 
   Future<void> openDoc(int index, {int? page, String? itemId}) async {
@@ -229,7 +233,7 @@ class ArchiveSession extends ChangeNotifier {
 
   @override
   void dispose() {
-    _saveTimer?.cancel();
+    if (_saveTimer != null) _writeNow();
     super.dispose();
   }
 }
