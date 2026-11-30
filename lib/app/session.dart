@@ -1,0 +1,235 @@
+// One open archive: options, hidden posts, the current document and its pages.
+// Everything the user changes is saved to <library>/<id>/state.json.
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
+
+import '../core/library.dart';
+import '../core/model.dart';
+import '../core/options.dart';
+import '../core/planner.dart';
+import '../viewer/blocks.dart';
+import '../viewer/paginator.dart';
+import '../viewer/style.dart';
+
+class ArchiveSession extends ChangeNotifier {
+  ArchiveSession({required this.meta, required this.scan, required this.library})
+      : media = LibraryMediaStore(library.filesDirOf(meta.id));
+
+  final ArchiveMeta meta;
+  final ArchiveScan scan;
+  final LibraryStore library;
+  final LibraryMediaStore media;
+
+  ConvertOptions options = ConvertOptions()
+    ..excludedTypes = {}
+    ..split1 = SplitBy.section
+    ..split2 = SplitBy.year
+    ..maxFileMB = 0;
+  Set<String> hidden = {};
+  bool showHidden = true;
+  double zoom = 1.25;
+  bool fitWidth = true;
+
+  late Plan plan;
+  int docIndex = 0;
+  Pagination? pagination;
+  bool paginating = false;
+  double progress = 0;
+  int currentPage = 0;
+
+  /// Set by the viewer when a page should be scrolled to after layout.
+  int? pendingPage;
+
+  late VStyle style = VStyle(cjk: scan.cjkRatio > 0.3, fs: options.fontSize);
+  int _gen = 0;
+  Timer? _saveTimer;
+
+  String get _statePath => p.join(library.dirOf(meta.id), 'state.json');
+
+  PlannedFile? get doc => docIndex < plan.files.length ? plan.files[docIndex] : null;
+
+  Future<void> load() async {
+    try {
+      final f = File(_statePath);
+      if (await f.exists()) {
+        final j = (jsonDecode(await f.readAsString()) as Map).cast<String, Object?>();
+        if (j['options'] is Map) {
+          options = ConvertOptions.fromJson((j['options'] as Map).cast<String, Object?>())..maxFileMB = 0;
+        }
+        hidden = ((j['hidden'] as List?) ?? const []).cast<String>().toSet();
+        showHidden = j['showHidden'] != false;
+        zoom = (j['zoom'] as num?)?.toDouble() ?? zoom;
+        fitWidth = j['fitWidth'] != false;
+        docIndex = (j['doc'] as num?)?.toInt() ?? 0;
+        pendingPage = (j['page'] as num?)?.toInt();
+      }
+    } on Object {
+      // A damaged state file just means defaults.
+    }
+    style = VStyle(cjk: scan.cjkRatio > 0.3, fs: options.fontSize);
+    _replan();
+    await openDoc(docIndex.clamp(0, plan.files.isEmpty ? 0 : plan.files.length - 1), page: pendingPage);
+  }
+
+  void _replan() {
+    // The viewer shows hidden posts (as slim bars), so they stay in the plan.
+    final o = options.copy()
+      ..excludedIds = {}
+      ..maxFileMB = 0;
+    plan = buildPlan(scan.items, o);
+  }
+
+  void save() {
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 400), () async {
+      final j = {
+        'options': options.toJson(),
+        'hidden': hidden.toList(),
+        'showHidden': showHidden,
+        'zoom': zoom,
+        'fitWidth': fitWidth,
+        'doc': docIndex,
+        'page': currentPage,
+      };
+      final tmp = File('$_statePath.tmp');
+      await tmp.writeAsString(jsonEncode(j));
+      await tmp.rename(_statePath);
+    });
+  }
+
+  Future<void> openDoc(int index, {int? page, String? itemId}) async {
+    if (plan.files.isEmpty) {
+      pagination = Pagination([VPage()], {}, []);
+      notifyListeners();
+      return;
+    }
+    docIndex = index.clamp(0, plan.files.length - 1);
+    await _paginate();
+    if (itemId != null) {
+      pendingPage = pagination?.itemPage[itemId];
+    } else {
+      pendingPage = page ?? 0;
+    }
+    save();
+    notifyListeners();
+  }
+
+  Future<void> _paginate() async {
+    final gen = ++_gen;
+    paginating = true;
+    progress = 0;
+    notifyListeners();
+    final f = plan.files[docIndex];
+    final builder = BlockBuilder(style, options, hidden: hidden, showHidden: showHidden);
+    try {
+      final result = await paginate(
+        f.items,
+        builder,
+        style,
+        onePerPage: options.onePostPerPage,
+        onProgress: (v) {
+          if (gen != _gen) return;
+          progress = v;
+          notifyListeners();
+        },
+        isCancelled: () => gen != _gen,
+      );
+      if (gen != _gen) return;
+      pagination = result;
+    } on PaginationCancelled {
+      return;
+    }
+    paginating = false;
+    notifyListeners();
+  }
+
+  /// Re-lays out the current document, staying near the current item.
+  Future<void> relayout({bool replan = false}) async {
+    final pg = pagination;
+    String? anchor;
+    if (pg != null) {
+      // The first item on the current page.
+      for (final e in pg.itemPage.entries) {
+        if (e.value == currentPage) {
+          anchor = e.key;
+          break;
+        }
+      }
+    }
+    style = VStyle(cjk: scan.cjkRatio > 0.3, fs: options.fontSize);
+    if (replan) {
+      final title = doc?.title;
+      _replan();
+      final i = plan.files.indexWhere((f) => f.title == title);
+      docIndex = i < 0 ? 0 : i;
+    }
+    await openDoc(docIndex, itemId: anchor, page: anchor == null ? currentPage : null);
+  }
+
+  bool isHidden(String id) => hidden.contains(id);
+
+  Future<void> toggleHidden(String id) async {
+    if (!hidden.remove(id)) hidden.add(id);
+    save();
+    await relayout();
+  }
+
+  Future<void> setShowHidden(bool v) async {
+    showHidden = v;
+    save();
+    await relayout();
+  }
+
+  void setZoom(double z, {bool fit = false}) {
+    zoom = z.clamp(0.4, 4.0);
+    fitWidth = fit;
+    save();
+    notifyListeners();
+  }
+
+  void setPage(int i) {
+    if (i == currentPage) return;
+    currentPage = i;
+    save();
+    notifyListeners();
+  }
+
+  /// Items to print or export: the current document without hidden posts.
+  List<Item> printableItems({int? fromPage, int? toPage}) {
+    final f = doc;
+    final pg = pagination;
+    if (f == null) return [];
+    return f.items.where((i) {
+      if (hidden.contains(i.id)) return false;
+      if (fromPage == null || pg == null) return true;
+      final at = pg.itemPage[i.id];
+      return at != null && at >= fromPage && at <= (toPage ?? fromPage);
+    }).toList();
+  }
+
+  /// Finds the document and page of an item, opening it.
+  Future<void> jumpToItem(String id) async {
+    for (var i = 0; i < plan.files.length; i++) {
+      if (plan.files[i].items.any((x) => x.id == id)) {
+        if (i == docIndex && pagination != null) {
+          pendingPage = pagination!.itemPage[id];
+          notifyListeners();
+        } else {
+          await openDoc(i, itemId: id);
+        }
+        return;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _saveTimer?.cancel();
+    super.dispose();
+  }
+}
