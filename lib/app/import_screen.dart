@@ -264,6 +264,7 @@ class _ImportScreenState extends State<ImportScreen> {
 }
 
 Future<void> revealInFiles(String path) async {
+  path = p.normalize(path);
   if (Platform.isMacOS) {
     await Process.run('open', [path]);
   } else if (Platform.isWindows) {
@@ -276,6 +277,8 @@ Future<void> revealInFiles(String path) async {
 /// Opens the folder holding [file], with the file selected where the system
 /// file manager supports it.
 Future<void> revealFile(String file) async {
+  // Explorer only understands backslashes.
+  file = p.normalize(file);
   if (Platform.isMacOS) {
     await Process.run('open', ['-R', file]);
   } else if (Platform.isWindows) {

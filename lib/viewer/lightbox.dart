@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart' as mk;
 import 'package:media_kit_video/media_kit_video.dart';
 
+import '../app/import_screen.dart' show revealFile;
 import '../app/keys.dart';
 import '../core/model.dart';
 
@@ -76,15 +77,7 @@ class _LightboxState extends State<Lightbox> {
     _pc.animateToPage(n, duration: const Duration(milliseconds: 180), curve: Curves.easeOut);
   }
 
-  Future<void> _reveal(String path) async {
-    if (Platform.isMacOS) {
-      await Process.run('open', ['-R', path]);
-    } else if (Platform.isWindows) {
-      await Process.run('explorer', ['/select,', path]);
-    } else {
-      await Process.run('xdg-open', [File(path).parent.path]);
-    }
-  }
+  Future<void> _reveal(String path) => revealFile(path);
 
   @override
   Widget build(BuildContext context) {

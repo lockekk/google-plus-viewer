@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:googleplug2pdf/core/crc32.dart';
+import 'package:googleplug2pdf/core/library.dart';
 import 'package:googleplug2pdf/core/media_resolver.dart';
 import 'package:googleplug2pdf/core/model.dart';
 import 'package:googleplug2pdf/core/model_json.dart';
@@ -189,5 +190,15 @@ void main() {
     expect(s.commentsReceived, 1);
     expect(s.plusOnesReceived, 2);
     expect(s.hashtags['#hello'], 1);
+  });
+
+  test('file names Windows can store', () {
+    expect(windowsSafeName('a:b?.jpg'), 'a_b_.jpg');
+    expect(windowsSafeName('Notes from the trip...'), 'Notes from the trip___');
+    expect(windowsSafeName('ends with space '), 'ends with space_');
+    expect(windowsSafeName('CON'), '_CON');
+    expect(windowsSafeName('com1.txt'), '_com1.txt');
+    expect(windowsSafeName('console.html'), 'console.html');
+    expect(windowsSafeName('北京 下雨.html'), '北京 下雨.html');
   });
 }

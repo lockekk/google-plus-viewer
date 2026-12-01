@@ -240,14 +240,21 @@ class LibraryStore {
 
   /// Keeps a path inside the destination (no "..", no absolute paths).
   static String _safeRelative(String path) {
-    final parts = path.split('/').where((s) => s.isNotEmpty && s != '.' && s != '..').map((s) {
-      // Characters Windows can't store in a file name.
-      return Platform.isWindows ? s.replaceAll(RegExp(r'[<>:"\\|?*]'), '_') : s;
-    }).toList();
+    final parts = path.split('/').where((s) => s.isNotEmpty && s != '.' && s != '..').map((s) => Platform.isWindows ? windowsSafeName(s) : s).toList();
     return p.joinAll(parts);
   }
 
   static String fileOnDisk(String filesDir, String archivePath) => p.join(filesDir, _safeRelative(archivePath));
+}
+
+/// [name] as Windows can store it: characters it forbids become '_', as do
+/// a trailing dot or space (Windows drops them, so two names would clash),
+/// and device names such as CON or COM1 get a leading '_'.
+String windowsSafeName(String name) {
+  var w = name.replaceAll(RegExp(r'[<>:"\\|?*\x00-\x1f]'), '_');
+  w = w.replaceAllMapped(RegExp(r'[. ]+$'), (m) => '_' * m[0]!.length);
+  if (RegExp(r'^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$', caseSensitive: false).hasMatch(w)) w = '_$w';
+  return w;
 }
 
 /// Media from a library folder.

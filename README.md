@@ -26,7 +26,7 @@ Requires Flutter 3.47 or later.
 
 ```sh
 flutter pub get
-flutter run -d macos        # macOS is the primary target today
+flutter run -d macos        # or -d linux, -d windows
 flutter build macos
 ```
 
@@ -41,7 +41,25 @@ flutter build linux        # build/linux/x64/release/bundle/googleplug2pdf
 
 The library is kept in `~/.local/share/com.lockekk.googleplug2pdf/Library`. Printing uses the GTK print dialog, and video uses [media_kit](https://github.com/media-kit/media-kit) with `libmpv`. The first build downloads PDFium for the printing plugin, so it needs internet access.
 
-Windows builds are planned; the code is cross-platform.
+Packages, written to `dist/` (each starts with a clean build):
+
+```sh
+linux/packaging/build_deb.sh        # googleplug2pdf_<version>_amd64.deb: /opt/googleplug2pdf, menu entry, apt pulls in GTK and libmpv
+linux/packaging/build_appimage.sh   # Google+_Archive_Viewer-<version>-x86_64.AppImage: libmpv and codecs bundled
+```
+
+The AppImage script downloads [linuxdeploy](https://github.com/linuxdeploy/linuxdeploy) once into `~/.cache/googleplug2pdf-tools`. It bundles libmpv and its codecs and uses the system's GTK, graphics and audio libraries, so it runs on distributions at least as new as the one it was built on.
+
+### Windows
+
+Needs Flutter with Windows desktop support (Visual Studio 2022 with "Desktop development with C++"). In PowerShell:
+
+```powershell
+flutter build windows                                            # build\windows\x64\runner\Release\googleplug2pdf.exe
+powershell -ExecutionPolicy Bypass -File windows\packaging\build_windows.ps1
+```
+
+The script writes a portable zip to `dist\` (with the Visual C++ runtime included) and, if [Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed, an installer. The library is kept in `%APPDATA%\com.lockekk\Google+ Archive Viewer\Library`. Paths longer than 260 characters are supported, and file names Windows can't store (trailing dots, `CON`, `:` and similar) are renamed when importing.
 
 ### Command-line export
 
