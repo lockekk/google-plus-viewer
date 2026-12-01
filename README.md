@@ -1,45 +1,47 @@
-<img src="assets/icon/app_icon_source.png" width="128" alt="Google+ Archive Viewer icon">
+**简体中文** · [繁體中文](README.zh-TW.md) · [English](README.en.md)
 
-# Google+ Archive Viewer
+<img src="assets/icon/app_icon_source.png" width="128" alt="Google+ 存档查看器图标">
 
-Read your old Google+ again.
+# Google+ 存档查看器
 
-Google+ closed in 2019. If you saved your posts with Google Takeout, what you have is a zip of thousands of HTML files with broken photo links, impossible to browse. This desktop app opens that zip and turns it into something you can read, search and keep: your posts, photos, videos, comments, events and communities, laid out as clean pages like a book.
+重新翻开你的 Google+。
 
-It runs on macOS, Linux and Windows, entirely on your computer. Nothing is uploaded.
+Google+ 已于 2019 年关闭。如果你当年用 Google Takeout 导出过数据，手上留下的是一个 zip：里面是成千上万个 HTML 文件，照片链接大多失效，根本没法浏览。这个桌面应用可以打开它，把你的帖子、照片、视频、评论、活动和社群排成像书一样整齐的页面，让你能阅读、搜索、保存。
 
-## What you can do with it
+支持 macOS、Linux 和 Windows，全部在你自己的电脑上运行，不上传任何内容。界面提供简体中文（默认）、繁體中文和 English，可在资料库页面的语言菜单中切换。
 
-- **Read your whole Google+ history** as paged sheets, one or two pages side by side. Photos are sharp, GIFs move, videos and audio play right on the page, and a click opens a photo full size.
-- **Find anything.** Search by words (posts, comments, links, places, captions, hashtags) or by person: everything someone wrote, commented on, +1'd, reshared or was invited to. Narrow it to a time range, sort it, and fold the hits about one post into a single row. Every search is kept in a history table. Click any name or hashtag in your posts to search for it.
-- **Go back and forth** like in a browser: open a search result, then press Back (or your mouse's back button) to return to the results exactly as you left them.
-- **See your story in numbers.** Activity over the years with peak days explained, a calendar heatmap, when in the week you posted, streaks and silences, your top posts, the people you talked with most and how that changed, words and hashtags, places, events, circles and communities. Click a chart to jump to those posts, or save the whole page as an image.
-- **Keep it tidy.** Hide posts you'd rather not see, show or hide comments, and delete a photo or video you don't want kept; a placeholder takes its place.
-- **Print or make PDFs**: one document or everything, split by year, month, section, post type or audience, with a cover and table of contents. Original photo quality is kept, and videos and GIFs can be copied next to the PDFs.
-- **Copy text** from any page.
+## 能做什么
 
-## What it understands
+- **阅读完整的 Google+ 历史**：按页显示，可单页或双页并排。照片清晰，GIF 会动，视频和音频直接在页面上播放，点一下照片就能看大图。超过 20 行的长帖子会自动折叠，点“显示更多”展开；工具栏上有一键全部折叠或展开的开关。
+- **什么都能找到**：按文字搜索（帖子、评论、链接、地点、照片说明、话题标签），或按人物搜索：某人写的、评论的、+1 的、转发的或受邀参加的全部内容。可以限定时间范围、排序，同一篇帖子的多条结果可折叠成一行。每次搜索都会保存在搜索记录里。点击帖子里的任何名字或话题标签，就能直接搜索。
+- **像浏览器一样前进后退**：打开一条搜索结果，再按后退（或鼠标侧键），就回到刚才的结果列表，位置不变。后退到最开始的位置就停下，不会退出存档；要回到资料库，请点“资料库”按钮。
+- **用数字回顾你的故事**：历年的活跃程度（并说明高峰日都在聊什么）、日历热力图、一周中什么时候发帖、最长连续发帖和最长沉默期、热门帖子、和你互动最多的人及其变化、常用词语和话题标签、地点、活动、圈子和社群。点图表就能跳到对应的帖子，也可以把整页保存为图片。
+- **保持整洁**：隐藏不想再看到的帖子，显示或隐藏评论，删除不想保留的照片或视频（原位置会显示占位图）。
+- **打印或生成 PDF**：可以导出当前文档或全部内容，按年份、月份、分类、帖子类型或分享对象拆分，带封面和目录。照片保持原始画质，视频和 GIF 可以复制到 PDF 旁边。
+- **复制文字**：任何页面上的文字都能选中复制。
 
-Posts (text, photos, albums, videos, links, reshares, polls, check-ins, community and collection cards), comments, +1s, reshares, who a post was shared with, events (guests, RSVPs, their posts and photos), your activity log (comments and +1s on other people's posts, poll votes), communities, collections, circles, +1'd websites, and photos that no post shows.
+## 能读懂哪些内容
 
-It works with Takeouts in any language, reads both the HTML and JSON formats, finds photos whose links Takeout broke, merges exports split into several zips, and shows Google+'s own formatting (`*bold*`, `_italic_`, `-strike-`).
+帖子（文字、照片、相册、视频、链接、转发、投票、签到、社群和收藏集卡片）、评论、+1、转发、帖子的分享对象、活动（来宾、回复、活动中的帖子和照片）、你的动态记录（在他人帖子上的评论和 +1、投票）、社群、收藏集、圈子、网站上的 +1，以及没有出现在任何帖子里的照片。
 
-## Getting started
+任何语言的 Takeout 导出都能读，HTML 和 JSON 两种格式都支持；能找回被 Takeout 弄断链接的照片，能合并拆成多个 zip 的导出，也会显示 Google+ 自己的文字格式（`*粗体*`、`_斜体_`、`-删除线-`）。
 
-1. Get your Google+ export (a `takeout-….zip`). Takeouts made before April 2019 have it; Google no longer offers Google+ exports.
-2. Install the app for your system (see [BUILDING.md](BUILDING.md) to build it):
-   - **macOS**: open the `.dmg` and drag the app to Applications. It isn't notarized, so the first time, right-click it and choose **Open** (or run `xattr -dr com.apple.quarantine "/Applications/Google+ Archive Viewer.app"`).
-   - **Linux**: install the `.deb`, or run the `.AppImage` (it needs `libmpv2`: `sudo apt install libmpv2`).
-   - **Windows**: run the installer, or unzip the portable version.
-3. Click **Import zip files…** (or drop the zip on the window). The app shows what's inside and how much space the copy needs, and copies nothing until you confirm. Your zip is only ever read, never changed.
-4. Open the archive and start reading. Next time it opens instantly, where you left off.
+## 开始使用
 
-Press **⌘/** (Ctrl+/ on Linux and Windows) on any screen to see its keyboard shortcuts.
+1. 准备好你的 Google+ 导出文件（`takeout-….zip`）。2019 年 4 月以前做的 Takeout 里才有 Google+ 数据，现在 Google 已经不再提供。
+2. 安装适合你系统的版本（自行构建请看 [BUILDING.md](BUILDING.md)）：
+   - **macOS**：打开 `.dmg`，把应用拖到“应用程序”。应用没有经过 Apple 公证，第一次打开时请右键点它并选择“打开”（或在终端运行 `xattr -dr com.apple.quarantine "/Applications/Google+ Archive Viewer.app"`）。
+   - **Linux**：安装 `.deb`，或直接运行 `.AppImage`（需要 `libmpv2`：`sudo apt install libmpv2`）。
+   - **Windows**：运行安装程序，或解压便携版。
+3. 点“导入 zip 文件…”（或直接把 zip 拖到窗口上）。应用会先显示里面有什么、复制需要多少空间，确认之后才开始复制。你的 zip 只会被读取，绝不会被修改。
+4. 打开存档开始阅读。下次打开会立即显示，并回到上次看到的位置。
 
-## Privacy
+在任何页面按 **⌘/**（Linux 和 Windows 上是 Ctrl+/）可查看该页面的键盘快捷键。
 
-Everything stays on your computer. The app never uploads anything, and it only downloads if you turn on "fetch online images" for photos that were never in the export.
+## 隐私
 
-## License
+所有内容都留在你的电脑上。应用不会上传也不会下载任何东西。（[BUILDING.md](BUILDING.md) 中的命令行 PDF 工具只有在你加上 `--fetch` 时，才会尝试下载导出中本来就没有的照片。）
 
-MIT for the code (see `LICENSE`). The bundled Noto fonts are under the SIL Open Font License (`assets/fonts/OFL.txt`, `assets/fonts/LICENSE-emoji.txt`).
+## 许可
+
+代码采用 MIT 许可（见 `LICENSE`）。随附的 Noto 字体采用 SIL Open Font License（`assets/fonts/OFL.txt`、`assets/fonts/LICENSE-emoji.txt`）。
