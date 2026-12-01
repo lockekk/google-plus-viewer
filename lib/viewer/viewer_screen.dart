@@ -50,13 +50,18 @@ class _ViewerScreenState extends State<ViewerScreen> {
   void initState() {
     super.initState();
     s.addListener(_changed);
+    // Reopened in two-page view: the pages get the width, as when switching.
+    if (s.dualPage) {
+      _sidebarBeforeDual = true;
+      _sidebar = false;
+    }
     _scroll.addListener(_onScroll);
     final h = DevHarness.instance.handlers;
     h['page'] = (a) => _goTo((int.tryParse(a) ?? 1) - 1);
     h['doc'] = (a) => s.openDoc((int.tryParse(a) ?? 1) - 1);
     h['stats'] = (_) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StatsScreen(session: s)));
     h['search'] = (a) => _openSearch(a.isEmpty ? null : a);
-    h['dual'] = (a) => s.setDualPage(a != 'off');
+    h['dual'] = (a) => _setDual(a != 'off');
     h['nav'] = (a) => a == 'forward' ? _forward() : _back();
     h['zoom'] = (a) => s.setZoom(double.tryParse(a) ?? 1, fit: a == 'fit');
     h['find'] = (a) async {
@@ -254,7 +259,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _goTo(p));
   }
 
-  Widget _toolbar(int total) => LayoutBuilder(builder: (context, c) => _toolbarRow(total, compact: c.maxWidth < 1280, labels: c.maxWidth >= 1360));
+  Widget _toolbar(int total) => LayoutBuilder(builder: (context, c) => _toolbarRow(total, compact: c.maxWidth < 1280, labels: c.maxWidth >= 1600));
 
   /// [compact]: a narrow window, where View options, Print and Keyboard
   /// shortcuts move into a "More" menu so the title keeps its room.
