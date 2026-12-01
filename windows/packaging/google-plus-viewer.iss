@@ -30,7 +30,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutDir}
 OutputBaseFilename=Google+_Archive_Viewer-{#AppVersion}-setup
 SetupIconFile=..\runner\resources\app_icon.ico
-UninstallDisplayIcon={app}\googleplug2pdf.exe
+UninstallDisplayIcon={app}\google-plus-viewer.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -43,8 +43,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#BundleDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Google+ Archive Viewer"; Filename: "{app}\googleplug2pdf.exe"
-Name: "{autodesktop}\Google+ Archive Viewer"; Filename: "{app}\googleplug2pdf.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Google+ Archive Viewer"; Filename: "{app}\google-plus-viewer.exe"
+Name: "{autodesktop}\Google+ Archive Viewer"; Filename: "{app}\google-plus-viewer.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\googleplug2pdf.exe"; Description: "{cm:LaunchProgram,Google+ Archive Viewer}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\google-plus-viewer.exe"; Description: "{cm:LaunchProgram,Google+ Archive Viewer}"; Flags: nowait postinstall skipifsilent

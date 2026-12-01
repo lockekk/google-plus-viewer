@@ -2,8 +2,8 @@
 //   dart run tool/search_check.dart <library-root> <content|person> <text> [from yyyy-mm-dd] [to yyyy-mm-dd]
 import 'dart:io';
 
-import 'package:googleplug2pdf/core/library.dart';
-import 'package:googleplug2pdf/core/search.dart';
+import 'package:google_plus_viewer/core/library.dart';
+import 'package:google_plus_viewer/core/search.dart';
 
 Future<void> main(List<String> a) async {
   if (a.length < 3) {

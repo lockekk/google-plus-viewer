@@ -3,10 +3,10 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:googleplug2pdf/core/model.dart';
-import 'package:googleplug2pdf/viewer/blocks.dart';
-import 'package:googleplug2pdf/viewer/media_tiles.dart';
-import 'package:googleplug2pdf/viewer/style.dart';
+import 'package:google_plus_viewer/core/model.dart';
+import 'package:google_plus_viewer/viewer/blocks.dart';
+import 'package:google_plus_viewer/viewer/media_tiles.dart';
+import 'package:google_plus_viewer/viewer/style.dart';
 
 class _Scope implements ViewerScope {
   final hidden = <String>[];

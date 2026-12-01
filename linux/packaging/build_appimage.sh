@@ -12,7 +12,7 @@
 # mpv abort when a video starts. If libmpv is missing, AppRun says which
 # package to install.
 #
-# Downloads appimagetool once into ~/.cache/googleplug2pdf-tools.
+# Downloads appimagetool once into ~/.cache/google-plus-viewer-tools.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -27,14 +27,14 @@ if [[ "${1:-}" != "--no-build" ]]; then
 fi
 
 bundle="build/linux/x64/release/bundle"
-[[ -x "$bundle/googleplug2pdf" ]] || { echo "No build at $bundle" >&2; exit 1; }
+[[ -x "$bundle/google-plus-viewer" ]] || { echo "No build at $bundle" >&2; exit 1; }
 
 if ! { command -v ldconfig >/dev/null && ldconfig -p || /sbin/ldconfig -p; } 2>/dev/null | grep -q 'libmpv\.so\.[12]'; then
   echo "Warning: libmpv is not installed here (sudo apt install libmpv2); the AppImage still needs it on the PC that runs it." >&2
 fi
 
 arch="$(uname -m)"
-tools="$HOME/.cache/googleplug2pdf-tools"
+tools="$HOME/.cache/google-plus-viewer-tools"
 tool="$tools/appimagetool-$arch.AppImage"
 if [[ ! -x "$tool" ]]; then
   mkdir -p "$tools"
@@ -50,10 +50,10 @@ mkdir -p "$appdir/usr/bin" "$appdir/usr/share/applications" "$appdir/usr/share/i
 
 # Flutter's bundle must stay together: the binary finds lib/ and data/ next to it.
 cp -a "$bundle/." "$appdir/usr/bin/"
-cp linux/packaging/googleplug2pdf.desktop "$appdir/usr/share/applications/"
-cp linux/packaging/googleplug2pdf.desktop "$appdir/"
-cp linux/runner/resources/app_icon.png "$appdir/usr/share/icons/hicolor/256x256/apps/googleplug2pdf.png"
-cp linux/runner/resources/app_icon.png "$appdir/googleplug2pdf.png"
+cp linux/packaging/google-plus-viewer.desktop "$appdir/usr/share/applications/"
+cp linux/packaging/google-plus-viewer.desktop "$appdir/"
+cp linux/runner/resources/app_icon.png "$appdir/usr/share/icons/hicolor/256x256/apps/google-plus-viewer.png"
+cp linux/runner/resources/app_icon.png "$appdir/google-plus-viewer.png"
 cp linux/runner/resources/app_icon.png "$appdir/.DirIcon"
 
 cat > "$appdir/AppRun" <<'EOF'
@@ -84,7 +84,7 @@ Install it, then start the app again:
   echo "$msg" >&2
   exit 1
 fi
-exec "$HERE/usr/bin/googleplug2pdf" "$@"
+exec "$HERE/usr/bin/google-plus-viewer" "$@"
 EOF
 chmod +x "$appdir/AppRun"
 

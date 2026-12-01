@@ -92,9 +92,9 @@ BEGIN
             VALUE "CompanyName", "com.lockekk" "\0"
             VALUE "FileDescription", "Google+ Archive Viewer" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "googleplug2pdf" "\0"
+            VALUE "InternalName", "google-plus-viewer" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 Locke Huang. MIT License." "\0"
-            VALUE "OriginalFilename", "googleplug2pdf.exe" "\0"
+            VALUE "OriginalFilename", "google-plus-viewer.exe" "\0"
             VALUE "ProductName", "Google+ Archive Viewer" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END

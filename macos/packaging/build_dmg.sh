@@ -23,7 +23,7 @@ if [[ "${1:-}" != "--no-build" ]]; then
   flutter build macos --release
 fi
 
-built="build/macos/Build/Products/Release/googleplug2pdf.app"
+built="build/macos/Build/Products/Release/google-plus-viewer.app"
 [[ -d "$built" ]] || { echo "No build at $built" >&2; exit 1; }
 
 version="$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)"

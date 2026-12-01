@@ -3,9 +3,12 @@ import 'package:media_kit/media_kit.dart';
 
 import 'app/dev_harness.dart';
 import 'app/home_screen.dart';
+import 'app/migrate.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Before anything reads settings or the library.
+  await migrateOldAppData();
   MediaKit.ensureInitialized();
   DevHarness.instance.start();
   runApp(const App());

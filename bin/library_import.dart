@@ -2,9 +2,9 @@
 //   dart run bin/library_import.dart <library-root> <zip-or-folder>...
 import 'dart:io';
 
-import 'package:googleplug2pdf/core/library.dart';
-import 'package:googleplug2pdf/core/scanner.dart';
-import 'package:googleplug2pdf/core/sources.dart';
+import 'package:google_plus_viewer/core/library.dart';
+import 'package:google_plus_viewer/core/scanner.dart';
+import 'package:google_plus_viewer/core/sources.dart';
 
 Future<void> main(List<String> args) async {
   if (args.length < 2) {

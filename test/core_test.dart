@@ -5,23 +5,24 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:googleplug2pdf/app/background.dart';
-import 'package:googleplug2pdf/app/import_screen.dart' show scanJob, importJob;
-import 'package:googleplug2pdf/core/crc32.dart';
-import 'package:googleplug2pdf/core/library.dart';
-import 'package:googleplug2pdf/core/media_resolver.dart';
-import 'package:googleplug2pdf/core/model.dart';
-import 'package:googleplug2pdf/core/model_json.dart';
-import 'package:googleplug2pdf/core/options.dart';
-import 'package:googleplug2pdf/core/parse_html.dart';
-import 'package:googleplug2pdf/core/parse_json.dart';
-import 'package:googleplug2pdf/core/planner.dart';
-import 'package:googleplug2pdf/core/render/text.dart';
-import 'package:googleplug2pdf/core/rich.dart';
-import 'package:googleplug2pdf/core/scanner.dart';
-import 'package:googleplug2pdf/core/sources.dart';
-import 'package:googleplug2pdf/core/stats.dart';
-import 'package:googleplug2pdf/core/zip_reader.dart';
+import 'package:google_plus_viewer/app/background.dart';
+import 'package:google_plus_viewer/app/import_screen.dart' show scanJob, importJob;
+import 'package:google_plus_viewer/app/migrate.dart' show moveAppData;
+import 'package:google_plus_viewer/core/crc32.dart';
+import 'package:google_plus_viewer/core/library.dart';
+import 'package:google_plus_viewer/core/media_resolver.dart';
+import 'package:google_plus_viewer/core/model.dart';
+import 'package:google_plus_viewer/core/model_json.dart';
+import 'package:google_plus_viewer/core/options.dart';
+import 'package:google_plus_viewer/core/parse_html.dart';
+import 'package:google_plus_viewer/core/parse_json.dart';
+import 'package:google_plus_viewer/core/planner.dart';
+import 'package:google_plus_viewer/core/render/text.dart';
+import 'package:google_plus_viewer/core/rich.dart';
+import 'package:google_plus_viewer/core/scanner.dart';
+import 'package:google_plus_viewer/core/sources.dart';
+import 'package:google_plus_viewer/core/stats.dart';
+import 'package:google_plus_viewer/core/zip_reader.dart';
 
 const postHtml = '''<html><head><meta charset="utf-8"></head><body><div style="margin-bottom:1em;"><div style="display:flex; align-items:center"><span><img class="author-photo" src="https://example.com/a.jpg" alt="Ada Example"><a href="https://plus.google.com/+Ada" class="author">Ada Example</a></span> - <a href="https://plus.google.com/+Ada/posts/abc">2014-07-30 01:47:35+1200</a><span> - Updated: 2014-07-30 02:00:00+1200</span></div><div class="main-content">你好，世界 #hello<br>Second line <a class="proflink" href="https://plus.google.com/1">Bob</a></div><div class="album"><a href="../Photos/Photos%20from%20posts/2014-07-30/p1.jpg" class="media-link"><img src="../Photos/Photos%20from%20posts/2014-07-30/p1.jpg" class="media"></a><a href="../Photos/Photos%20from%20posts/WRONG/p2.png" class="media-link"><img src="../Photos/Photos%20from%20posts/WRONG/p2.png" class="media"></a></div></div><div class="visibility">Shared with: Public, <a href="https://plus.google.com/circles/x">Friends</a>, <a href="https://plus.google.com/2">Carol</a></div><div class="post-activity"><div class="plus-oners">+1'd by: <a href="https://plus.google.com/3">Dan</a>, <a href="https://plus.google.com/4">Eve</a></div></div><div class="comments"><div class="comment"><a href="https://plus.google.com/3" class="author">Dan</a><span class="time"> - 2014-07-30 01:50:00+1200</span><div class="comment-content">Nice!</div></div></div></body></html>''';
 
@@ -181,6 +182,24 @@ void main() {
     final lib = '${dir.path}/lib';
     final r = await BackgroundJob.start<Object?>(importJob([zip.path], lib, scan), progress.add).result as List;
     expect((r[0] as Map)['itemCount'], scan.items.length);
+    await dir.delete(recursive: true);
+  });
+
+  test('data from the old app id moves to the new folder once', () async {
+    final dir = await Directory.systemTemp.createTemp('gp2p');
+    final old = '${dir.path}/com.lockekk.googleplug2pdf', now = '${dir.path}/com.lockekk.googleplusviewer';
+    await Directory('$old/Library/a1').create(recursive: true);
+    await File('$old/Library/a1/meta.json').writeAsString('{}');
+    await File('$old/shared_preferences.json').writeAsString('{"flutter.libraryRoot":"/x"}');
+    await moveAppData(old, now);
+    expect(await File('$now/Library/a1/meta.json').exists(), isTrue);
+    expect(await File('$now/shared_preferences.json').readAsString(), contains('libraryRoot'));
+    expect(await Directory(old).exists(), isFalse, reason: 'emptied old folder is removed');
+    // Nothing to move the second time, and nothing already there is replaced.
+    await Directory('$old/Library').create(recursive: true);
+    await moveAppData(old, now);
+    expect(await File('$now/Library/a1/meta.json').exists(), isTrue);
+    expect(await Directory('$old/Library').exists(), isTrue);
     await dir.delete(recursive: true);
   });
 

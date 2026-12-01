@@ -131,12 +131,12 @@ if errorlevel 1 (
 exit /b 0
 
 :RunLastBuild
-if not exist "build\windows\x64\runner\Release\googleplug2pdf.exe" (
-    echo No release build at build\windows\x64\runner\Release\googleplug2pdf.exe. Build one first ^(1 or 4^).
+if not exist "build\windows\x64\runner\Release\google-plus-viewer.exe" (
+    echo No release build at build\windows\x64\runner\Release\google-plus-viewer.exe. Build one first ^(1 or 4^).
     exit /b 1
 )
 echo --- RUNNING THE LAST BUILD (NO BUILD) ---
-"build\windows\x64\runner\Release\googleplug2pdf.exe"
+"build\windows\x64\runner\Release\google-plus-viewer.exe"
 exit /b 0
 
 :Clean

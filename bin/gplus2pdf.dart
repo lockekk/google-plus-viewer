@@ -7,13 +7,13 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:googleplug2pdf/core/exporter.dart';
-import 'package:googleplug2pdf/core/options.dart';
-import 'package:googleplug2pdf/core/planner.dart';
-import 'package:googleplug2pdf/core/render/text.dart';
-import 'package:googleplug2pdf/core/scanner.dart';
-import 'package:googleplug2pdf/core/sources.dart';
-import 'package:googleplug2pdf/core/model.dart';
+import 'package:google_plus_viewer/core/exporter.dart';
+import 'package:google_plus_viewer/core/options.dart';
+import 'package:google_plus_viewer/core/planner.dart';
+import 'package:google_plus_viewer/core/render/text.dart';
+import 'package:google_plus_viewer/core/scanner.dart';
+import 'package:google_plus_viewer/core/sources.dart';
+import 'package:google_plus_viewer/core/model.dart';
 import 'package:path/path.dart' as p;
 
 void usage() {

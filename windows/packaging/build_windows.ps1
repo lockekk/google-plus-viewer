@@ -24,7 +24,7 @@ if (-not $NoBuild) {
 }
 
 $bundle = Join-Path $root 'build\windows\x64\runner\Release'
-if (-not (Test-Path (Join-Path $bundle 'googleplug2pdf.exe'))) { throw "No build at $bundle" }
+if (-not (Test-Path (Join-Path $bundle 'google-plus-viewer.exe'))) { throw "No build at $bundle" }
 
 # The Visual C++ runtime the app needs; copied in so it runs on PCs that
 # don't have the redistributable installed.
@@ -48,7 +48,7 @@ $iscc = @(
   "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
 ) | Where-Object { Test-Path $_ } | Select-Object -First 1
 if ($iscc) {
-  & $iscc "/DAppVersion=$version" "/DBundleDir=$bundle" "/DOutDir=$dist" (Join-Path $PSScriptRoot 'googleplug2pdf.iss')
+  & $iscc "/DAppVersion=$version" "/DBundleDir=$bundle" "/DOutDir=$dist" (Join-Path $PSScriptRoot 'google-plus-viewer.iss')
   if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
   Write-Host "Built $(Join-Path $dist "Google+_Archive_Viewer-$version-setup.exe")"
 } else {

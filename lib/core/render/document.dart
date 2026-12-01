@@ -208,7 +208,7 @@ class PdfBuilder {
       theme: fonts.theme(fs),
       title: file.title,
       author: owner,
-      creator: 'googleplug2pdf',
+      creator: 'Google+ Archive Viewer',
       subject: file.subtitle,
     );
     final pageFormat = PdfPageFormat(o.paper.width, o.paper.height, marginLeft: margin, marginRight: margin, marginTop: margin - 12, marginBottom: margin - 16);
@@ -348,7 +348,7 @@ class PdfBuilder {
             if (videos > 0) _stat('$videos', 'videos'),
           ]),
           pw.Spacer(flex: 3),
-          plain('Made from a Google Takeout export with googleplug2pdf on ${now.year}-${_two(now.month)}-${_two(now.day)}.', _tiny, fonts),
+          plain('Made from a Google Takeout export with Google+ Archive Viewer on ${now.year}-${_two(now.month)}-${_two(now.day)}.', _tiny, fonts),
         ],
       ),
     );
@@ -550,7 +550,7 @@ class PdfBuilder {
           bottom: 10,
           child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
             plain(label, pw.TextStyle(color: PdfColors.white, fontSize: fs * 0.86), fonts, maxLines: 2),
-            plain(m.isLocal ? 'Video · ${_mb(m.size)} · plays in the googleplug2pdf viewer' : 'Online video${m.linkUrl != null ? ' · ${Uri.tryParse(m.linkUrl!)?.host ?? ''}' : ''}', pw.TextStyle(color: PdfColor(1, 1, 1, 0.7), fontSize: fs * 0.72), fonts, maxLines: 1),
+            plain(m.isLocal ? 'Video · ${_mb(m.size)} · plays in Google+ Archive Viewer' : 'Online video${m.linkUrl != null ? ' · ${Uri.tryParse(m.linkUrl!)?.host ?? ''}' : ''}', pw.TextStyle(color: PdfColor(1, 1, 1, 0.7), fontSize: fs * 0.72), fonts, maxLines: 1),
           ]),
         ),
       ]),

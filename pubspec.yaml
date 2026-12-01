@@ -1,4 +1,4 @@
-name: googleplug2pdf
+name: google_plus_viewer
 description: "View, search, print and export Google+ Takeout archives."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.

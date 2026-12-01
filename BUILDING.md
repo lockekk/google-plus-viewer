@@ -32,7 +32,7 @@ Packages go to `dist/`. Release builds drop Flutter's asset stamps first: an inc
 ## macOS
 
 ```sh
-flutter build macos             # build/macos/Build/Products/Release/googleplug2pdf.app
+flutter build macos             # build/macos/Build/Products/Release/google-plus-viewer.app
 macos/packaging/build_dmg.sh    # dist/Google+_Archive_Viewer-<version>-macos.dmg
 ```
 
@@ -42,7 +42,7 @@ The DMG holds "Google+ Archive Viewer.app", an Applications link and a short not
 xattr -dr com.apple.quarantine "/Applications/Google+ Archive Viewer.app"
 ```
 
-The library is kept in `~/Library/Application Support/com.lockekk.googleplug2pdf/Library`.
+The library is kept in `~/Library/Application Support/com.lockekk.googleplusviewer/Library`. Versions before the rename to google-plus-viewer used the id `com.lockekk.googleplug2pdf`; on first start the app moves that folder (and a moved library's location) across.
 
 ## Linux
 
@@ -50,27 +50,27 @@ Tested on Ubuntu 26.04 (x86_64). Install the desktop toolchain and libmpv, then 
 
 ```sh
 sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev
-flutter build linux         # build/linux/x64/release/bundle/googleplug2pdf
+flutter build linux         # build/linux/x64/release/bundle/google-plus-viewer
 ```
 
-The library is kept in `~/.local/share/com.lockekk.googleplug2pdf/Library`. Printing uses the GTK print dialog, and video uses [media_kit](https://github.com/media-kit/media-kit) with libmpv. The first build downloads PDFium for the printing plugin, so it needs internet access.
+The library is kept in `~/.local/share/com.lockekk.googleplusviewer/Library` (moved from `com.lockekk.googleplug2pdf` on first start, with the settings). Printing uses the GTK print dialog, and video uses [media_kit](https://github.com/media-kit/media-kit) with libmpv. The first build downloads PDFium for the printing plugin, so it needs internet access.
 
 Packages, written to `dist/` (each starts with a clean build; `--no-build` packages the existing build):
 
 ```sh
-linux/packaging/build_deb.sh        # googleplug2pdf_<version>_amd64.deb
+linux/packaging/build_deb.sh        # google-plus-viewer_<version>_amd64.deb
 linux/packaging/build_appimage.sh   # Google+_Archive_Viewer-<version>-x86_64.AppImage
 ```
 
-- **.deb**: installs to `/opt/googleplug2pdf` with a `googleplug2pdf` command, a menu entry and an icon. Its dependencies (GTK, libmpv, …) come from `dpkg-shlibdeps`, so apt installs them.
-- **AppImage**: the Flutter bundle and an `AppRun`, packed by [appimagetool](https://github.com/AppImage/appimagetool) (downloaded once into `~/.cache/googleplug2pdf-tools`), the same way as score-cut's `scripts/create_appimage.sh`. It uses the system's libmpv; when that's missing, it says which package to install. A bundled libmpv mixed its codec libraries with the system's and aborted when a video started. It runs on distributions at least as new as the one it was built on.
+- **.deb**: installs to `/opt/google-plus-viewer` with a `google-plus-viewer` command, a menu entry and an icon. Its dependencies (GTK, libmpv, …) come from `dpkg-shlibdeps`, so apt installs them.
+- **AppImage**: the Flutter bundle and an `AppRun`, packed by [appimagetool](https://github.com/AppImage/appimagetool) (downloaded once into `~/.cache/google-plus-viewer-tools`), the same way as score-cut's `scripts/create_appimage.sh`. It uses the system's libmpv; when that's missing, it says which package to install. A bundled libmpv mixed its codec libraries with the system's and aborted when a video started. It runs on distributions at least as new as the one it was built on.
 
 ## Windows
 
 Needs Flutter with Windows desktop support (Visual Studio 2022 with "Desktop development with C++"). In PowerShell:
 
 ```powershell
-flutter build windows                                            # build\windows\x64\runner\Release\googleplug2pdf.exe
+flutter build windows                                            # build\windows\x64\runner\Release\google-plus-viewer.exe
 powershell -ExecutionPolicy Bypass -File windows\packaging\build_windows.ps1
 ```
 

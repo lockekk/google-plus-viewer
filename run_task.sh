@@ -70,9 +70,9 @@ process_input() {
             reset_icon_font_subset
             flutter build "$(host_device)" --release || { echo "Release build failed."; return 1; }
             if [ "$OS_NAME" = "Darwin" ]; then
-                echo "Output: build/macos/Build/Products/Release/googleplug2pdf.app"
+                echo "Output: build/macos/Build/Products/Release/google-plus-viewer.app"
             else
-                echo "Output: build/linux/x64/release/bundle/googleplug2pdf"
+                echo "Output: build/linux/x64/release/bundle/google-plus-viewer"
             fi
             ;;
         5|"linux")

@@ -2,9 +2,9 @@
 // Synthetic items only, never a real export.
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:googleplug2pdf/core/model.dart';
-import 'package:googleplug2pdf/core/rich.dart';
-import 'package:googleplug2pdf/core/search.dart';
+import 'package:google_plus_viewer/core/model.dart';
+import 'package:google_plus_viewer/core/rich.dart';
+import 'package:google_plus_viewer/core/search.dart';
 
 PostItem _post(String id, String text, String date, {Person author = const Person('Ann Lee'), List<Comment> comments = const [], List<Person> plusOners = const []}) => PostItem(
       id: 'https://plus.google.com/+AnnLee/posts/$id',
