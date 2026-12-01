@@ -14,6 +14,7 @@ import '../core/model.dart';
 import '../core/options.dart';
 import '../core/planner.dart';
 import 'lightbox.dart';
+import 'blocks.dart' show foldOver;
 import 'page_sheet.dart';
 import 'paginator.dart' show Pagination;
 import 'style.dart';
@@ -78,6 +79,21 @@ class _ViewerScreenState extends State<ViewerScreen> {
         ..maxFileMB = 0;
       final plan = buildPlan(items, o);
       await runExport(ExportJob(plan: plan, options: o, outDir: dir, session: s, copyMedia: true), (i, n, f, m) {});
+    };
+    h['fold'] = (a) async {
+      if (a == 'on' || a == 'off') return s.setFoldLong(a == 'on');
+      // "fold first": go to the first long post.
+      if (a == 'first') {
+        final pg = s.pagination;
+        final at = pg?.itemPage.entries.where((e) => s.longPosts.contains(e.key)).map((e) => e.value).fold<int?>(null, (m, v) => m == null || v < m ? v : m);
+        if (at != null) _goTo(at);
+        return;
+      }
+      // "fold post": fold or unfold the first long post on the current page.
+      final pg = s.pagination;
+      if (pg == null) return;
+      final id = pg.itemPage.entries.where((e) => e.value == s.currentPage && s.longPosts.contains(e.key)).firstOrNull?.key;
+      if (id != null) await s.toggleFold(id);
     };
     h['hide'] = (_) async {
       final pg = s.pagination;
@@ -188,6 +204,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
         cmd(LogicalKeyboardKey.keyS, alt: true): () => setState(() => _sidebar = !_sidebar),
         cmd(LogicalKeyboardKey.keyC, shift: true): () => s.setShowComments(!s.options.showComments),
         cmd(LogicalKeyboardKey.keyH, shift: true): () => s.setShowHidden(!s.showHidden),
+        cmd(LogicalKeyboardKey.keyL, shift: true): () => s.setFoldLong(!s.foldLong),
         ...backKeys(_back),
         ...forwardKeys(_forward),
         cmd(LogicalKeyboardKey.slash): _help,
@@ -232,8 +249,9 @@ class _ViewerScreenState extends State<ViewerScreen> {
     (cmdLabel('S', alt: true), 'Show / hide the sidebar'),
     (cmdLabel('C', shift: true), 'Show / hide comments'),
     (cmdLabel('H', shift: true), 'Show hidden posts as slim bars / leave them out'),
+    (cmdLabel('L', shift: true), 'Fold / unfold all long posts (over $foldOver lines)'),
     (cmdLabel('C'), 'Copy selected text'),
-    ('$backLabel  $forwardLabel  mouse ◀ ▶', 'Back / forward (search results, jumps, documents); Back from the first place goes to the library'),
+    ('$backLabel  $forwardLabel  mouse ◀ ▶', 'Back / forward (search results, jumps, documents); Back stops at the first place, the Library button leaves'),
     (cmdLabel('/'), 'This list'),
   ];
 
@@ -279,8 +297,9 @@ class _ViewerScreenState extends State<ViewerScreen> {
           IconButton(tooltip: 'Library', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.home_outlined)),
           gap,
           IconButton(
-            tooltip: withKey(back == null ? 'Back to the library' : 'Back to ${s.describe(back)}', backLabel),
-            onPressed: _back,
+            tooltip: withKey(back == null ? 'Back (nothing to go back to)' : 'Back to ${s.describe(back)}', backLabel),
+            // Back stops at the viewer: leaving the archive is the Library button's job.
+            onPressed: back == null ? null : _back,
             icon: const Icon(Icons.arrow_back),
           ),
           gap,
@@ -354,6 +373,13 @@ class _ViewerScreenState extends State<ViewerScreen> {
             tooltip: withKey('Show comments', cmdLabel('C', shift: true)),
             onPressed: () => s.setShowComments(!s.options.showComments),
           ),
+          gap,
+          ToggleIconButton(
+            on: s.foldLong,
+            icon: Icons.unfold_less,
+            tooltip: withKey('Fold long posts (over $foldOver lines)', cmdLabel('L', shift: true)),
+            onPressed: () => s.setFoldLong(!s.foldLong),
+          ),
           sep(),
           if (labels) ...[
             Tooltip(message: withKey('Search by content or person', cmdLabel('F')), child: TextButton.icon(onPressed: () => _openSearch(), icon: const Icon(Icons.manage_search), label: const Text('Search'))),
@@ -404,13 +430,11 @@ class _ViewerScreenState extends State<ViewerScreen> {
 
   // ---- Back / Forward --------------------------------------------------------
 
-  /// Back: the last place left by a jump; with none left, the library.
+  /// Back: the last place left by a jump. With none left it stays here (a
+  /// stray Back, or a mouse button, shouldn't close the archive).
   void _back() {
     final e = s.takeBack(s.here);
-    if (e == null) {
-      Navigator.of(context).maybePop();
-      return;
-    }
+    if (e == null) return;
     _show(e);
   }
 

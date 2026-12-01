@@ -73,6 +73,16 @@ class ArchiveSession extends ChangeNotifier {
   final List<NavEntry> navBack = [];
   final List<NavEntry> navForward = [];
   bool showHidden = true;
+
+  /// Fold posts longer than [foldOver] lines (the toolbar's global switch).
+  bool foldLong = true;
+
+  /// Posts the user folded or unfolded against [foldLong]; cleared when the
+  /// switch is flipped, so it folds or unfolds every post.
+  final Set<String> foldFlipped = {};
+
+  /// Posts in the current layout long enough to fold.
+  Set<String> longPosts = {};
   double zoom = 1.25;
   bool fitWidth = true;
 
@@ -112,6 +122,7 @@ class ArchiveSession extends ChangeNotifier {
             if (e is Map) ?SearchQuery.fromJson(e.cast<String, Object?>()),
         ];
         showHidden = j['showHidden'] != false;
+        foldLong = j['foldLong'] != false;
         zoom = (j['zoom'] as num?)?.toDouble() ?? zoom;
         fitWidth = j['fitWidth'] != false;
         dualPage = j['dualPage'] == true;
@@ -148,6 +159,7 @@ class ArchiveSession extends ChangeNotifier {
       'deletedMedia': deletedMedia.toList(),
       'searchHistory': searchHistory.map((q) => q.toJson()).toList(),
       'showHidden': showHidden,
+      'foldLong': foldLong,
       'zoom': zoom,
       'fitWidth': fitWidth,
       'dualPage': dualPage,
@@ -182,7 +194,7 @@ class ArchiveSession extends ChangeNotifier {
     progress = 0;
     notifyListeners();
     final f = plan.files[docIndex];
-    final builder = BlockBuilder(style, options, hidden: hidden, showHidden: showHidden);
+    final builder = BlockBuilder(style, options, hidden: hidden, showHidden: showHidden, folded: isFolded);
     try {
       final result = await paginate(
         f.items,
@@ -198,6 +210,7 @@ class ArchiveSession extends ChangeNotifier {
       );
       if (gen != _gen) return;
       pagination = result;
+      longPosts = builder.long;
     } on PaginationCancelled {
       return;
     }
@@ -229,6 +242,29 @@ class ArchiveSession extends ChangeNotifier {
   }
 
   bool isHidden(String id) => hidden.contains(id);
+
+  /// Whether post [id] shows folded, if it is long.
+  bool isFolded(String id) => foldLong != foldFlipped.contains(id);
+
+  /// Folds or unfolds every long post.
+  Future<void> setFoldLong(bool v) async {
+    foldLong = v;
+    foldFlipped.clear();
+    save();
+    await relayout();
+  }
+
+  /// Folds or unfolds one post. Unfolding keeps the view where it is (the
+  /// rest of the post appears under the button); folding a post that began
+  /// on an earlier page goes back to its start.
+  Future<void> toggleFold(String id) async {
+    final folding = !isFolded(id);
+    if (!foldFlipped.remove(id)) foldFlipped.add(id);
+    await _paginate();
+    final at = pagination?.itemPage[id];
+    if (folding && at != null && at < currentPage) pendingPage = at;
+    notifyListeners();
+  }
 
   /// Where the viewer is now.
   PageEntry get here => PageEntry(docIndex, currentPage);
@@ -365,12 +401,15 @@ class ArchiveSession extends ChangeNotifier {
   bool isShown(String id) => plan.files.any((f) => f.items.any((x) => x.id == id));
 
   /// Finds the document and page of an item, opening it. Records the
-  /// current page for Back unless [record] is false.
-  Future<void> jumpToItem(String id, {bool record = true}) async {
+  /// current page for Back unless [record] is false. With [unfold] a folded
+  /// long post opens unfolded (a search match may be in the folded part).
+  Future<void> jumpToItem(String id, {bool record = true, bool unfold = false}) async {
     if (record) recordJump();
     for (var i = 0; i < plan.files.length; i++) {
       if (plan.files[i].items.any((x) => x.id == id)) {
-        if (i == docIndex && pagination != null) {
+        final wasFolded = unfold && isFolded(id);
+        if (wasFolded) foldFlipped.add(id);
+        if (i == docIndex && pagination != null && !(wasFolded && longPosts.contains(id))) {
           pendingPage = pagination!.itemPage[id];
           notifyListeners();
         } else {

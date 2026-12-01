@@ -51,6 +51,7 @@ class _SearchScreenState extends State<SearchScreen> {
     }
     return KeyEventResult.ignored;
   });
+  final _pageFocus = FocusNode(debugLabel: 'search page');
   late SearchBy by = widget.person ? SearchBy.person : SearchBy.content;
   DateTimeRange? range;
   SearchOrder order = SearchOrder.newest;
@@ -136,6 +137,7 @@ class _SearchScreenState extends State<SearchScreen> {
   void dispose() {
     _text.dispose();
     _focus.dispose();
+    _pageFocus.dispose();
     _resultsScroll.dispose();
     super.dispose();
   }
@@ -202,7 +204,7 @@ class _SearchScreenState extends State<SearchScreen> {
     // Back from the post returns here, results and all.
     s.recordJump(_snapshot());
     Navigator.of(context).pop();
-    s.jumpToItem(h.item.id, record: false);
+    s.jumpToItem(h.item.id, record: false, unfold: true);
   }
 
   /// Back: to where search was opened from (or the place before that).
@@ -251,7 +253,7 @@ class _SearchScreenState extends State<SearchScreen> {
         const SingleActivator(LogicalKeyboardKey.escape): _navBack,
         cmd(LogicalKeyboardKey.slash): () => showShortcutHelp(context, 'Search', _keys),
       },
-      child: MouseNavButtons(back: _navBack, forward: _navForward, child: Focus(child: Scaffold(
+      child: MouseNavButtons(back: _navBack, forward: _navForward, child: Focus(focusNode: _pageFocus, child: Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
         titleSpacing: 8,
@@ -346,8 +348,16 @@ class _SearchScreenState extends State<SearchScreen> {
         if (found.length == 1 && found.first.toLowerCase() == q) return const [];
         return found;
       },
-      onSelected: (_) => _run(),
-      fieldViewBuilder: (_, c, f, submit) => TextField(controller: c, focusNode: f, autofocus: true, decoration: deco(), onSubmitted: (_) => _run()),
+      onSelected: (_) {
+        _run();
+        _pageFocus.requestFocus();
+      },
+      // Enter searches for what was typed; moving focus to the page closes the
+      // suggestions, which would otherwise stay over the results.
+      fieldViewBuilder: (_, c, f, submit) => TextField(controller: c, focusNode: f, autofocus: true, decoration: deco(), onSubmitted: (_) {
+        _run();
+        _pageFocus.requestFocus();
+      }),
       optionsViewBuilder: (_, onSelected, options) => Align(
         alignment: Alignment.topLeft,
         child: Material(

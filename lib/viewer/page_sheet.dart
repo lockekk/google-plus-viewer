@@ -67,6 +67,9 @@ class _PageSheetState extends State<PageSheet> implements ViewerScope {
   }
 
   @override
+  void toggleFold(String itemId) => widget.session.toggleFold(itemId);
+
+  @override
   bool isDeleted(String archivePath) => widget.session.isDeleted(archivePath);
 
   @override

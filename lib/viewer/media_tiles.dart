@@ -139,6 +139,34 @@ class HiddenBar extends StatelessWidget {
   }
 }
 
+/// Under a long post: "Show more" (folded) or "Show less".
+class FoldBar extends StatelessWidget {
+  const FoldBar({super.key, required this.folded, required this.more, required this.style, required this.onTap});
+  final bool folded;
+
+  /// Lines the fold leaves out.
+  final int more;
+  final VStyle style;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final t = style.small.copyWith(color: VStyle.accent, fontWeight: FontWeight.w600);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Tooltip(
+        message: folded ? 'Show the whole post' : 'Fold this post back to its first $foldTo lines',
+        waitDuration: const Duration(milliseconds: 500),
+        child: TextButton.icon(
+          style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 6), foregroundColor: VStyle.accent, textStyle: t),
+          onPressed: onTap,
+          icon: Icon(folded ? Icons.expand_more : Icons.expand_less, size: style.fs * 1.2),
+          label: Text(folded ? 'Show more  ·  $more more ${more == 1 ? 'line' : 'lines'}' : 'Show less'),
+        ),
+      ),
+    );
+  }
+}
+
 /// A person's name; clicking it searches for everything they were part of.
 class _NameLink extends StatelessWidget {
   const _NameLink({required this.name, required this.style, this.onTap});

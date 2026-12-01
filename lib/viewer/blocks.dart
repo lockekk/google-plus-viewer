@@ -30,6 +30,9 @@ abstract class ViewerScope {
 
   /// Opens a content search for [text].
   void findText(String text);
+
+  /// Folds or unfolds a long post.
+  void toggleFold(String itemId);
 }
 
 abstract class VBlock {
@@ -127,14 +130,26 @@ class VText extends VBlock {
 String _two(int n) => n.toString().padLeft(2, '0');
 const _shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+/// Post text longer than this many lines is folded (when folding is on)...
+const foldOver = 20;
+
+/// ...to its first this many lines, with "Show more" under it.
+const foldTo = 10;
+
 class BlockBuilder {
-  BlockBuilder(this.st, this.o, {required this.hidden, required this.showHidden});
+  BlockBuilder(this.st, this.o, {required this.hidden, required this.showHidden, this.folded});
   final VStyle st;
   final ConvertOptions o;
   final Set<String> hidden;
 
   /// Show hidden posts as a slim bar (true) or leave them out (false).
   final bool showHidden;
+
+  /// Whether a long post is folded; null never folds.
+  final bool Function(String id)? folded;
+
+  /// Posts with text long enough to fold, as found while building.
+  final long = <String>{};
 
   double get w => st.contentW;
   double get maxMediaH => st.availH * 0.62;
@@ -301,7 +316,7 @@ class BlockBuilder {
     final body = text(p.html);
     if (body.runs.isNotEmpty) {
       out.add(VGap(8));
-      out.add(body);
+      out.addAll(_foldable(body, p.id));
     }
     if (p.kindNote != null) out..add(VGap(4))..add(line(p.kindNote!, st.small));
 
@@ -313,7 +328,7 @@ class BlockBuilder {
           : personLine('Reshared from ', r.author!, st.small.copyWith(color: VStyle.accent), quote: true));
       out.add(VGap(4, quote: true));
       final t = text(r.html, quote: true);
-      if (t.runs.isNotEmpty) out.add(t);
+      if (t.runs.isNotEmpty) out.addAll(_foldable(t, p.id, quote: true));
       out.addAll(media(r.media, quote: true, maxH: st.availH * 0.55));
       if (r.link != null) out..add(VGap(8, quote: true))..add(linkCard(r.link!, quote: true));
       if (r.entity != null) out..add(VGap(8, quote: true))..add(entityCard(r.entity!, quote: true));
@@ -346,6 +361,19 @@ class BlockBuilder {
       }
     }
     return out;
+  }
+
+  /// [t] as it is, or, when longer than [foldOver] lines, folded to its first
+  /// [foldTo] lines with "Show more" (or whole with "Show less").
+  List<VBlock> _foldable(VText t, String id, {bool quote = false}) {
+    final n = t.lineBottoms.length;
+    if (folded == null || n <= foldOver) return [t];
+    long.add(id);
+    final isFolded = folded!(id);
+    return [
+      if (isFolded) VText(t.runs, t.base, t.width, indent: t.indent, quote: quote, maxLines: foldTo) else t,
+      VBox(28, (s) => FoldBar(folded: isFolded, more: n - foldTo, style: st, onTap: () => s.toggleFold(id)), indent: t.indent, quote: quote),
+    ];
   }
 
   List<VBlock> comment(Comment c) {
