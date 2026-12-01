@@ -38,7 +38,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _init() async {
     final prefs = await SharedPreferences.getInstance();
-    var root = prefs.getString('libraryRoot');
+    // Developer aid: GP2P_LIBRARY points at another library (e.g. a copy to test deleting on).
+    var root = Platform.environment['GP2P_LIBRARY'] ?? prefs.getString('libraryRoot');
     root ??= p.join((await getApplicationSupportDirectory()).path, 'Library');
     library = LibraryStore(root);
     await library!.cleanUp();
