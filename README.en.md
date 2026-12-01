@@ -1,46 +1,57 @@
 [简体中文](README.md) · [繁體中文](README.zh-TW.md) · **English**
 
-<img src="assets/icon/app_icon_source.png" width="128" alt="Google+ Archive Viewer icon">
+<img src="assets/icon/app_icon_source.png" width="96" alt="Google+ Archive Viewer icon">
 
 # Google+ Archive Viewer
 
-Read your old Google+ again.
+A desktop app for browsing, searching and exporting the Google+ data in a Google Takeout export. Runs on macOS, Linux and Windows; everything is processed locally.
 
-Google+ closed in 2019. If you saved your posts with Google Takeout, what you have is a zip of thousands of HTML files with broken photo links, impossible to browse. This desktop app opens that zip and turns it into something you can read, search and keep: your posts, photos, videos, comments, events and communities, laid out as clean pages like a book.
+## Screenshots
 
-It runs on macOS, Linux and Windows, entirely on your computer. Nothing is uploaded. The app speaks Simplified Chinese (the default), Traditional Chinese and English; switch with the language menu on the library screen.
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/en-dual.jpg" alt="Two-page reading"><br><sub>Two-page reading</sub></td>
+<td width="50%"><img src="docs/screenshots/en-dark.jpg" alt="Dark theme"><br><sub>Dark theme</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/en-single.jpg" alt="Single page with the document list"><br><sub>Single page with the document list</sub></td>
+<td width="50%"><img src="docs/screenshots/en-prefs.jpg" alt="Preferences"><br><sub>Preferences</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/en-home.png" alt="Library"><br><sub>Library</sub></td>
+<td width="50%"><img src="docs/screenshots/en-stats2.png" alt="Posting hours and post types"><br><sub>Posting hours and post types</sub></td>
+</tr>
+</table>
 
-## What you can do with it
+<img src="docs/screenshots/en-stats1.png" alt="Statistics overview">
+<p><sub>Statistics overview</sub></p>
 
-- **Read your whole Google+ history** as paged sheets, one or two pages side by side. Photos are sharp, GIFs move, videos and audio play right on the page, and a click opens a photo full size. Posts longer than 20 lines are folded, with "Show more" to open them; one toolbar switch folds or unfolds them all.
-- **Find anything.** Search by words (posts, comments, links, places, captions, hashtags) or by person: everything someone wrote, commented on, +1'd, reshared or was invited to. Narrow it to a time range, sort it, and fold the hits about one post into a single row. Every search is kept in a history table. Click any name or hashtag in your posts to search for it.
-- **Go back and forth** like in a browser: open a search result, then press Back (or your mouse's back button) to return to the results exactly as you left them. Back stops at the first place you visited instead of closing the archive; the Library button takes you to your archives.
-- **See your story in numbers.** Activity over the years with peak days explained, a calendar heatmap, when in the week you posted, streaks and silences, your top posts, the people you talked with most and how that changed, words and hashtags, places, events, circles and communities. Click a chart to jump to those posts, or save the whole page as an image.
-- **Keep it tidy.** Hide posts you'd rather not see, show or hide comments, and delete a photo or video you don't want kept; a placeholder takes its place.
-- **Print or make PDFs**: one document or everything, split by year, month, section, post type or audience, with a cover and table of contents. Original photo quality is kept, and videos and GIFs can be copied next to the PDFs.
-- **Copy text** from any page.
+## Features
 
-## What it understands
+- **Reading**: paged layout, one or two pages side by side; photos, GIFs, video and audio play in place; long posts fold.
+- **Search**: by content or by person, with a date range and sort order; search history and back/forward navigation.
+- **Statistics**: activity timeline with peak days, calendar heatmap, posting hours, most active contacts, frequent words and hashtags, places and events.
+- **Export**: print or create PDFs split by year, month, section, post type or audience, with a cover and table of contents.
+- **Curation**: hide posts and delete individual photos or videos; the original zip files are never modified.
+- **Preferences**: light, dark or automatic theme; Simplified Chinese, Traditional Chinese and English.
 
-Posts (text, photos, albums, videos, links, reshares, polls, check-ins, community and collection cards), comments, +1s, reshares, who a post was shared with, events (guests, RSVPs, their posts and photos), your activity log (comments and +1s on other people's posts, poll votes), communities, collections, circles, +1'd websites, and photos that no post shows.
+## Supported data
 
-It works with Takeouts in any language, reads both the HTML and JSON formats, finds photos whose links Takeout broke, merges exports split into several zips, and shows Google+'s own formatting (`*bold*`, `_italic_`, `-strike-`).
+Posts (text, photos, albums, videos, links, reshares, polls, check-ins), comments, +1s, reshares, audiences, events, the activity log, communities, collections, circles and +1s on websites. Takeouts in any language are supported, in both HTML and JSON format; exports split across several zips are merged, and photos with broken links are recovered.
 
-## Getting started
+## Installation
 
-1. Get your Google+ export (a `takeout-….zip`). Takeouts made before April 2019 have it; Google no longer offers Google+ exports.
-2. Install the app for your system (see [BUILDING.md](BUILDING.md) to build it):
-   - **macOS**: open the `.dmg` and drag the app to Applications. It isn't notarized, so the first time, right-click it and choose **Open** (or run `xattr -dr com.apple.quarantine "/Applications/Google+ Archive Viewer.app"`).
-   - **Linux**: install the `.deb`, or run the `.AppImage` (it needs `libmpv2`: `sudo apt install libmpv2`).
-   - **Windows**: run the installer, or unzip the portable version.
-3. Click **Import zip files…** (or drop the zip on the window). The app shows what's inside and how much space the copy needs, and copies nothing until you confirm. Your zip is only ever read, never changed.
-4. Open the archive and start reading. Next time it opens instantly, where you left off.
+You need a Google+ export from Google Takeout made before April 2019 (`takeout-….zip`).
 
-Press **⌘/** (Ctrl+/ on Linux and Windows) on any screen to see its keyboard shortcuts.
+- **macOS**: open the `.dmg` and drag the app to Applications. The app is not notarized: on first launch, right-click it and choose Open, or run `xattr -dr com.apple.quarantine "/Applications/Google+ Archive Viewer.app"`.
+- **Linux**: install the `.deb`, or run the `.AppImage` (requires `libmpv2`).
+- **Windows**: run the installer, or use the portable build.
+
+Choose **Import zip files** in the app; after confirmation the data is copied into a local library and opens without the original files. See [BUILDING.md](BUILDING.md) to build from source.
 
 ## Privacy
 
-Everything stays on your computer. The app never uploads or downloads anything. (The command-line PDF tool in [BUILDING.md](BUILDING.md) tries to download photos that were never in the export only when you pass `--fetch`.)
+The app neither uploads nor downloads any data.
 
 ## License
 

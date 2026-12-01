@@ -115,4 +115,4 @@ dart run tool/gen_strings.dart   # writes lib/l10n/strings.dart
 
 ### Dev harness
 
-With `GP2P_DEV_DIR=<dir>` set, the app reads one command at a time from `<dir>/cmd` and can save screenshots of itself, so layouts can be checked from scripts; see `lib/app/dev_harness.dart` for the commands. `GP2P_OPEN=1` opens the newest archive at launch, and `GP2P_LIBRARY=<dir>` uses another library folder (for example a copy to test deleting on).
+With `GP2P_DEV_DIR=<dir>` set, the app reads one command at a time from `<dir>/cmd` and can save screenshots of itself, so layouts can be checked from scripts; see `lib/app/dev_harness.dart` for the commands. `GP2P_OPEN=1` opens the newest archive at launch, and `GP2P_LIBRARY=<dir>` uses another library folder (for example a copy to test deleting on). On macOS, `GP2P_WINDOW=1600x1000` opens the window at that size, for screenshots. The harness `theme light|dark|system`, `lang zh|zh_TW|en` and `prefs` / `prefs close` commands switch the theme and language and open Preferences; note that the harness also runs whatever is left in `<dir>/cmd` when the app starts, so clear it first.
