@@ -43,6 +43,9 @@ class ArchiveSession extends ChangeNotifier {
   double zoom = 1.25;
   bool fitWidth = true;
 
+  /// Two pages side by side instead of one.
+  bool dualPage = false;
+
   late Plan plan;
   int docIndex = 0;
   Pagination? pagination;
@@ -78,6 +81,7 @@ class ArchiveSession extends ChangeNotifier {
         showHidden = j['showHidden'] != false;
         zoom = (j['zoom'] as num?)?.toDouble() ?? zoom;
         fitWidth = j['fitWidth'] != false;
+        dualPage = j['dualPage'] == true;
         docIndex = (j['doc'] as num?)?.toInt() ?? 0;
         pendingPage = (j['page'] as num?)?.toInt();
       }
@@ -113,6 +117,7 @@ class ArchiveSession extends ChangeNotifier {
       'showHidden': showHidden,
       'zoom': zoom,
       'fitWidth': fitWidth,
+      'dualPage': dualPage,
       'doc': docIndex,
       'page': currentPage,
     };
@@ -243,6 +248,12 @@ class ArchiveSession extends ChangeNotifier {
   void setZoom(double z, {bool fit = false}) {
     zoom = z.clamp(0.4, 4.0);
     fitWidth = fit;
+    save();
+    notifyListeners();
+  }
+
+  void setDualPage(bool v) {
+    dualPage = v;
     save();
     notifyListeners();
   }

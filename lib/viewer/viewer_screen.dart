@@ -14,6 +14,7 @@ import '../core/options.dart';
 import '../core/planner.dart';
 import 'lightbox.dart';
 import 'page_sheet.dart';
+import 'paginator.dart' show Pagination;
 import 'style.dart';
 
 class ViewerScreen extends StatefulWidget {
@@ -35,7 +36,14 @@ class _ViewerScreenState extends State<ViewerScreen> {
 
   static const _gap = 18.0;
 
-  double get _scale => s.fitWidth ? ((_viewportW - 64) / VStyle.pageW).clamp(0.4, 3.0) : s.zoom;
+  /// Pages per row: 2 in dual page view.
+  int get _perRow => s.dualPage ? 2 : 1;
+  double get _fitScale => ((_viewportW - 64 - (_perRow - 1) * _gap) / (VStyle.pageW * _perRow)).clamp(0.2, 3.0);
+
+  // Two pages never get wider than the window; one page can be zoomed past it.
+  double get _scale => s.fitWidth ? _fitScale : (s.dualPage ? s.zoom.clamp(0.2, _fitScale) : s.zoom);
+
+  /// Height of one row of pages.
   double get _extent => VStyle.pageH * _scale + _gap;
 
   @override
@@ -48,6 +56,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
     h['doc'] = (a) => s.openDoc((int.tryParse(a) ?? 1) - 1);
     h['stats'] = (_) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StatsScreen(session: s)));
     h['search'] = (a) => _openSearch(a.isEmpty ? null : a);
+    h['dual'] = (a) => s.setDualPage(a != 'off');
     h['zoom'] = (a) => s.setZoom(double.tryParse(a) ?? 1, fit: a == 'fit');
     h['find'] = (a) async {
       final it = s.scan.items.firstWhere((i) => i.searchText.contains(a));
@@ -90,16 +99,16 @@ class _ViewerScreenState extends State<ViewerScreen> {
 
   void _onScroll() {
     if (!_scroll.hasClients) return;
-    final i = ((_scroll.offset + _extent * 0.35) / _extent).floor();
+    final row = ((_scroll.offset + _extent * 0.35) / _extent).floor();
     final n = s.pagination?.pages.length ?? 1;
-    s.setPage(i.clamp(0, n - 1));
+    s.setPage((row * _perRow).clamp(0, n - 1));
   }
 
   void _goTo(int page, {int retries = 3}) {
     if (!_scroll.hasClients) return;
     final n = s.pagination?.pages.length ?? 1;
     final p = page.clamp(0, n - 1);
-    final target = p * _extent;
+    final target = (p ~/ _perRow) * _extent;
     _scroll.jumpTo(target.clamp(0, _scroll.position.maxScrollExtent));
     s.setPage(p);
     // Right after a document switch the list may still have the old length;
@@ -156,7 +165,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
       },
       child: Actions(
         actions: {
-          _PageIntent: CallbackAction<_PageIntent>(onInvoke: (i) => _goTo(s.currentPage + i.delta)),
+          _PageIntent: CallbackAction<_PageIntent>(onInvoke: (i) => _goTo(s.currentPage + i.delta * _perRow)),
           _ZoomIntent: CallbackAction<_ZoomIntent>(onInvoke: (i) => s.setZoom(_scale * i.factor)),
           _PrintIntent: CallbackAction<_PrintIntent>(onInvoke: (_) => _print()),
         },
@@ -204,10 +213,19 @@ class _ViewerScreenState extends State<ViewerScreen> {
             SizedBox(width: 90, child: LinearProgressIndicator(value: s.progress == 0 ? null : s.progress)),
             const SizedBox(width: 12),
           ],
-          IconButton(tooltip: 'Previous page', onPressed: () => _goTo(s.currentPage - 1), icon: const Icon(Icons.keyboard_arrow_up)),
+          IconButton(tooltip: 'Previous page', onPressed: () => _goTo(s.currentPage - _perRow), icon: const Icon(Icons.keyboard_arrow_up)),
           _PageField(current: s.currentPage, total: total, onSubmit: (p) => _goTo(p)),
-          IconButton(tooltip: 'Next page', onPressed: () => _goTo(s.currentPage + 1), icon: const Icon(Icons.keyboard_arrow_down)),
+          IconButton(tooltip: 'Next page', onPressed: () => _goTo(s.currentPage + _perRow), icon: const Icon(Icons.keyboard_arrow_down)),
           const SizedBox(width: 8),
+          IconButton(
+            tooltip: s.dualPage ? 'Two pages side by side — click for one page' : 'One page — click for two pages side by side',
+            onPressed: () {
+              final p = s.currentPage;
+              s.setDualPage(!s.dualPage);
+              WidgetsBinding.instance.addPostFrameCallback((_) => _goTo(p));
+            },
+            icon: Icon(s.dualPage ? Icons.menu_book_outlined : Icons.description_outlined),
+          ),
           IconButton(tooltip: 'Zoom out', onPressed: () => s.setZoom(_scale / 1.15), icon: const Icon(Icons.remove)),
           SizedBox(
             width: 72,
@@ -384,31 +402,39 @@ class _ViewerScreenState extends State<ViewerScreen> {
           controller: _scroll,
           padding: const EdgeInsets.symmetric(vertical: 24),
           itemExtent: _extent,
-          itemCount: pg.pages.length,
+          itemCount: (pg.pages.length + _perRow - 1) ~/ _perRow,
           cacheExtent: _extent,
-          itemBuilder: (_, i) => Align(
-            alignment: Alignment.topCenter,
-            child: Container(
-              width: VStyle.pageW * scale,
-              height: VStyle.pageH * scale,
-              decoration: const BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Color(0x22000000), blurRadius: 8, offset: Offset(0, 2))]),
-              child: FittedBox(
-                child: PageSheet(
-                  key: ValueKey('${s.docIndex}-$i-${pg.hashCode}'),
-                  session: s,
-                  page: pg.pages[i],
-                  index: i,
-                  total: pg.pages.length,
-                  onOpenMedia: _openMedia,
-                ),
-              ),
-            ),
+          itemBuilder: (_, row) => Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var k = 0; k < _perRow; k++) ...[
+                if (k > 0) const SizedBox(width: _gap),
+                if (row * _perRow + k < pg.pages.length) _sheet(row * _perRow + k, pg, scale) else SizedBox(width: VStyle.pageW * scale),
+              ],
+            ],
           ),
         ),
       ),
       );
     });
   }
+
+  Widget _sheet(int i, Pagination pg, double scale) => Container(
+        width: VStyle.pageW * scale,
+        height: VStyle.pageH * scale,
+        decoration: const BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Color(0x22000000), blurRadius: 8, offset: Offset(0, 2))]),
+        child: FittedBox(
+          child: PageSheet(
+            key: ValueKey('${s.docIndex}-$i-${pg.hashCode}'),
+            session: s,
+            page: pg.pages[i],
+            index: i,
+            total: pg.pages.length,
+            onOpenMedia: _openMedia,
+          ),
+        ),
+      );
 
   Future<void> _options() async {
     await showDialog<void>(context: context, builder: (_) => _OptionsDialog(session: s));

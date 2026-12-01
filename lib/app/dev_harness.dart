@@ -10,6 +10,7 @@
 //   scroll <px>      scroll the statistics page
 //   png <path>       save the whole statistics page as a PNG
 //   search [text]    open the search screen (and search for text)
+//   dual [off]       two pages side by side (or one)
 
 import 'dart:async';
 import 'dart:io';
