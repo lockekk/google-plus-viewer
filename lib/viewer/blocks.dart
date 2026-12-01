@@ -6,10 +6,10 @@ import 'package:flutter/material.dart';
 
 import '../core/model.dart';
 import '../core/options.dart';
-import '../core/planner.dart';
 import '../core/rich.dart';
 import 'media_tiles.dart';
 import 'style.dart';
+import '../l10n/l10n.dart';
 
 /// What a block needs while it is on screen.
 abstract class ViewerScope {
@@ -128,7 +128,6 @@ class VText extends VBlock {
 // ---------------------------------------------------------------------------
 
 String _two(int n) => n.toString().padLeft(2, '0');
-const _shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /// Post text longer than this many lines is folded (when folding is on)...
 const foldOver = 20;
@@ -158,7 +157,7 @@ class BlockBuilder {
     if (s == null) return '';
     final utc = o.time == TimeDisplay.utc;
     final t = utc ? s.utc : s.wall;
-    final d = '${_shortMonths[t.month - 1]} ${t.day}, ${t.year}';
+    final d = shortDate(t.year, t.month, t.day);
     return time ? '$d · ${_two(t.hour)}:${_two(t.minute)}${utc ? ' UTC' : ''}' : d;
   }
 
@@ -184,8 +183,9 @@ class BlockBuilder {
   VText personLine(String prefix, Person p, TextStyle style, {String suffix = '', bool quote = false}) =>
       VText([RichRun(prefix), RichRun(p.name, person: p.name), if (suffix.isNotEmpty) RichRun(suffix)], style, w - (quote ? 14 : 0), indent: quote ? 14 : 0, quote: quote);
 
-  /// A month or section heading with "44 posts" (or events, entries, items).
-  List<VBlock> opener(String label, int count, {String unit = 'items'}) => [
+  /// A month or section heading with "44 posts" (or events, entries, items)
+  /// on the right: [countText].
+  List<VBlock> opener(String label, String countText) => [
         VBox(56, (s) => Container(
               alignment: Alignment.bottomLeft,
               padding: const EdgeInsets.only(bottom: 8),
@@ -193,7 +193,7 @@ class BlockBuilder {
               decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: VStyle.ink, width: 1.2))),
               child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Expanded(child: Text(label, style: st.opener, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                Text('$count ${count == 1 ? unit.replaceFirst(RegExp(r's$'), '') : unit}', style: st.small),
+                Text(countText, style: st.small),
               ]),
             ), keepWithNext: true),
       ];
@@ -311,8 +311,8 @@ class BlockBuilder {
 
   List<VBlock> _post(PostItem p) {
     final out = <VBlock>[];
-    final edited = p.updated != null && p.date != null && p.updated!.utc.difference(p.date!.utc).inMinutes.abs() > 2 ? 'edited ${date(p.updated, time: false)}' : null;
-    out.add(header(p.author, p.date, sub: [if (o.showAudience) p.audience.bucket, if (edited != null) edited].join('  ·  '), chip: p.type == 'Text' ? null : p.type, url: p.url, hideId: p.id));
+    final edited = p.updated != null && p.date != null && p.updated!.utc.difference(p.date!.utc).inMinutes.abs() > 2 ? tr.editedOn(date(p.updated, time: false)) : null;
+    out.add(header(p.author, p.date, sub: [if (o.showAudience) audienceLabel(p.audience.bucket), if (edited != null) edited].join('  ·  '), chip: p.type == 'Text' ? null : typeLabel(p.type), url: p.url, hideId: p.id));
     final body = text(p.html);
     if (body.runs.isNotEmpty) {
       out.add(VGap(8));
@@ -324,8 +324,8 @@ class BlockBuilder {
     if (r != null) {
       out.add(VGap(10));
       out.add(r.author == null
-          ? line('Reshared from someone', st.small.copyWith(color: VStyle.accent), quote: true, url: o.showLinks ? r.url : null)
-          : personLine('Reshared from ', r.author!, st.small.copyWith(color: VStyle.accent), quote: true));
+          ? line(tr.resharedFromSomeone, st.small.copyWith(color: VStyle.accent), quote: true, url: o.showLinks ? r.url : null)
+          : personLine(tr.resharedFrom, r.author!, st.small.copyWith(color: VStyle.accent), quote: true));
       out.add(VGap(4, quote: true));
       final t = text(r.html, quote: true);
       if (t.runs.isNotEmpty) out.addAll(_foldable(t, p.id, quote: true));
@@ -342,17 +342,17 @@ class BlockBuilder {
 
     final counts = [
       if (p.plusOners.isNotEmpty) '+1  ${p.plusOners.length}',
-      if (p.resharers.isNotEmpty) 'Reshared  ${p.resharers.length}',
-      if (p.comments.isNotEmpty) 'Comments  ${p.comments.length}',
+      if (p.resharers.isNotEmpty) tr.countReshared(p.resharers.length),
+      if (p.comments.isNotEmpty) tr.countComments(p.comments.length),
     ];
     if (counts.isNotEmpty) out..add(VGap(10))..add(line(counts.join('     '), st.small));
     if (o.showPlusOnes && o.showPeople) {
-      if (p.plusOners.isNotEmpty) out..add(VGap(2))..add(names('+1\'d by', p.plusOners));
-      if (p.resharers.isNotEmpty) out..add(VGap(2))..add(names('Reshared by', p.resharers));
+      if (p.plusOners.isNotEmpty) out..add(VGap(2))..add(names(tr.plusOnedBy, p.plusOners));
+      if (p.resharers.isNotEmpty) out..add(VGap(2))..add(names(tr.resharedBy, p.resharers));
     }
     if (o.showAudience && o.showPeople) {
       final a = p.audience;
-      if (a.labels.isNotEmpty || a.people.isNotEmpty) out..add(VGap(2))..add(names('Shared with', a.people, before: a.labels));
+      if (a.labels.isNotEmpty || a.people.isNotEmpty) out..add(VGap(2))..add(names(tr.sharedWith, a.people, before: a.labels));
     }
     if (o.showComments && p.comments.isNotEmpty) {
       out.add(VGap(6));
@@ -396,7 +396,7 @@ class BlockBuilder {
       out.add(VGap(5));
       out.add(VBox(st.fs * 2.4, (s) => PollBar(choice: c, style: st)));
     }
-    if (poll.totalVotes != null) out..add(VGap(4))..add(line('${poll.totalVotes} votes in total', st.tiny));
+    if (poll.totalVotes != null) out..add(VGap(4))..add(line(tr.votesTotal(poll.totalVotes!), st.tiny));
     if (o.showPeople) {
       for (final c in poll.choices.where((c) => c.voters.isNotEmpty)) {
         out..add(VGap(2))..add(names('${c.text}:', c.voters));
@@ -414,15 +414,15 @@ class BlockBuilder {
       );
 
   List<VBlock> _event(EventItem e) {
-    final out = <VBlock>[_titleBox('Event', e.name, url: e.url, sub: '📅  ${date(e.date)}${e.visibility == null ? '' : '  ·  ${e.visibility}'}')];
+    final out = <VBlock>[_titleBox(tr.typeEvent, e.name, url: e.url, sub: '📅  ${date(e.date)}${e.visibility == null ? '' : '  ·  ${e.visibility}'}')];
     if (e.cover != null && e.cover!.isLocal) out.addAll(media([e.cover!], maxH: st.availH * 0.4));
     if (e.place != null) out..add(VGap(6))..add(place(e.place!));
-    if (e.creator != null) out..add(VGap(4))..add(personLine('Created by ', e.creator!, st.small, suffix: e.created == null ? '' : ' on ${date(e.created, time: false)}'));
+    if (e.creator != null) out..add(VGap(4))..add(personLine(tr.createdBy, e.creator!, st.small, suffix: e.created == null ? '' : tr.createdOn(date(e.created, time: false))));
     if (e.descriptionHtml.isNotEmpty) out..add(VGap(10))..add(text(e.descriptionHtml));
     if (e.guests.isNotEmpty) {
       final by = <String, List<Person>>{};
       for (final g in e.guests) {
-        by.putIfAbsent(g.status.isEmpty ? 'Guests' : g.status, () => []).add(g.person);
+        by.putIfAbsent(g.status.isEmpty ? tr.guests : g.status, () => []).add(g.person);
       }
       out.add(VGap(8));
       for (final s in by.entries) {
@@ -445,7 +445,7 @@ class BlockBuilder {
     ];
     final t = text(a.html, style: st.smallInk);
     if (t.runs.isNotEmpty) out.add(t);
-    if (o.showAudience && o.showPeople && (a.audience ?? '').isNotEmpty) out.add(names('Shared with', const [], before: [a.audience!]));
+    if (o.showAudience && o.showPeople && (a.audience ?? '').isNotEmpty) out.add(names(tr.sharedWith, const [], before: [a.audience!]));
     return out;
   }
 
@@ -454,14 +454,14 @@ class BlockBuilder {
       ];
 
   List<VBlock> _community(CommunityItem c) {
-    final out = <VBlock>[_titleBox('Community', c.name, url: c.url)];
+    final out = <VBlock>[_titleBox(tr.typeCommunity, c.name, url: c.url)];
     if (c.banner != null) out.addAll(media([c.banner!], maxH: st.availH * 0.35));
     out.add(VGap(6));
     out.addAll(_facts(c.facts));
-    if (c.categories.isNotEmpty) out.add(line('Categories:  ${c.categories.join(', ')}', st.small));
+    if (c.categories.isNotEmpty) out.add(line(tr.categories(c.categories.join(', ')), st.small));
     if (c.memberCounts.isNotEmpty) out.add(line(c.memberCounts.entries.map((e) => '${e.key} ${e.value}').join('   ·   '), st.small));
     if (c.postUrls.isNotEmpty) {
-      out..add(VGap(10))..add(line('Posts in this community (${c.postUrls.length} links)', st.smallInk.copyWith(fontWeight: FontWeight.w700)));
+      out..add(VGap(10))..add(line(tr.postsInCommunity(c.postUrls.length), st.smallInk.copyWith(fontWeight: FontWeight.w700)));
       for (final u in c.postUrls) {
         out.add(line(u, st.tiny.copyWith(color: VStyle.accent), maxLines: 1, url: u));
       }
@@ -470,7 +470,7 @@ class BlockBuilder {
   }
 
   List<VBlock> _collection(CollectionItem c) => [
-        _titleBox('Collection', c.name, url: c.url, sub: c.audience == null ? null : 'Shared with ${c.audience}'),
+        _titleBox(tr.typeCollection, c.name, url: c.url, sub: c.audience == null ? null : tr.sharedWithX(c.audience!)),
         if (c.cover != null && c.cover!.isLocal) ...media([c.cover!], maxH: st.availH * 0.35),
         ..._facts(c.facts),
       ];
@@ -478,7 +478,7 @@ class BlockBuilder {
   List<VBlock> _photos(PhotoGroupItem g) => [
         VBox(24, (s) => Row(children: [
               Expanded(child: Text(g.album, style: st.name.copyWith(fontSize: st.fs * 1.15))),
-              Text('${g.photos.length} ${g.photos.length == 1 ? 'file' : 'files'}${g.date == null ? '' : '  ·  ${date(g.date, time: false)}'}', style: st.small),
+              Text('${tr.nFiles(g.photos.length)}${g.date == null ? '' : '  ·  ${date(g.date, time: false)}'}', style: st.small),
             ]), keepWithNext: true),
         ...media(g.photos),
       ];
@@ -493,7 +493,7 @@ class BlockBuilder {
       ];
 
   List<VBlock> _circle(CircleItem c) => [
-        line('${c.name}  ·  ${c.members.length} people', st.name.copyWith(fontSize: st.fs * 1.15)),
+        line('${c.name}  ·  ${tr.nPeople(c.members.length)}', st.name.copyWith(fontSize: st.fs * 1.15)),
         if (o.showPeople && c.members.isNotEmpty) names('', c.members),
       ];
 
@@ -501,6 +501,6 @@ class BlockBuilder {
   static String chunkLabel(Item i) {
     final d = i.date;
     final dated = d != null && const {Section.posts, Section.events, Section.activity, Section.photos}.contains(i.section);
-    return dated ? '${monthName(d.month)} ${d.year}' : i.section.label;
+    return dated ? monthYear(d.year, d.month) : i.section.label;
   }
 }

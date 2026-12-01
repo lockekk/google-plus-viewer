@@ -97,10 +97,21 @@ Never commit a Takeout archive or generated PDFs; `.gitignore` excludes `*.zip`,
 Code layout:
 
 - `lib/core/`: pure Dart, with no Flutter: zip reader, sources, parsers, model, planner, search, statistics, library, and the PDF renderer (`render/`).
+- `lib/l10n/`: the app's text in 简体中文 (the default), 繁體中文 and English; pure Dart too, so the command-line tools use it (they follow `LANG`).
 - `lib/viewer/`: the native paged viewer, which measures blocks, packs them into pages, and draws media tiles.
 - `lib/app/`: screens, the session state (including Back/Forward history) and keyboard shortcuts.
 - `run_task.sh`, `run_task.bat`: task runners; `macos/packaging/`, `linux/packaging/`, `windows/packaging/`: package scripts.
 - `tool/`: developer tools (`search_check.dart` runs a search against a library).
+
+### Languages
+
+All text the app shows is in `lib/l10n/app_en.arb` (the template, which declares placeholders), `app_zh.arb` (简体中文) and `app_zh_TW.arb` (繁體中文). Code uses it through the global `tr` (`tr.search`, `tr.countPosts(n)`), so non-widget code and isolates can too. After changing the .arb files, regenerate the Dart class and commit both:
+
+```sh
+dart run tool/gen_strings.dart   # writes lib/l10n/strings.dart
+```
+
+`flutter test` fails when `strings.dart` is out of date or a language lacks a string. Post types and audience names are stored in English (View options filter on them); `typeLabel()` and `audienceLabel()` translate them for display.
 
 ### Dev harness
 

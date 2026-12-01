@@ -17,6 +17,7 @@ import '../core/search.dart';
 import '../viewer/blocks.dart';
 import '../viewer/paginator.dart';
 import '../viewer/style.dart';
+import '../l10n/l10n.dart';
 
 /// A place Back and Forward can return to.
 sealed class NavEntry {
@@ -312,8 +313,8 @@ class ArchiveSession extends ChangeNotifier {
 
   /// A short description for Back/Forward tooltips.
   String describe(NavEntry e) => switch (e) {
-        PageEntry p => 'page ${p.page + 1} of ${p.doc < plan.files.length ? plan.files[p.doc].title : 'a document'}',
-        SearchEntry q => q.text.isEmpty ? 'search' : 'search “${q.text}”',
+        PageEntry p => tr.navPage(p.page + 1, p.doc < plan.files.length ? plan.files[p.doc].title : tr.aDocument),
+        SearchEntry q => q.text.isEmpty ? tr.navSearch : tr.navSearchFor(q.text),
       };
 
   bool isDeleted(String archivePath) => deletedMedia.contains(archivePath);

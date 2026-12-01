@@ -10,18 +10,19 @@ import '../viewer/media_tiles.dart' show openUrl;
 import 'dev_harness.dart';
 import 'keys.dart';
 import 'session.dart';
+import '../l10n/l10n.dart';
 
 String _ymd(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 String _range(SearchQuery q) {
-  if (q.from == null && q.to == null) return 'Any time';
+  if (q.from == null && q.to == null) return tr.anyTime;
   return '${q.from == null ? '…' : _ymd(q.from!)} – ${q.to == null ? '…' : _ymd(q.to!)}';
 }
 
 String _when(DateTime t) {
   final now = DateTime.now();
   final hm = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-  return t.year == now.year && t.month == now.month && t.day == now.day ? 'Today $hm' : '${_ymd(t)} $hm';
+  return t.year == now.year && t.month == now.month && t.day == now.day ? tr.todayAt(hm) : '${_ymd(t)} $hm';
 }
 
 class SearchScreen extends StatefulWidget {
@@ -173,7 +174,7 @@ class _SearchScreenState extends State<SearchScreen> {
       lastDate: last,
       initialDateRange: range,
       initialEntryMode: DatePickerEntryMode.input,
-      helpText: 'Only posts from',
+      helpText: tr.onlyPostsFrom,
     );
     if (r != null) setState(() => range = r);
   }
@@ -196,7 +197,7 @@ class _SearchScreenState extends State<SearchScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
-          content: Text('The viewer leaves out ${h.item.section.label} · ${h.item.type} with the current View options. Turn it on there to open this.'),
+          content: Text(tr.leftOutByOptions('${h.item.section.label} · ${typeLabel(h.item.type)}')),
           duration: const Duration(seconds: 6),
         ));
       return;
@@ -222,18 +223,18 @@ class _SearchScreenState extends State<SearchScreen> {
   void _unfoldAll() => setState(() => unfolded.addAll(groups.where((g) => g.hits.length > 1).map((g) => g.key)));
   void _clearRange() => setState(() => range = null);
 
-  static final _keys = <KeyHelp>[
-    ('Return', 'Search'),
-    (cmdLabel('F'), 'Type in the search box'),
-    ('${cmdLabel('1')}  ${cmdLabel('2')}', 'Search content / a person'),
-    (cmdLabel('D'), 'Choose a time range'),
-    (cmdLabel('D', shift: true), 'Any time'),
-    (cmdLabel(']', alt: true), 'Unfold all'),
-    (cmdLabel('[', alt: true), 'Fold all'),
-    (cmdLabel('C'), 'Copy selected text'),
-    ('Esc  $backLabel  mouse ◀', 'Back to where search was opened'),
-    ('$forwardLabel  mouse ▶', 'Forward (to the result you came back from)'),
-    (cmdLabel('/'), 'This list'),
+  static List<KeyHelp> get _keys => <KeyHelp>[
+    (tr.returnKey, tr.search),
+    (cmdLabel('F'), tr.skTypeBox),
+    ('${cmdLabel('1')}  ${cmdLabel('2')}', tr.skContentPerson),
+    (cmdLabel('D'), tr.skRange),
+    (cmdLabel('D', shift: true), tr.anyTime),
+    (cmdLabel(']', alt: true), tr.unfoldAll),
+    (cmdLabel('[', alt: true), tr.foldAll),
+    (cmdLabel('C'), tr.vkCopy),
+    ('Esc  $backLabel  ${tr.mouse} ◀', tr.skBack),
+    ('$forwardLabel  ${tr.mouse} ▶', tr.skForward),
+    (cmdLabel('/'), tr.keysThisList),
   ];
 
   @override
@@ -251,7 +252,7 @@ class _SearchScreenState extends State<SearchScreen> {
         ...backKeys(_navBack),
         ...forwardKeys(_navForward),
         const SingleActivator(LogicalKeyboardKey.escape): _navBack,
-        cmd(LogicalKeyboardKey.slash): () => showShortcutHelp(context, 'Search', _keys),
+        cmd(LogicalKeyboardKey.slash): () => showShortcutHelp(context, tr.search, _keys),
       },
       child: MouseNavButtons(back: _navBack, forward: _navForward, child: Focus(focusNode: _pageFocus, child: Scaffold(
       appBar: AppBar(
@@ -259,18 +260,18 @@ class _SearchScreenState extends State<SearchScreen> {
         titleSpacing: 8,
         title: Row(children: [
           IconButton(
-            tooltip: withKey(s.navBack.isEmpty ? 'Back to the viewer' : 'Back to ${s.describe(s.navBack.last)}', backLabel),
+            tooltip: withKey(s.navBack.isEmpty ? tr.backToViewer : tr.backTo(s.describe(s.navBack.last)), backLabel),
             onPressed: _navBack,
             icon: const Icon(Icons.arrow_back),
           ),
           const SizedBox(width: 4),
           IconButton(
-            tooltip: withKey(s.navForward.isEmpty ? 'Forward' : 'Forward to ${s.describe(s.navForward.last)}', forwardLabel),
+            tooltip: withKey(s.navForward.isEmpty ? tr.forward : tr.forwardTo(s.describe(s.navForward.last)), forwardLabel),
             onPressed: s.navForward.isEmpty ? null : _navForward,
             icon: const Icon(Icons.arrow_forward),
           ),
           const SizedBox(width: 12),
-          Flexible(child: Text('Search · ${s.meta.owner ?? 'Google+'}', overflow: TextOverflow.ellipsis)),
+          Flexible(child: Text(tr.searchTitle(s.meta.owner ?? 'Google+'), overflow: TextOverflow.ellipsis)),
         ]),
         actions: [
           const SizedBox(width: 12),
@@ -282,24 +283,24 @@ class _SearchScreenState extends State<SearchScreen> {
           child: Wrap(spacing: 12, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
             SegmentedButton<SearchBy>(
               segments: [
-                ButtonSegment(value: SearchBy.content, icon: const Icon(Icons.notes), label: const Text('Content'), tooltip: withKey('Words in posts, comments, links, places, captions', cmdLabel('1'))),
-                ButtonSegment(value: SearchBy.person, icon: const Icon(Icons.person_outline), label: const Text('Person'), tooltip: withKey('Everything someone wrote or was part of', cmdLabel('2'))),
+                ButtonSegment(value: SearchBy.content, icon: const Icon(Icons.notes), label: Text(tr.byContent), tooltip: withKey(tr.contentTip, cmdLabel('1'))),
+                ButtonSegment(value: SearchBy.person, icon: const Icon(Icons.person_outline), label: Text(tr.byPerson), tooltip: withKey(tr.personTip, cmdLabel('2'))),
               ],
               selected: {by},
               onSelectionChanged: (v) => setState(() => by = v.first),
             ),
             SizedBox(width: 420, child: _field()),
             Tooltip(
-              message: withKey('Only posts between two dates', cmdLabel('D')),
+              message: withKey(tr.betweenDates, cmdLabel('D')),
               child: OutlinedButton.icon(
                 onPressed: _pickRange,
                 icon: const Icon(Icons.date_range_outlined),
-                label: Text(range == null ? 'Any time' : '${_ymd(range!.start)} – ${_ymd(range!.end)}'),
+                label: Text(range == null ? tr.anyTime : '${_ymd(range!.start)} – ${_ymd(range!.end)}'),
               ),
             ),
-            if (range != null) IconButton(tooltip: withKey('Any time', cmdLabel('D', shift: true)), onPressed: _clearRange, icon: const Icon(Icons.close)),
+            if (range != null) IconButton(tooltip: withKey(tr.anyTime, cmdLabel('D', shift: true)), onPressed: _clearRange, icon: const Icon(Icons.close)),
             PopupMenuButton<SearchOrder>(
-              tooltip: 'Order of the results',
+              tooltip: tr.resultOrder,
               initialValue: order,
               onSelected: (o) => setState(() => order = o),
               itemBuilder: (_) => [for (final o in SearchOrder.values) CheckedPopupMenuItem(value: o, checked: o == order, child: Text(o.label))],
@@ -312,7 +313,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
               ),
             ),
-            Tooltip(message: withKey('Search', 'Return'), child: FilledButton.icon(onPressed: _run, icon: const Icon(Icons.search), label: const Text('Search'))),
+            Tooltip(message: withKey(tr.search, tr.returnKey), child: FilledButton.icon(onPressed: _run, icon: const Icon(Icons.search), label: Text(tr.search))),
           ]),
         ),
         const Divider(height: 1),
@@ -331,7 +332,7 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _field() {
-    final hint = by == SearchBy.person ? 'A name: posts they wrote, commented on, +1\'d, reshared or were shared with' : 'Words in posts, comments, links, places, captions…';
+    final hint = by == SearchBy.person ? tr.personHint : tr.contentHint;
     InputDecoration deco() => InputDecoration(prefixIcon: Icon(by == SearchBy.person ? Icons.person_search_outlined : Icons.search), hintText: hint, isDense: true, border: const OutlineInputBorder());
     if (by == SearchBy.content) {
       return TextField(controller: _text, focusNode: _focus, autofocus: true, decoration: deco(), onSubmitted: (_) => _run());
@@ -380,26 +381,26 @@ class _SearchScreenState extends State<SearchScreen> {
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 4, 4),
         child: Row(children: [
-          Text('Search history', style: t.titleSmall),
+          Text(tr.searchHistory, style: t.titleSmall),
           const Spacer(),
           if (list.isNotEmpty)
             Tooltip(
-              message: 'Remove every search from the history',
+              message: tr.clearHistoryTip,
               child: TextButton(
                 onPressed: () => setState(() {
                   for (final q in List.of(list)) {
                     s.forgetSearch(q);
                   }
                 }),
-                child: const Text('Clear'),
+                child: Text(tr.clear),
               ),
             ),
-          IconButton(tooltip: 'Hide the history', onPressed: () => setState(() => _historyOpen = false), icon: const Icon(Icons.chevron_left)),
+          IconButton(tooltip: tr.hideHistory, onPressed: () => setState(() => _historyOpen = false), icon: const Icon(Icons.chevron_left)),
         ]),
       ),
       Expanded(
         child: list.isEmpty
-            ? Center(child: Text('Your searches will be listed here.', style: t.bodySmall))
+            ? Center(child: Text(tr.searchesListed, style: t.bodySmall))
             : ListView.builder(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 itemCount: list.length,
@@ -407,7 +408,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   final q = list[i];
                   final sel = current?.key == q.key;
                   return Tooltip(
-                    message: 'Show these results again (searched ${_when(q.at)})',
+                    message: tr.showAgain(_when(q.at)),
                     waitDuration: const Duration(milliseconds: 900),
                     child: Material(
                       color: sel ? cs.secondaryContainer : Colors.transparent,
@@ -425,7 +426,7 @@ class _SearchScreenState extends State<SearchScreen> {
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Text(q.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
                                 Text(
-                                  [_range(q), q.order.label, if (q.count != null) '${q.count} results'].join(' · '),
+                                  [_range(q), q.order.label, if (q.count != null) tr.nResults(q.count!)].join(' · '),
                                   style: t.bodySmall!.copyWith(color: cs.onSurfaceVariant),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -433,7 +434,7 @@ class _SearchScreenState extends State<SearchScreen> {
                               ]),
                             ),
                             IconButton(
-                              tooltip: 'Remove from history',
+                              tooltip: tr.removeFromHistory,
                               visualDensity: VisualDensity.compact,
                               iconSize: 16,
                               onPressed: () => setState(() => s.forgetSearch(q)),
@@ -452,29 +453,29 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _results(TextTheme t) {
     final q = current;
-    if (q == null) return Center(child: Text('Search by words, or switch to Person to find everything someone was part of.', style: t.bodyMedium));
+    if (q == null) return Center(child: Text(tr.searchIntro, style: t.bodyMedium));
     const head = TextStyle(fontWeight: FontWeight.w600, fontSize: 12);
     final words = q.by == SearchBy.content ? q.text.toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList() : <String>[];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: EdgeInsets.fromLTRB(_historyOpen ? 16 : 4, 6, 12, 6),
         child: Row(children: [
-          if (!_historyOpen) IconButton(tooltip: 'Show the search history', onPressed: () => setState(() => _historyOpen = true), icon: const Icon(Icons.history)),
+          if (!_historyOpen) IconButton(tooltip: tr.showHistory, onPressed: () => setState(() => _historyOpen = true), icon: const Icon(Icons.history)),
           Expanded(
             child: Text(
-              '${hits.length} result${hits.length == 1 ? '' : 's'}${groups.length == hits.length ? '' : ' in ${groups.length} posts'} · ${q.by.label.toLowerCase()} “${q.text}” · ${_range(q)} · ${q.order.label}',
+              tr.resultsSummary(tr.nResults(hits.length), groups.length == hits.length ? '' : tr.inNPosts(groups.length), q.by.label.toLowerCase(), q.text, _range(q), q.order.label),
               style: t.titleSmall,
             ),
           ),
           if (_anyFoldable)
             _allUnfolded
                 ? Tooltip(
-                    message: withKey('One row per post', cmdLabel('[', alt: true)),
-                    child: TextButton.icon(onPressed: _foldAll, icon: const Icon(Icons.unfold_less), label: const Text('Fold all')),
+                    message: withKey(tr.onePerPost, cmdLabel('[', alt: true)),
+                    child: TextButton.icon(onPressed: _foldAll, icon: const Icon(Icons.unfold_less), label: Text(tr.foldAll)),
                   )
                 : Tooltip(
-                    message: withKey('Show every result under its post', cmdLabel(']', alt: true)),
-                    child: TextButton.icon(onPressed: _unfoldAll, icon: const Icon(Icons.unfold_more), label: const Text('Unfold all')),
+                    message: withKey(tr.everyResult, cmdLabel(']', alt: true)),
+                    child: TextButton.icon(onPressed: _unfoldAll, icon: const Icon(Icons.unfold_more), label: Text(tr.unfoldAll)),
                   ),
         ]),
       ),
@@ -485,9 +486,9 @@ class _SearchScreenState extends State<SearchScreen> {
             child: Row(children: [
               const Icon(Icons.account_circle_outlined, size: 16),
               const SizedBox(width: 6),
-              Text('${p.key} · Google+ profile: ', style: t.bodySmall),
+              Text(tr.profileOf(p.key), style: t.bodySmall),
               Tooltip(
-                message: 'Open in your browser (Google+ itself closed in 2019)',
+                message: tr.openInBrowser,
                 child: InkWell(
                   onTap: () => openUrl(p.value),
                   child: Text(p.value, style: t.bodySmall!.copyWith(color: Theme.of(context).colorScheme.primary, decoration: TextDecoration.underline)),
@@ -501,16 +502,16 @@ class _SearchScreenState extends State<SearchScreen> {
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
         child: Row(children: [
-          const SizedBox(width: 96, child: Text('Date', style: head)),
-          SizedBox(width: 210, child: Text(q.by == SearchBy.person ? 'Where · involvement' : 'Where · by', style: head)),
-          const Expanded(child: Text('Text', style: head)),
-          const SizedBox(width: 48, child: Align(alignment: Alignment.centerRight, child: Tooltip(message: 'Comments', child: Icon(Icons.chat_bubble_outline, size: 14)))),
+          SizedBox(width: 96, child: Text(tr.colDate, style: head)),
+          SizedBox(width: 210, child: Text(q.by == SearchBy.person ? tr.colWhereInvolvement : tr.colWhereBy, style: head)),
+          Expanded(child: Text(tr.colText, style: head)),
+          SizedBox(width: 48, child: Align(alignment: Alignment.centerRight, child: Tooltip(message: tr.comments, child: const Icon(Icons.chat_bubble_outline, size: 14)))),
           const SizedBox(width: 48, child: Text('+1', style: head, textAlign: TextAlign.right)),
         ]),
       ),
       Expanded(
         child: hits.isEmpty
-            ? Center(child: Text('Nothing found.', style: t.bodyMedium))
+            ? Center(child: Text(tr.nothingFound, style: t.bodyMedium))
             : SelectionArea(
                 child: Builder(builder: (_) {
                   // One row per post; its other hits follow, indented, when unfolded.
@@ -544,7 +545,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final open = unfolded.contains(g.key);
     final cs = Theme.of(context).colorScheme;
     return Tooltip(
-      message: 'Open in the viewer',
+      message: tr.openInViewer,
       waitDuration: const Duration(milliseconds: 900),
       child: Material(
         color: lead ? Colors.transparent : cs.surfaceContainerLow,
@@ -558,11 +559,11 @@ class _SearchScreenState extends State<SearchScreen> {
               SizedBox(
                 width: 210,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${it.section.label} · ${it.type}', style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text('${it.section.label} · ${typeLabel(it.type)}', style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
                   if (!shown.contains(it.id))
                     Tooltip(
-                      message: 'Turned off in View options, so it can’t be opened in the viewer',
-                      child: Text('Not in the viewer', style: t.bodySmall!.copyWith(color: cs.error, fontStyle: FontStyle.italic)),
+                      message: tr.turnedOff,
+                      child: Text(tr.notInViewer, style: t.bodySmall!.copyWith(color: cs.error, fontStyle: FontStyle.italic)),
                     ),
                   if (by.isNotEmpty) Text(by, style: t.bodySmall!.copyWith(color: cs.onSurfaceVariant), maxLines: 2, overflow: TextOverflow.ellipsis),
                   if (lead && more > 0)
@@ -573,7 +574,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         onTap: () => setState(() => open ? unfolded.remove(g.key) : unfolded.add(g.key)),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           Icon(open ? Icons.expand_less : Icons.expand_more, size: 16, color: cs.primary),
-                          Text(open ? 'Fold' : '$more more about this post', style: t.bodySmall!.copyWith(color: cs.primary, fontWeight: FontWeight.w600)),
+                          Text(open ? tr.fold : tr.moreAboutPost(more), style: t.bodySmall!.copyWith(color: cs.primary, fontWeight: FontWeight.w600)),
                         ]),
                       ),
                     ),

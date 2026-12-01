@@ -1,4 +1,5 @@
 import 'model.dart';
+import '../l10n/l10n.dart';
 
 enum SplitBy {
   none('Nothing'),
@@ -8,8 +9,18 @@ enum SplitBy {
   type('Post type'),
   audience('Audience');
 
-  const SplitBy(this.label);
-  final String label;
+  const SplitBy(this.english);
+  final String english;
+
+  /// In the app's language.
+  String get label => switch (this) {
+        SplitBy.none => tr.splitNone,
+        SplitBy.section => tr.splitSection,
+        SplitBy.year => tr.splitYear,
+        SplitBy.month => tr.splitMonth,
+        SplitBy.type => tr.splitType,
+        SplitBy.audience => tr.splitAudience,
+      };
 }
 
 enum ImageQuality {
@@ -17,17 +28,36 @@ enum ImageQuality {
   high('High', 'Photos larger than 2400 px are scaled down (JPEG quality 90).'),
   compact('Compact', 'Photos larger than 1600 px are scaled down (JPEG quality 80). Much smaller files.');
 
-  const ImageQuality(this.label, this.help);
-  final String label;
-  final String help;
+  const ImageQuality(this.english, this.englishHelp);
+  final String english;
+  final String englishHelp;
+
+  /// In the app's language.
+  String get label => switch (this) {
+        ImageQuality.original => tr.qOriginal,
+        ImageQuality.high => tr.qHigh,
+        ImageQuality.compact => tr.qCompact,
+      };
+
+  String get help => switch (this) {
+        ImageQuality.original => tr.qOriginalHelp,
+        ImageQuality.high => tr.qHighHelp,
+        ImageQuality.compact => tr.qCompactHelp,
+      };
 }
 
 enum GifMode {
   firstFrame('First frame'),
   frameStrip('Strip of frames');
 
-  const GifMode(this.label);
-  final String label;
+  const GifMode(this.english);
+  final String english;
+
+  /// In the app's language.
+  String get label => switch (this) {
+        GifMode.firstFrame => tr.gifFirst,
+        GifMode.frameStrip => tr.gifStrip,
+      };
 }
 
 enum PaperSize {
@@ -45,16 +75,28 @@ enum AlbumLayout {
   grid('Grid'),
   fullWidth('One photo per row');
 
-  const AlbumLayout(this.label);
-  final String label;
+  const AlbumLayout(this.english);
+  final String english;
+
+  /// In the app's language.
+  String get label => switch (this) {
+        AlbumLayout.grid => tr.layoutGrid,
+        AlbumLayout.fullWidth => tr.layoutRows,
+      };
 }
 
 enum TimeDisplay {
   asPosted('Time where it was posted'),
   utc('UTC');
 
-  const TimeDisplay(this.label);
-  final String label;
+  const TimeDisplay(this.english);
+  final String english;
+
+  /// In the app's language.
+  String get label => switch (this) {
+        TimeDisplay.asPosted => tr.timeAsPosted,
+        TimeDisplay.utc => tr.timeUtc,
+      };
 }
 
 /// Everything the user can choose. Plain data so it can be sent to an isolate

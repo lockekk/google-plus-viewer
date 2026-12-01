@@ -15,6 +15,7 @@ import '../core/planner.dart';
 import '../core/render/document.dart';
 import '../core/render/text.dart';
 import 'session.dart';
+import '../l10n/l10n.dart';
 
 const fontFiles = [
   'NotoSans-Regular.ttf',
@@ -54,9 +55,13 @@ class _Job {
   final String title;
   final Map<String, Uint8List> fonts;
   final SendPort? progress;
+
+  /// The app's language, for the text the isolate makes.
+  final String lang = languageCode;
 }
 
 Future<Uint8List> _build(_Job j) async {
+  useLanguage(j.lang);
   final o = ConvertOptions.fromJson(j.options);
   final fonts = FontKit.load(j.fonts, cjkFirst: j.cjk);
   final file = PlannedFile(fileName: '${j.title}.pdf', title: j.title, subtitle: '', items: j.items, estimatedBytes: 0);
@@ -82,14 +87,16 @@ class _ExportArgs {
   final String outDir;
   final bool copyMedia;
   final SendPort send;
+  final String lang = languageCode;
 }
 
 Future<List<ExportedFile>> _exportInIsolate(_ExportArgs a) => Isolate.run(() async {
+      useLanguage(a.lang);
       final o = ConvertOptions.fromJson(a.optionsJson);
       final exporter = Exporter(options: o, fonts: FontKit.load(a.fonts, cjkFirst: a.cjk), store: LibraryMediaStore(a.filesDir), owner: a.owner);
       final r = await exporter.run(a.plan, a.outDir, onProgress: (i, n, f, m) => a.send.send([i, n, f, m]));
       if (a.copyMedia) {
-        a.send.send([a.plan.files.length - 1, a.plan.files.length, 1.0, 'Copying videos and GIFs']);
+        a.send.send([a.plan.files.length - 1, a.plan.files.length, 1.0, tr.copyingMedia]);
         await copyLibraryMedia(a.plan, a.filesDir, a.outDir);
       }
       return r;
@@ -98,7 +105,7 @@ Future<List<ExportedFile>> _exportInIsolate(_ExportArgs a) => Isolate.run(() asy
 /// Builds a PDF of [items] and opens the system print dialog.
 Future<void> printItems(BuildContext context, ArchiveSession s, List<Item> items, {required String title}) async {
   final fonts = await loadFontBytes();
-  final progress = ValueNotifier<(double, String)>((0, 'Preparing'));
+  final progress = ValueNotifier<(double, String)>((0, tr.preparing));
   final port = ReceivePort();
   port.listen((m) {
     final l = m as List;
@@ -110,13 +117,13 @@ Future<void> printItems(BuildContext context, ArchiveSession s, List<Item> items
     context: context,
     barrierDismissible: false,
     builder: (_) => AlertDialog(
-      title: const Text('Preparing to print'),
+      title: Text(tr.preparingPrint),
       content: ValueListenableBuilder(
         valueListenable: progress,
         builder: (_, v, _) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           LinearProgressIndicator(value: v.$1 == 0 ? null : v.$1),
           const SizedBox(height: 8),
-          Text('${items.length} items · ${v.$2}'),
+          Text(tr.itemsStatus(items.length, v.$2)),
         ]),
       ),
     ),

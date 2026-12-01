@@ -1,0 +1,1386 @@
+{
+  "@@locale": "en",
+  "aDocument": "a document",
+  "aboutXUsual": "about {n}× your usual day",
+  "@aboutXUsual": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "activeDays": "Active days",
+  "advancedSearch": "Advanced search…",
+  "all": "All",
+  "animatedGifs": "Animated GIFs",
+  "anyTime": "Any time",
+  "appTitle": "Google+ Archive Viewer",
+  "apply": "Apply",
+  "archiveTitle": "Archive",
+  "audCollection": "Collection: {name}",
+  "@audCollection": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "audCommunity": "Community",
+  "audCommunityNamed": "Community: {name}",
+  "@audCommunityNamed": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "audPrivate": "Private",
+  "audPublic": "Public",
+  "audSpecific": "Specific people",
+  "audienceByYear": "Audience by year",
+  "audienceOpt": "Audience (\"Public\", circles…)",
+  "audio": "Audio",
+  "avgCharsByYear": "Average characters per post, by year",
+  "backNothing": "Back (nothing to go back to)",
+  "backTo": "Back to {place}",
+  "@backTo": {
+    "placeholders": {
+      "place": {
+        "type": "Object"
+      }
+    }
+  },
+  "backToViewer": "Back to the viewer",
+  "bars": "Bars",
+  "betweenDates": "Only posts between two dates",
+  "busiestDay": "Busiest day",
+  "busiestDays": "Busiest days",
+  "busiestMonth": "Busiest month",
+  "byContent": "Content",
+  "byPerson": "Person",
+  "calendar": "Calendar",
+  "cancel": "Cancel",
+  "cardImported": "{size} · imported {date}",
+  "@cardImported": {
+    "placeholders": {
+      "size": {
+        "type": "Object"
+      },
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "cardSummary": "{years}  ·  {posts} posts  ·  {items} items",
+  "@cardSummary": {
+    "placeholders": {
+      "years": {
+        "type": "Object"
+      },
+      "posts": {
+        "type": "Object"
+      },
+      "items": {
+        "type": "Object"
+      }
+    }
+  },
+  "categories": "Categories:  {list}",
+  "@categories": {
+    "placeholders": {
+      "list": {
+        "type": "Object"
+      }
+    }
+  },
+  "charactersWritten": "Characters written",
+  "charsWords": "{chars} characters · about {words} words",
+  "@charsWords": {
+    "placeholders": {
+      "chars": {
+        "type": "Object"
+      },
+      "words": {
+        "type": "Object"
+      }
+    }
+  },
+  "checkinsPollsLinks": "Check-ins · polls · links",
+  "checkinsSub": "Check-ins by longitude and latitude",
+  "chooseAndExport": "Choose folder and export…",
+  "chooseFolder": "Choose folder…",
+  "clear": "Clear",
+  "clearHistoryTip": "Remove every search from the history",
+  "clickBar": "Click a bar to open those posts.",
+  "clickToFit": "Click to fit the page width",
+  "close": "Close",
+  "closeEsc": "Close (Esc)",
+  "colDate": "Date",
+  "colText": "Text",
+  "colWhereBy": "Where · by",
+  "colWhereInvolvement": "Where · involvement",
+  "comments": "Comments",
+  "commentsElsewhere": "Comments elsewhere",
+  "commentsReceived": "Comments received",
+  "contentHint": "Words in posts, comments, links, places, captions…",
+  "contentTip": "Words in posts, comments, links, places, captions",
+  "copyMediaFolder": "Copy videos and GIFs to a media folder",
+  "copyingMedia": "Copying videos and GIFs",
+  "couldNotOpen": "Could not open: {error}",
+  "@couldNotOpen": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldNotSave": "Could not save the image: {error}",
+  "@couldNotSave": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "countComments": "Comments  {n}",
+  "@countComments": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "countEntries": "{n, plural, =1{1 entry} other{{n} entries}}",
+  "@countEntries": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "countEvents": "{n, plural, =1{1 event} other{{n} events}}",
+  "@countEvents": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "countItems": "{n, plural, =1{1 item} other{{n} items}}",
+  "@countItems": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "countLabel": "Count:",
+  "countPosts": "{n, plural, =1{1 post} other{{n} posts}}",
+  "@countPosts": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "countReshared": "Reshared  {n}",
+  "@countReshared": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "coverPage": "Cover page",
+  "createdBy": "Created by ",
+  "createdByLine": "Created by {name}",
+  "@createdByLine": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "createdOn": " on {date}",
+  "@createdOn": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "daysDec": "{n} days",
+  "@daysDec": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "delete": "Delete",
+  "deleteFromLibrary": "Delete from library…",
+  "deleteWhatBody": "“{name}” is deleted from your library and can’t be shown again. Everywhere it appeared, in the viewer, in printing and in exported PDFs, a “Deleted” placeholder takes its place.\n\nYour original Takeout zip is not changed; importing it again brings the {what} back.",
+  "@deleteWhatBody": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "what": {
+        "type": "Object"
+      }
+    }
+  },
+  "deleteWhatTitle": "Delete this {what}?",
+  "@deleteWhatTitle": {
+    "placeholders": {
+      "what": {
+        "type": "Object"
+      }
+    }
+  },
+  "deleted": "Deleted",
+  "documents": "Documents",
+  "done": "Done",
+  "editedOn": "edited {date}",
+  "@editedOn": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "engagement": "Engagement",
+  "engagementPerPost": "Engagement per post",
+  "engagementSub": "Average per post each month · blue: +1s · orange: comments",
+  "eventMark": "  · event",
+  "eventsSub": "Events per year · your answers",
+  "everyResult": "Show every result under its post",
+  "export": "Export",
+  "exportEverything": "Everything shown in the viewer, split into files",
+  "exportFailed": "Export failed",
+  "exportFinished": "Export finished",
+  "exportHere": "Export here",
+  "exportNFiles": "{n, plural, =1{Export 1 file} other{Export {n} files}}",
+  "@exportNFiles": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "exportPdf": "Export PDF",
+  "exportPreview": "Preview: {n, plural, =1{1 file} other{{n} files}} · about {size}",
+  "@exportPreview": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "size": {
+        "type": "Object"
+      }
+    }
+  },
+  "exportThisDoc": "This document ({title})",
+  "@exportThisDoc": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "exportWhat": "What",
+  "exportingPdf": "Exporting PDF",
+  "fileCouldNotShow": "This file could not be shown",
+  "fileOf": "File {i} of {n} · {status}",
+  "@fileOf": {
+    "placeholders": {
+      "i": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "Object"
+      },
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "firstReplyAfter": "First reply after",
+  "fit": "Fit",
+  "fitting": "Fitting the page width — click to keep this zoom",
+  "fold": "Fold",
+  "foldAll": "Fold all",
+  "foldBack": "Fold this post back to its first {n} lines",
+  "@foldBack": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "foldLong": "Fold long posts (over {n} lines)",
+  "@foldLong": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "followViewOptions": "Text, comments, people and audience follow the view options.",
+  "forward": "Forward",
+  "forwardTo": "Forward to {place}",
+  "@forwardTo": {
+    "placeholders": {
+      "place": {
+        "type": "Object"
+      }
+    }
+  },
+  "gDay": "Day",
+  "gMonth": "Month",
+  "gQuarter": "Quarter",
+  "gWeek": "Week",
+  "gYear": "Year",
+  "gifFirst": "First frame",
+  "gifStrip": "Strip of frames",
+  "goToPage": "Go to page",
+  "guests": "Guests",
+  "hashtags": "Hashtags",
+  "hiddenLeftOut": "Hidden posts are left out",
+  "hiddenPost": "Hidden post · {date}",
+  "@hiddenPost": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "hiddenPosts": "Hidden posts",
+  "hiddenPostsTip": "Posts you hid in the viewer",
+  "hiddenShown": "Hidden posts are shown as slim bars",
+  "hiddenSnackBar": "Post hidden: it shows as a slim bar and is left out of printing and export.",
+  "hiddenSnackOut": "Post hidden: it is left out of the viewer, printing and export.",
+  "hide": "Hide",
+  "hideHistory": "Hide the history",
+  "hideTip": "Hide this post (it is also left out of printing and export)",
+  "homeChange": "Change…",
+  "homeChangeTip": "Keep the library in another folder, e.g. on an external drive",
+  "homeDropHere": "Drop your takeout-….zip files here",
+  "homeDropMore": "Drop more takeout zips anywhere on this window to import them.",
+  "homeDropToImport": "Drop to import",
+  "homeImportFolder": "Import an unzipped folder…",
+  "homeImportFolderKey": "Import a folder…",
+  "homeImportFolderTip": "Import an extracted Takeout folder",
+  "homeImportThisFolder": "Import this folder",
+  "homeImportZips": "Import zip files…",
+  "homeImportZipsTip": "Import Takeout .zip files (you can also drop them here)",
+  "homeLibraryAt": "Library: {path}",
+  "@homeLibraryAt": {
+    "placeholders": {
+      "path": {
+        "type": "Object"
+      }
+    }
+  },
+  "homeOpenFirst": "Open the first archive",
+  "homeRemoveFromLibrary": "Remove from library…",
+  "homeSeveralParts": "Several parts of one export can be imported together.",
+  "homeShowLibraryTip": "Open the library folder",
+  "homeTagline": "Read, search, print and export your Google Takeout export of Google+.",
+  "homeUseFolder": "Use this folder",
+  "hoursDec": "{n} h",
+  "@hoursDec": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "impArchive": "Google+ archive",
+  "impArchiveOf": "{name}’s Google+",
+  "@impArchiveOf": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "impBackToLibrary": "Back to the library",
+  "impCopiesEverything": "Importing copies everything into your library so it opens instantly and plays videos and GIFs.",
+  "impCopying": "Copying",
+  "impCopyingInto": "Copying into your library",
+  "impCouldNotRead": "Could not read this archive",
+  "impFewPosts": "A few posts",
+  "impFilesSize": "{source} · {n} files · {size}",
+  "@impFilesSize": {
+    "placeholders": {
+      "source": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "Object"
+      },
+      "size": {
+        "type": "Object"
+      }
+    }
+  },
+  "impFree": "{size} free",
+  "@impFree": {
+    "placeholders": {
+      "size": {
+        "type": "Object"
+      }
+    }
+  },
+  "impFreeUnknown": "free space unknown",
+  "impImportUses": "Import (uses {size})",
+  "@impImportUses": {
+    "placeholders": {
+      "size": {
+        "type": "Object"
+      }
+    }
+  },
+  "impLookingInside": "Looking inside {names}",
+  "@impLookingInside": {
+    "placeholders": {
+      "names": {
+        "type": "Object"
+      }
+    }
+  },
+  "impMediaFound": "Photos and videos found",
+  "impMediaMissing": "Missing from the archive",
+  "impMediaRemote": "Only online (mostly gone)",
+  "impNeeds": "Needs {size} · {free} at {path}",
+  "@impNeeds": {
+    "placeholders": {
+      "size": {
+        "type": "Object"
+      },
+      "free": {
+        "type": "Object"
+      },
+      "path": {
+        "type": "Object"
+      }
+    }
+  },
+  "impNoSpace": "Not enough space. Free some up, or move the library to a bigger drive with \"Change…\" under the archives on the library screen.",
+  "impNotes": "Notes",
+  "impNothingCopied": "Nothing is copied yet. {status}",
+  "@impNothingCopied": {
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "impOpening": "Opening",
+  "impPostLine": "{date} · {type} · {comments} comments · {plus} +1s",
+  "@impPostLine": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      },
+      "type": {
+        "type": "Object"
+      },
+      "comments": {
+        "type": "Object"
+      },
+      "plus": {
+        "type": "Object"
+      }
+    }
+  },
+  "impPostsPerYear": "Posts per year",
+  "impSources": "{n} sources",
+  "@impSources": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "impTitle": "Import a Google Takeout archive",
+  "impZipsRead": "{n, plural, =1{Your zip file is only read, never changed.} other{Your zip files are only read, never changed.}}",
+  "@impZipsRead": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "imported": "Imported",
+  "importedParts": "Imported · {n} parts",
+  "@importedParts": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "importedTip": "Copied into your library on {date} from {n, plural, =1{one zip} other{{n} zips}}: it opens without the original files",
+  "@importedTip": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "inNPosts": " in {n} posts",
+  "@inNPosts": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "issueCalendar": "Could not read calendar file: {error}",
+  "@issueCalendar": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "issueCouldNotRead": "Could not read: {error}",
+  "@issueCouldNotRead": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "issueNoToc": "This zip has no table of contents, so it is probably an incomplete download. {n} files could still be read.",
+  "@issueNoToc": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "issueTooLarge": "Skipped: file is too large ({mb} MB)",
+  "@issueTooLarge": {
+    "placeholders": {
+      "mb": {
+        "type": "Object"
+      }
+    }
+  },
+  "issueZip": "Could not read this zip: {error}",
+  "@issueZip": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "itemsStatus": "{n, plural, =1{1 item} other{{n} items}} · {status}",
+  "@itemsStatus": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "keyboardShortcuts": "Keyboard shortcuts · {title}",
+  "@keyboardShortcuts": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "keysThisList": "This list",
+  "language": "Language",
+  "layingOut": "Laying out pages… {percent}%",
+  "@layingOut": {
+    "placeholders": {
+      "percent": {
+        "type": "Object"
+      }
+    }
+  },
+  "layoutGrid": "Grid",
+  "layoutRows": "One photo per row",
+  "leaveOutHidden": "Leave out hidden posts ({n})",
+  "@leaveOutHidden": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "leftOutByOptions": "The viewer leaves out {what} with the current View options. Turn it on there to open this.",
+  "@leftOutByOptions": {
+    "placeholders": {
+      "what": {
+        "type": "Object"
+      }
+    }
+  },
+  "library": "Library",
+  "line": "Line",
+  "linksOpt": "Links to the original Google+ pages",
+  "longestSilence": "Longest silence",
+  "longestStreak": "Longest streak",
+  "mActivity": "All my activity",
+  "mCommentsElsewhere": "My comments on others' posts",
+  "mPhotos": "Photos and videos posted",
+  "mPosts": "Posts",
+  "manyResults": "{n}+ results",
+  "@manyResults": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "markEvents": "Mark periods with Google+ events you were invited to",
+  "markPeaks": "Mark your busiest days",
+  "maxFileSize": "Max file size",
+  "median": "median",
+  "membersModsOwners": "Members, moderators and owners",
+  "minutes": "{n} min",
+  "@minutes": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "monthNames": "January,February,March,April,May,June,July,August,September,October,November,December",
+  "monthShort": "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",
+  "monthYear": "{month} {year}",
+  "@monthYear": {
+    "placeholders": {
+      "month": {
+        "type": "Object"
+      },
+      "year": {
+        "type": "Object"
+      }
+    }
+  },
+  "more": "More",
+  "moreAboutPost": "{n} more about this post",
+  "@moreAboutPost": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "mouse": "mouse",
+  "myCommentsElsewhere": "My comments elsewhere",
+  "nDays": "{n, plural, =1{1 day} other{{n} days}}",
+  "@nDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nFiles": "{n, plural, =1{1 file} other{{n} files}}",
+  "@nFiles": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nNotes": "{n, plural, =1{1 note} other{{n} notes}}",
+  "@nNotes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nPages": "{n, plural, =1{1 page} other{{n} pages}}",
+  "@nPages": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nPeople": "{n, plural, =1{1 person} other{{n} people}}",
+  "@nPeople": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nPostsAndComments": "{n} posts and comments",
+  "@nPostsAndComments": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "nResults": "{n, plural, =1{1 result} other{{n} results}}",
+  "@nResults": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "navPage": "page {page} of {doc}",
+  "@navPage": {
+    "placeholders": {
+      "page": {
+        "type": "Object"
+      },
+      "doc": {
+        "type": "Object"
+      }
+    }
+  },
+  "navSearch": "search",
+  "navSearchFor": "search “{text}”",
+  "@navSearchFor": {
+    "placeholders": {
+      "text": {
+        "type": "Object"
+      }
+    }
+  },
+  "neverReplaced": "Existing files are never replaced; new names get a number.",
+  "newestFirst": "Newest first",
+  "next": "Next",
+  "nextPage": "Next page",
+  "noCheckins": "No check-ins with coordinates",
+  "noDates": "No dates",
+  "noDayStandsOut": "No day stands out.",
+  "noFolder": "No folder chosen",
+  "noLimit": "No limit",
+  "noOutline": "No outline",
+  "noPosts": "No posts",
+  "none": "None",
+  "notInArchive": "Not in the archive",
+  "notInViewer": "Not in the viewer",
+  "nothingFound": "Nothing found.",
+  "nothingHere": "Nothing here",
+  "nothingInRange": "Nothing in this range.",
+  "nothingMatches": "Nothing matches the view options.",
+  "ofTotal": "of {n}",
+  "@ofTotal": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "off": "off",
+  "on": "on",
+  "onePage": "One page",
+  "onePerPost": "One row per post",
+  "onePostPerPage": "One post per page",
+  "onlineVideo": "Online video",
+  "onlineVideoAt": "Online video · {host}",
+  "@onlineVideoAt": {
+    "placeholders": {
+      "host": {
+        "type": "Object"
+      }
+    }
+  },
+  "onlyPostsFrom": "Only posts from",
+  "onlyRead": "Your archive and library were only read.",
+  "open": "Open",
+  "openFolder": "Open folder",
+  "openInBrowser": "Open in your browser (Google+ itself closed in 2019)",
+  "openInViewer": "Open in the viewer",
+  "orderComments": "Most comments",
+  "orderNewest": "Newest first",
+  "orderOldest": "Oldest first",
+  "orderPlusOnes": "Most +1s",
+  "orderRelevance": "Most matches",
+  "other": "Other",
+  "outline": "Outline",
+  "overTime": "Over time",
+  "pCommented": "Commented",
+  "pCommentedOn": "You commented on",
+  "pCommentedOnSub": "Whose posts you commented on (from the activity log)",
+  "pCommentedSub": "Who commented on your posts most",
+  "pMentioned": "You mentioned",
+  "pMentionedSub": "Who you mentioned with +Name",
+  "pPlusOned": "+1'd",
+  "pPlusOnedSub": "Who +1'd your posts most",
+  "pReshared": "Reshared",
+  "pResharedSub": "Who reshared your posts most",
+  "pageContent": "Page content",
+  "pages": "Pages",
+  "paper": "Paper",
+  "paperLetter": "US Letter",
+  "partOf": " (part {i} of {n})",
+  "@partOf": {
+    "placeholders": {
+      "i": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "pause": "Pause",
+  "pdfBadImage": "Unsupported or damaged image: {what}",
+  "@pdfBadImage": {
+    "placeholders": {
+      "what": {
+        "type": "Object"
+      }
+    }
+  },
+  "pdfContents": "Contents",
+  "pdfCouldNotLayOut": "Could not lay out {path}: {error}",
+  "@pdfCouldNotLayOut": {
+    "placeholders": {
+      "path": {
+        "type": "Object"
+      },
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "pdfCouldNotRead": "Could not read {what}: {error}",
+  "@pdfCouldNotRead": {
+    "placeholders": {
+      "what": {
+        "type": "Object"
+      },
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "pdfFilesIn": "{n, plural, =1{1 PDF file} other{{n} PDF files}} in {dir}",
+  "@pdfFilesIn": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "dir": {
+        "type": "Object"
+      }
+    }
+  },
+  "pdfItemNotShown": "This item could not be shown ({path}).",
+  "@pdfItemNotShown": {
+    "placeholders": {
+      "path": {
+        "type": "Object"
+      }
+    }
+  },
+  "pdfLayingOut": "Laying out pages ({i} of {n})",
+  "@pdfLayingOut": {
+    "placeholders": {
+      "i": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "pdfMadeWith": "Made from a Google Takeout export with Google+ Archive Viewer on {date}.",
+  "@pdfMadeWith": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "pdfPhotos": "photos",
+  "pdfPreparing": "Preparing photos ({i} of {n})",
+  "@pdfPreparing": {
+    "placeholders": {
+      "i": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "pdfVideoPlays": "Video · {size} · plays in Google+ Archive Viewer",
+  "@pdfVideoPlays": {
+    "placeholders": {
+      "size": {
+        "type": "Object"
+      }
+    }
+  },
+  "pdfVideos": "videos",
+  "pdfWriting": "Writing PDF",
+  "peakDays": "Peak days",
+  "peakDaysSub": "Your busiest days compared with a usual active day, with what they were about",
+  "peakMark": "  · peak",
+  "peaks": "Peaks",
+  "people": "People",
+  "peopleInCircle": "People in each circle",
+  "peopleNames": "Names of people (audience, +1s, guests, votes)",
+  "peopleOverYears": "Your people over the years",
+  "peopleOverYearsSub": "Comments and +1s on your posts, by year",
+  "perDayClick": "{metric} per day · click a day to open it",
+  "@perDayClick": {
+    "placeholders": {
+      "metric": {
+        "type": "Object"
+      }
+    }
+  },
+  "perPost": "{n} per post",
+  "@perPost": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "personHint": "A name: posts they wrote, commented on, +1'd, reshared or were shared with",
+  "personTip": "Everything someone wrote or was part of",
+  "photo": "photo",
+  "photoLayout": "Photo layout  ",
+  "photoNotInArchive": "This photo is not in the archive",
+  "photoNotInArchiveNamed": "This photo is not in the archive ({name})",
+  "@photoNotInArchiveNamed": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "photoOnline": "Photo hosted online, not in the archive",
+  "photoOnlineAt": "Photo hosted online at {host}, not in the archive",
+  "@photoOnlineAt": {
+    "placeholders": {
+      "host": {
+        "type": "Object"
+      }
+    }
+  },
+  "photoQuality": "Photo quality",
+  "photosAndVideos": "Photos and videos",
+  "photosSub": "Per year · blue photos · red videos · yellow GIFs (files found in the archive)",
+  "photosVideosGifs": "Photos · videos · GIFs",
+  "places": "Places",
+  "play": "Play",
+  "plusOnedBy": "+1'd by",
+  "plusOnesGiven": "+1s I gave",
+  "plusOnesReceived": "+1s received",
+  "plusOnesReshares": "+1s and reshares",
+  "plusOnesTab": "+1s",
+  "pngImage": "PNG image",
+  "postLengths": "How long posts are (characters)",
+  "postTypes": "Post types",
+  "postTypesByYear": "Post types by year",
+  "postsAndCommentsOn": "posts and comments · {date}",
+  "@postsAndCommentsOn": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "postsInCommunity": "Posts in this community ({n} links)",
+  "@postsInCommunity": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "preparing": "Preparing",
+  "preparingPrint": "Preparing to print",
+  "prevPage": "Previous page",
+  "previous": "Previous",
+  "print": "Print",
+  "printMenu": "Print…",
+  "printNote": "Hidden posts are not printed. Videos print as a card; GIFs print as their first frame.",
+  "printPages": "The posts on pages ",
+  "printThisPage": "The posts on page {page}",
+  "@printThisPage": {
+    "placeholders": {
+      "page": {
+        "type": "Object"
+      }
+    }
+  },
+  "printWhole": "This whole document",
+  "printWholeOf": "This whole document ({title}, {n} pages)",
+  "@printWholeOf": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      },
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "profileOf": "{name} · Google+ profile: ",
+  "@profileOf": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "progCaptions": "Reading photo captions",
+  "progCircles": "Reading circles",
+  "progEvents": "Reading events",
+  "progPosts": "Reading posts",
+  "progReading": "Reading {name}",
+  "@progReading": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "progSavingIndex": "Saving index",
+  "qCompact": "Compact",
+  "qCompactHelp": "Photos larger than 1600 px are scaled down (JPEG quality 80). Much smaller files.",
+  "qHigh": "High",
+  "qHighHelp": "Photos larger than 2400 px are scaled down (JPEG quality 90).",
+  "qOriginal": "Original",
+  "qOriginalHelp": "Embeds every photo exactly as it is in the archive.",
+  "quarterYear": "Q{q} {year}",
+  "@quarterYear": {
+    "placeholders": {
+      "q": {
+        "type": "Object"
+      },
+      "year": {
+        "type": "Object"
+      }
+    }
+  },
+  "rangeSameYear": "{from} – {to} {year}",
+  "@rangeSameYear": {
+    "placeholders": {
+      "from": {
+        "type": "Object"
+      },
+      "to": {
+        "type": "Object"
+      },
+      "year": {
+        "type": "Object"
+      }
+    }
+  },
+  "reindexBody": "This app version reads archives a little better. Re-reading the copied files once… {progress}",
+  "@reindexBody": {
+    "placeholders": {
+      "progress": {
+        "type": "Object"
+      }
+    }
+  },
+  "reindexTitle": "Updating the library",
+  "remove": "Remove",
+  "removeBody": "This deletes the copy in your library ({size}), with your hidden posts and settings. Your original zip files are not touched.",
+  "@removeBody": {
+    "placeholders": {
+      "size": {
+        "type": "Object"
+      }
+    }
+  },
+  "removeFromHistory": "Remove from history",
+  "removeTitle": "Remove “{title}” from the library?",
+  "@removeTitle": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "resharedBy": "Reshared by",
+  "resharedFrom": "Reshared from ",
+  "resharedFromName": "Reshared from {name}",
+  "@resharedFromName": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "resharedFromSomeone": "Reshared from someone",
+  "reshares": "Reshares",
+  "resharesReceived": "Reshares received",
+  "resharesTip": "Posts you reshared from others (off: only what you wrote yourself)",
+  "resultOrder": "Order of the results",
+  "resultsSummary": "{results}{inPosts} · {by} “{text}” · {range} · {order}",
+  "@resultsSummary": {
+    "placeholders": {
+      "results": {
+        "type": "Object"
+      },
+      "inPosts": {
+        "type": "Object"
+      },
+      "by": {
+        "type": "Object"
+      },
+      "text": {
+        "type": "Object"
+      },
+      "range": {
+        "type": "Object"
+      },
+      "order": {
+        "type": "Object"
+      }
+    }
+  },
+  "returnKey": "Return",
+  "roleActivity": "Activity",
+  "roleCommented": "Commented",
+  "roleCreated": "Created",
+  "roleGuest": "Guest",
+  "roleMentioned": "Mentioned",
+  "roleOriginal": "Original author",
+  "rolePosted": "Posted",
+  "roleReshared": "Reshared",
+  "roleSharedWith": "Shared with",
+  "roleVoted": "Voted",
+  "roleWrote": "Wrote",
+  "rsvpGoing": "going",
+  "rsvpInvited": "invited",
+  "rsvpMaybe": "maybe",
+  "rsvpNoReply": "no reply",
+  "rsvpNotGoing": "not going",
+  "saveImage": "Save image",
+  "savePngKey": "Save the whole page as a PNG image",
+  "savedPng": "Saved a {w} × {h} PNG to {path}",
+  "@savedPng": {
+    "placeholders": {
+      "w": {
+        "type": "Object"
+      },
+      "h": {
+        "type": "Object"
+      },
+      "path": {
+        "type": "Object"
+      }
+    }
+  },
+  "search": "Search",
+  "searchByContentOrPerson": "Search by content or person",
+  "searchEverything": "Search everything",
+  "searchHistory": "Search history",
+  "searchIntro": "Search by words, or switch to Person to find everything someone was part of.",
+  "searchPersonTip": "Search for everything {name} was part of",
+  "@searchPersonTip": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "searchTitle": "Search · {owner}",
+  "@searchTitle": {
+    "placeholders": {
+      "owner": {
+        "type": "Object"
+      }
+    }
+  },
+  "searchesListed": "Your searches will be listed here.",
+  "secActivity": "Activity",
+  "secBookmarks": "+1s on websites",
+  "secCircles": "Circles",
+  "secCollections": "Collections",
+  "secCommunities": "Communities",
+  "secEvents": "Events",
+  "secPhotos": "Photos not in posts",
+  "secPosts": "Posts",
+  "sections": "Sections",
+  "sharedWebsites": "Shared websites",
+  "sharedWith": "Shared with",
+  "sharedWithX": "Shared with {who}",
+  "@sharedWithX": {
+    "placeholders": {
+      "who": {
+        "type": "Object"
+      }
+    }
+  },
+  "shortDate": "{month} {day}, {year}",
+  "@shortDate": {
+    "placeholders": {
+      "month": {
+        "type": "Object"
+      },
+      "day": {
+        "type": "Object"
+      },
+      "year": {
+        "type": "Object"
+      }
+    }
+  },
+  "show": "Show",
+  "showAgain": "Show these results again (searched {when})",
+  "@showAgain": {
+    "placeholders": {
+      "when": {
+        "type": "Object"
+      }
+    }
+  },
+  "showComments": "Show comments",
+  "showHistory": "Show the search history",
+  "showInExplorer": "Show in Explorer",
+  "showInFiles": "Show in file manager",
+  "showInFinder": "Show in Finder",
+  "showInFolder": "Show in folder",
+  "showLess": "Show less",
+  "showMore": "Show more  ·  {n, plural, =1{1 more line} other{{n} more lines}}",
+  "@showMore": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "showWhole": "Show the whole post",
+  "sidebar": "Sidebar",
+  "skBack": "Back to where search was opened",
+  "skContentPerson": "Search content / a person",
+  "skForward": "Forward (to the result you came back from)",
+  "skRange": "Choose a time range",
+  "skTypeBox": "Type in the search box",
+  "someone": "someone",
+  "splitAudience": "Audience",
+  "splitBy": "Split by  ",
+  "splitByLabel": "Split by",
+  "splitMonth": "Month",
+  "splitNone": "Nothing",
+  "splitSection": "Section",
+  "splitType": "Post type",
+  "splitYear": "Year",
+  "starting": "Starting",
+  "statistics": "Statistics",
+  "statsTitle": "Statistics · {owner}",
+  "@statsTitle": {
+    "placeholders": {
+      "owner": {
+        "type": "Object"
+      }
+    }
+  },
+  "tableOfContents": "Table of contents",
+  "textSize": "Text size",
+  "thenBy": "   then by  ",
+  "thenByLabel": "Then by",
+  "timeAsPosted": "Time where it was posted",
+  "timeUtc": "UTC",
+  "times": "Times  ",
+  "todayAt": "Today {time}",
+  "@todayAt": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "topPosts": "Top posts",
+  "turnedOff": "Turned off in View options, so it can’t be opened in the viewer",
+  "twoPages": "Two pages side by side",
+  "typeAlbum": "Album",
+  "typeBookmarks": "Bookmarks",
+  "typeCheckin": "Check-in",
+  "typeCircle": "Circle",
+  "typeCollection": "Collection",
+  "typeCommentonapost": "Comment on a post",
+  "typeCommunity": "Community",
+  "typeCommunityCollectioncard": "Community/Collection card",
+  "typeEvent": "Event",
+  "typeLink": "Link",
+  "typePhoto": "Photo",
+  "typePhotos": "Photos",
+  "typePlusonacomment": "+1 on a comment",
+  "typePlusonapost": "+1 on a post",
+  "typePoll": "Poll",
+  "typePollvote": "Poll vote",
+  "typeReshare": "Reshare",
+  "typeText": "Text",
+  "typeVideo": "Video",
+  "types": "Types",
+  "undo": "Undo",
+  "unfoldAll": "Unfold all",
+  "untitled": "Untitled",
+  "video": "Video",
+  "videoLower": "video",
+  "videoSize": "Video · {size}",
+  "@videoSize": {
+    "placeholders": {
+      "size": {
+        "type": "Object"
+      }
+    }
+  },
+  "viewOptions": "View options",
+  "viewOptionsMenu": "View options…",
+  "viewer": "Viewer",
+  "vkBackForward": "Back / forward (search results, jumps, documents); Back stops at the first place, the Library button leaves",
+  "vkComments": "Show / hide comments",
+  "vkCopy": "Copy selected text",
+  "vkFirstLast": "First / last page",
+  "vkFit": "Fit page width",
+  "vkFold": "Fold / unfold all long posts (over {n} lines)",
+  "@vkFold": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "vkGoTo": "Go to page…",
+  "vkHidden": "Show hidden posts as slim bars / leave them out",
+  "vkNextPrev": "Next / previous page (a whole pair in two-page view)",
+  "vkNextPrevSpace": "Next / previous page",
+  "vkOneTwo": "One page / two pages side by side",
+  "vkSidebar": "Show / hide the sidebar",
+  "vkZoom": "Zoom in / out",
+  "votesTotal": "{n} votes in total",
+  "@votesTotal": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "weekdayHourSub": "Weekday × hour, in the time zone where you posted",
+  "weekdaysHours": "Weekdays and hours",
+  "weekdaysHoursSub": "Posts by day of week and by hour",
+  "weekdaysShort": "Mon,Tue,Wed,Thu,Fri,Sat,Sun",
+  "whatToShow": "What to show",
+  "whenYouPost": "When you post",
+  "wordsPhrases": "Words and phrases",
+  "wordsSub": "Latin words of 3+ letters; Chinese, Japanese and Korean as character pairs",
+  "writing": "Writing",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out"
+}

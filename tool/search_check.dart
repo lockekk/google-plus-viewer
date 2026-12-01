@@ -4,8 +4,10 @@ import 'dart:io';
 
 import 'package:google_plus_viewer/core/library.dart';
 import 'package:google_plus_viewer/core/search.dart';
+import 'package:google_plus_viewer/l10n/l10n.dart';
 
 Future<void> main(List<String> a) async {
+  useLanguage(languageForLocale(Platform.environment['LC_ALL'] ?? Platform.environment['LANG']));
   if (a.length < 3) {
     stderr.writeln('Usage: search_check <library-root> <content|person> <text> [from] [to]');
     exit(64);

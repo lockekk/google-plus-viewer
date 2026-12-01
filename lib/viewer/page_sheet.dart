@@ -7,6 +7,7 @@ import 'blocks.dart';
 import 'media_tiles.dart';
 import 'paginator.dart';
 import 'style.dart';
+import '../l10n/l10n.dart';
 
 /// One page at its natural size (595 × 842 points); the viewer scales it.
 class PageSheet extends StatefulWidget {
@@ -60,9 +61,9 @@ class _PageSheetState extends State<PageSheet> implements ViewerScope {
     final m = ScaffoldMessenger.of(context);
     m.hideCurrentSnackBar();
     m.showSnackBar(SnackBar(
-      content: Text(s.showHidden ? 'Post hidden: it shows as a slim bar and is left out of printing and export.' : 'Post hidden: it is left out of the viewer, printing and export.'),
+      content: Text(s.showHidden ? tr.hiddenSnackBar : tr.hiddenSnackOut),
       duration: const Duration(seconds: 6),
-      action: SnackBarAction(label: 'Undo', onPressed: () => s.toggleHidden(itemId)),
+      action: SnackBarAction(label: tr.undo, onPressed: () => s.toggleHidden(itemId)),
     ));
   }
 

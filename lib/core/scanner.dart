@@ -12,6 +12,7 @@ import 'model.dart';
 import 'parse_html.dart';
 import 'parse_json.dart';
 import 'sources.dart';
+import '../l10n/l10n.dart';
 
 typedef ScanProgress = void Function(int done, int total, String message);
 
@@ -57,7 +58,7 @@ class Scanner {
           icsByDir[f.dir] = parseIcs(utf8.decode(await sources.read(f), allowMalformed: true));
           eventDirs.add(f.dir);
         } on Object catch (e) {
-          issues.add(ScanIssue(f.path, 'Could not read calendar file: $e'));
+          issues.add(ScanIssue(f.path, tr.issueCalendar(e)));
         }
       }
     }
@@ -65,12 +66,12 @@ class Scanner {
     final communityPages = <VFile>[];
     for (final f in work) {
       if (f.lowerExt == 'ics') {
-        tick('Reading events');
+        tick(tr.progEvents);
         continue;
       }
       if (f.lowerExt == 'vcf') continue; // after communities are known
       if (f.size > maxHtmlBytes) {
-        issues.add(ScanIssue(f.path, 'Skipped: file is too large (${f.size ~/ (1 << 20)} MB)'));
+        issues.add(ScanIssue(f.path, tr.issueTooLarge(f.size ~/ (1 << 20))));
         tick('');
         continue;
       }
@@ -90,7 +91,7 @@ class Scanner {
             unknown++;
           }
         } else if (looksLikeActivityLog(head)) {
-          onProgress?.call(done, work.length, 'Reading ${f.name}');
+          onProgress?.call(done, work.length, tr.progReading(f.name));
           items.addAll(parseActivityLog(text, f.path, r));
         } else if (looksLikeBookmarks(head)) {
           items.add(parseBookmarks(text, f.path));
@@ -112,9 +113,9 @@ class Scanner {
           unknown++;
         }
       } on Object catch (e) {
-        issues.add(ScanIssue(f.path, 'Could not read: $e'));
+        issues.add(ScanIssue(f.path, tr.issueCouldNotRead(e)));
       }
-      tick('Reading posts');
+      tick(tr.progPosts);
     }
 
     // Events with only a calendar file.
@@ -147,9 +148,9 @@ class Scanner {
         final members = parseVcf(utf8.decode(await sources.read(f), allowMalformed: true));
         items.add(CircleItem(id: f.path, sourcePath: f.path, name: p.posix.basenameWithoutExtension(f.name), members: members));
       } on Object catch (e) {
-        issues.add(ScanIssue(f.path, 'Could not read: $e'));
+        issues.add(ScanIssue(f.path, tr.issueCouldNotRead(e)));
       }
-      tick('Reading circles');
+      tick(tr.progCircles);
     }
 
     // Event folders: photos the page doesn't show.
@@ -163,7 +164,7 @@ class Scanner {
     }
 
     // Captions from per-photo metadata.
-    onProgress?.call(done, work.length, 'Reading photo captions');
+    onProgress?.call(done, work.length, tr.progCaptions);
     final mediaByPath = <String, List<Media>>{};
     for (final it in items) {
       for (final m in it.allMedia) {

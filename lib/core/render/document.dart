@@ -18,6 +18,7 @@ import '../options.dart';
 import '../planner.dart';
 import 'images.dart';
 import 'text.dart';
+import '../../l10n/l10n.dart';
 
 /// Where a media item or a post landed in the PDF (top-left origin, points).
 class Slot {
@@ -141,7 +142,6 @@ class _C {
   static const avatars = [0x1a73e8, 0xd93025, 0x188038, 0xe37400, 0x9334e6, 0x12863f, 0xc5221f, 0x1967d2, 0xb06000, 0x007b83];
 }
 
-const _shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 class PdfBuilder {
   PdfBuilder(this.o, this.fonts, this.store, {this.owner});
@@ -191,14 +191,14 @@ class PdfBuilder {
       try {
         bytes = m.isLocal ? await store.read(m.path!) : (o.fetchRemote && m.remoteUrl != null ? await store.fetch(m.remoteUrl!) : null);
       } on Object catch (e) {
-        _warnings.add('Could not read ${m.path ?? m.remoteUrl}: $e');
+        _warnings.add(tr.pdfCouldNotRead(m.path ?? m.remoteUrl ?? '', e));
       }
       final prepared = bytes == null ? null : prepareImage(bytes, o.quality, o.gifMode);
-      if (bytes != null && prepared == null) _warnings.add('Unsupported or damaged image: ${m.path ?? m.remoteUrl}');
+      if (bytes != null && prepared == null) _warnings.add(tr.pdfBadImage(m.path ?? m.remoteUrl ?? ''));
       _images[key] = prepared;
       n++;
       if (n % 10 == 0) {
-        onProgress?.call(0.5 * n / media.length, 'Preparing photos ($n of ${media.length})');
+        onProgress?.call(0.5 * n / media.length, tr.pdfPreparing(n, media.length));
         await Future<void>.delayed(Duration.zero);
       }
     }
@@ -208,7 +208,7 @@ class PdfBuilder {
       theme: fonts.theme(fs),
       title: file.title,
       author: owner,
-      creator: 'Google+ Archive Viewer',
+      creator: tr.appTitle,
       subject: file.subtitle,
     );
     final pageFormat = PdfPageFormat(o.paper.width, o.paper.height, marginLeft: margin, marginRight: margin, marginTop: margin - 12, marginBottom: margin - 16);
@@ -239,8 +239,8 @@ class PdfBuilder {
         try {
           widgets.addAll(_item(item));
         } on Object catch (e) {
-          _warnings.add('Could not lay out ${item.sourcePath}: $e');
-          widgets.add(pw.Text('This item could not be shown (${item.sourcePath}).', style: _tiny));
+          _warnings.add(tr.pdfCouldNotLayOut(item.sourcePath, e));
+          widgets.add(plain(tr.pdfItemNotShown(item.sourcePath), _tiny, fonts));
         }
         if (k < chunk.items.length - 1) {
           widgets.add(o.onePostPerPage ? pw.NewPage() : _separator(item));
@@ -253,7 +253,7 @@ class PdfBuilder {
         footer: _footer,
         build: (_) => [for (final w in widgets) w is pw.SpanningWidget && w.canSpan ? w : _FitPage(contentH, child: w)],
       ));
-      onProgress?.call(0.5 + 0.4 * (c + 1) / chunks.length, 'Laying out pages (${c + 1} of ${chunks.length})');
+      onProgress?.call(0.5 + 0.4 * (c + 1) / chunks.length, tr.pdfLayingOut(c + 1, chunks.length));
       await Future<void>.delayed(Duration.zero);
     }
 
@@ -272,7 +272,7 @@ class PdfBuilder {
       }
     }
 
-    onProgress?.call(0.92, 'Writing PDF');
+    onProgress?.call(0.92, tr.pdfWriting);
     await Future<void>.delayed(Duration.zero);
     final bytes = await doc.save();
     final pages = doc.document.pdfPageList.pages.length;
@@ -293,7 +293,7 @@ class PdfBuilder {
       if (cur == null || cur.key != key) {
         cur = _Chunk(
           key,
-          dated ? '${monthName(d.month)} ${d.year}' : i.section.label,
+          dated ? monthYear(d.year, d.month) : i.section.label,
           dated ? d.year : null,
           dated ? d.month : null,
         );
@@ -322,7 +322,7 @@ class PdfBuilder {
   pw.Page _cover(PlannedFile f, pw.PageTheme theme) {
     final sections = <String, int>{};
     for (final i in f.items) {
-      final k = i.section == Section.posts ? 'posts' : i.section.label.toLowerCase();
+      final k = i.section.label;
       sections[k] = (sections[k] ?? 0) + 1;
     }
     final photos = f.items.expand((i) => i.allMedia).where((m) => m.isLocal && m.kind == MediaKind.image).length;
@@ -344,11 +344,11 @@ class PdfBuilder {
           pw.SizedBox(height: 28),
           pw.Wrap(spacing: 24, runSpacing: 8, children: [
             for (final e in sections.entries) _stat('${e.value}', e.key),
-            if (photos > 0) _stat('$photos', 'photos'),
-            if (videos > 0) _stat('$videos', 'videos'),
+            if (photos > 0) _stat('$photos', tr.pdfPhotos),
+            if (videos > 0) _stat('$videos', tr.pdfVideos),
           ]),
           pw.Spacer(flex: 3),
-          plain('Made from a Google Takeout export with Google+ Archive Viewer on ${now.year}-${_two(now.month)}-${_two(now.day)}.', _tiny, fonts),
+          plain(tr.pdfMadeWith('${now.year}-${_two(now.month)}-${_two(now.day)}'), _tiny, fonts),
         ],
       ),
     );
@@ -363,7 +363,7 @@ class PdfBuilder {
         pageTheme: theme,
         build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
           if (first) ...[
-            pw.Text('Contents', style: pw.TextStyle(fontSize: fs * 1.8, fontWeight: pw.FontWeight.bold, color: _C.ink)),
+            plain(tr.pdfContents, pw.TextStyle(fontSize: fs * 1.8, fontWeight: pw.FontWeight.bold, color: _C.ink), fonts),
             pw.SizedBox(height: fs * 2),
           ] else
             pw.SizedBox(height: fs * 4),
@@ -406,7 +406,7 @@ class PdfBuilder {
     if (s == null) return '';
     final utc = o.time == TimeDisplay.utc;
     final t = utc ? s.utc : s.wall;
-    final d = '${_shortMonths[t.month - 1]} ${t.day}, ${t.year}';
+    final d = shortDate(t.year, t.month, t.day);
     if (!withTime) return d;
     return '$d · ${_two(t.hour)}:${_two(t.minute)}${utc ? ' UTC' : ''}';
   }
@@ -503,7 +503,7 @@ class PdfBuilder {
         decoration: pw.BoxDecoration(color: _C.card, borderRadius: pw.BorderRadius.circular(4), border: pw.Border.all(color: _C.rule, width: 0.6)),
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
           // A library file goes missing when the user deletes it in the viewer.
-          plain(m.isLocal ? 'Deleted' : 'This photo is not in the archive', _small, fonts),
+          plain(m.isLocal ? tr.deleted : tr.photoNotInArchive, _small, fonts),
           if ((m.ref ?? '').isNotEmpty) plain(Uri.decodeFull(m.ref!.split('/').last), _tiny, fonts, maxLines: 1),
         ]),
       );
@@ -519,7 +519,7 @@ class PdfBuilder {
         decoration: pw.BoxDecoration(color: _C.card, borderRadius: pw.BorderRadius.circular(4)),
         child: pw.Row(children: [
           plain('🖼  ', _small, fonts),
-          pw.Expanded(child: plain('Photo hosted online${host.isEmpty ? '' : ' at $host'}, not in the archive', _small, fonts, maxLines: 1)),
+          pw.Expanded(child: plain(host.isEmpty ? tr.photoOnline : tr.photoOnlineAt(host), _small, fonts, maxLines: 1)),
         ]),
       ),
     );
@@ -529,7 +529,7 @@ class PdfBuilder {
     final w = maxW;
     final h = (w * 9 / 16).clamp(80.0, maxH * 0.8);
     final name = m.path?.split('/').last ?? '';
-    final label = m.caption ?? (m.isLocal ? name : 'Video');
+    final label = m.caption ?? (m.isLocal ? name : tr.video);
     final card = pw.Container(
       width: w,
       height: h,
@@ -550,7 +550,7 @@ class PdfBuilder {
           bottom: 10,
           child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
             plain(label, pw.TextStyle(color: PdfColors.white, fontSize: fs * 0.86), fonts, maxLines: 2),
-            plain(m.isLocal ? 'Video · ${_mb(m.size)} · plays in Google+ Archive Viewer' : 'Online video${m.linkUrl != null ? ' · ${Uri.tryParse(m.linkUrl!)?.host ?? ''}' : ''}', pw.TextStyle(color: PdfColor(1, 1, 1, 0.7), fontSize: fs * 0.72), fonts, maxLines: 1),
+            plain(m.isLocal ? tr.pdfVideoPlays(_mb(m.size)) : (m.linkUrl != null ? tr.onlineVideoAt(Uri.tryParse(m.linkUrl!)?.host ?? '') : tr.onlineVideo), pw.TextStyle(color: PdfColor(1, 1, 1, 0.7), fontSize: fs * 0.72), fonts, maxLines: 1),
           ]),
         ),
       ]),
@@ -561,7 +561,7 @@ class PdfBuilder {
   }
 
   pw.Widget _audioCard(Media m, double maxW) {
-    final name = m.path?.split('/').last ?? m.remoteUrl ?? 'Audio';
+    final name = m.path?.split('/').last ?? m.remoteUrl ?? tr.audio;
     final card = pw.Container(
       width: maxW,
       height: 44,
@@ -711,7 +711,7 @@ class PdfBuilder {
     }
     if (poll.totalVotes != null) {
       out.add(_gap(4));
-      out.add(plain('${poll.totalVotes} votes in total', _tiny, fonts));
+      out.add(plain(tr.votesTotal(poll.totalVotes!), _tiny, fonts));
     }
     if (o.showPeople) {
       for (final c in poll.choices.where((c) => c.voters.isNotEmpty)) {
@@ -763,9 +763,9 @@ class PdfBuilder {
 
   List<pw.Widget> _post(PostItem p) {
     final out = <pw.Widget>[];
-    final edited = p.updated != null && p.date != null && p.updated!.utc.difference(p.date!.utc).inMinutes.abs() > 2 ? 'edited ${_date(p.updated, withTime: false)}' : null;
-    final sub = [if (o.showAudience) p.audience.bucket, if (edited != null) edited].join('  ·  ');
-    final header = _postHeader(p.author, p.date, url: p.url, sub: sub, chip: p.type == 'Text' ? null : p.type);
+    final edited = p.updated != null && p.date != null && p.updated!.utc.difference(p.date!.utc).inMinutes.abs() > 2 ? tr.editedOn(_date(p.updated, withTime: false)) : null;
+    final sub = [if (o.showAudience) audienceLabel(p.audience.bucket), if (edited != null) edited].join('  ·  ');
+    final header = _postHeader(p.author, p.date, url: p.url, sub: sub, chip: p.type == 'Text' ? null : typeLabel(p.type));
     final blocks = _blocks(p.html);
 
     // Keep the header with the start of the text.
@@ -785,7 +785,7 @@ class PdfBuilder {
       out.add(_gap(10));
       final qw = contentW - 14.5;
       final inner = <pw.Widget>[
-        plain('Reshared from ${r.author?.name ?? 'someone'}', _small.copyWith(color: _C.accent), fonts, url: o.showLinks ? r.url : null),
+        plain(tr.resharedFromName(r.author?.name ?? tr.someone), _small.copyWith(color: _C.accent), fonts, url: o.showLinks ? r.url : null),
         _gap(4),
         ..._blocks(r.html),
         ..._mediaRows(r.media, qw, maxH: contentH * 0.55),
@@ -807,20 +807,20 @@ class PdfBuilder {
     // Engagement and audience.
     final counts = [
       if (p.plusOners.isNotEmpty) '+1  ${p.plusOners.length}',
-      if (p.resharers.isNotEmpty) 'Reshared  ${p.resharers.length}',
-      if (p.comments.isNotEmpty) 'Comments  ${p.comments.length}',
+      if (p.resharers.isNotEmpty) tr.countReshared(p.resharers.length),
+      if (p.comments.isNotEmpty) tr.countComments(p.comments.length),
     ];
     if (counts.isNotEmpty) {
       out.add(_gap(10));
       out.add(plain(counts.join('     '), _small, fonts));
     }
     if (o.showPlusOnes && o.showPeople) {
-      if (p.plusOners.isNotEmpty) out.addAll(_names('+1\'d by', p.plusOners));
-      if (p.resharers.isNotEmpty) out.addAll(_names('Reshared by', p.resharers));
+      if (p.plusOners.isNotEmpty) out.addAll(_names(tr.plusOnedBy, p.plusOners));
+      if (p.resharers.isNotEmpty) out.addAll(_names(tr.resharedBy, p.resharers));
     }
     if (o.showAudience && o.showPeople) {
       final d = p.audience.describe();
-      if (d.isNotEmpty) out.addAll(_names('Shared with', const [], text: d));
+      if (d.isNotEmpty) out.addAll(_names(tr.sharedWith, const [], text: d));
     }
 
     if (o.showComments && p.comments.isNotEmpty) {
@@ -873,7 +873,7 @@ class PdfBuilder {
     final out = <pw.Widget>[];
     final cover = e.cover == null ? null : _images[_key(e.cover!)];
     out.add(pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-      pw.Row(children: [_chip('Event'), if (e.visibility != null) ...[pw.SizedBox(width: 6), plain(e.visibility!, _tiny, fonts)]]),
+      pw.Row(children: [_chip(tr.typeEvent), if (e.visibility != null) ...[pw.SizedBox(width: 6), plain(e.visibility!, _tiny, fonts)]]),
       _gap(6),
       plain(e.name, pw.TextStyle(fontSize: fs * 1.35, fontWeight: pw.FontWeight.bold, color: _C.ink), fonts, url: o.showLinks ? e.url : null),
       _gap(4),
@@ -886,7 +886,7 @@ class PdfBuilder {
     if (e.place != null) out..add(_gap(6))..add(_place(e.place!));
     if (e.creator != null) {
       out.add(_gap(4));
-      out.add(plain('Created by ${e.creator!.name}${e.created == null ? '' : ' on ${_date(e.created, withTime: false)}'}', _small, fonts));
+      out.add(plain('${tr.createdByLine(e.creator!.name)}${e.created == null ? '' : tr.createdOn(_date(e.created, withTime: false))}', _small, fonts));
     }
     if (e.descriptionHtml.isNotEmpty) {
       out.add(_gap(10));
@@ -895,7 +895,7 @@ class PdfBuilder {
     if (e.guests.isNotEmpty) {
       final byStatus = <String, List<Person>>{};
       for (final g in e.guests) {
-        byStatus.putIfAbsent(g.status.isEmpty ? 'Guests' : g.status, () => []).add(g.person);
+        byStatus.putIfAbsent(g.status.isEmpty ? tr.guests : g.status, () => []).add(g.person);
       }
       out.add(_gap(8));
       for (final s in byStatus.entries) {
@@ -928,7 +928,7 @@ class PdfBuilder {
     if (blocks.isNotEmpty) out.add(_gap(2));
     out.addAll(blocks);
     if (o.showAudience && a.audience != null && a.audience!.isNotEmpty && o.showPeople) {
-      out.addAll(_names('Shared with', const [], text: a.audience));
+      out.addAll(_names(tr.sharedWith, const [], text: a.audience));
     }
     return out;
   }
@@ -943,7 +943,7 @@ class PdfBuilder {
   List<pw.Widget> _community(CommunityItem c) {
     final out = <pw.Widget>[
       pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-        _chip('Community'),
+        _chip(tr.typeCommunity),
         _gap(6),
         plain(c.name, pw.TextStyle(fontSize: fs * 1.35, fontWeight: pw.FontWeight.bold, color: _C.ink), fonts, url: o.showLinks ? c.url : null),
       ]),
@@ -951,14 +951,14 @@ class PdfBuilder {
     if (c.banner != null) out.addAll(_mediaRows([c.banner!], contentW, maxH: contentH * 0.35));
     out.add(_gap(6));
     out.addAll(_facts(c.facts));
-    if (c.categories.isNotEmpty) out..add(_gap(4))..add(plain('Categories:  ${c.categories.join(', ')}', _small, fonts));
+    if (c.categories.isNotEmpty) out..add(_gap(4))..add(plain(tr.categories(c.categories.join(', ')), _small, fonts));
     if (c.memberCounts.isNotEmpty) {
       out.add(_gap(4));
       out.add(plain(c.memberCounts.entries.map((e) => '${e.key} ${e.value}').join('   ·   '), _small, fonts));
     }
     if (c.postUrls.isNotEmpty) {
       out.add(_gap(10));
-      out.add(plain('Posts in this community (${c.postUrls.length} links)', _small.copyWith(color: _C.ink, fontWeight: pw.FontWeight.bold), fonts));
+      out.add(plain(tr.postsInCommunity(c.postUrls.length), _small.copyWith(color: _C.ink, fontWeight: pw.FontWeight.bold), fonts));
       for (final u in c.postUrls) {
         out.add(plain(u, _tiny.copyWith(color: _C.accent), fonts, url: o.showLinks ? u : null, maxLines: 1));
       }
@@ -969,10 +969,10 @@ class PdfBuilder {
   List<pw.Widget> _collection(CollectionItem c) {
     final out = <pw.Widget>[
       pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-        _chip('Collection'),
+        _chip(tr.typeCollection),
         _gap(6),
         plain(c.name, pw.TextStyle(fontSize: fs * 1.35, fontWeight: pw.FontWeight.bold, color: _C.ink), fonts, url: o.showLinks ? c.url : null),
-        if (c.audience != null) ...[_gap(2), plain('Shared with ${c.audience}', _small, fonts)],
+        if (c.audience != null) ...[_gap(2), plain(tr.sharedWithX(c.audience!), _small, fonts)],
       ]),
     ];
     if (c.cover != null) out.addAll(_mediaRows([c.cover!], contentW, maxH: contentH * 0.35));
@@ -984,7 +984,7 @@ class PdfBuilder {
     final out = <pw.Widget>[
       pw.Row(children: [
         pw.Expanded(child: plain(g.album, _name.copyWith(fontSize: fs * 1.15), fonts)),
-        pw.Text('${g.photos.length} ${g.photos.length == 1 ? 'file' : 'files'}${g.date == null ? '' : '  ·  ${_date(g.date, withTime: false)}'}', style: _small),
+        plain('${tr.nFiles(g.photos.length)}${g.date == null ? '' : '  ·  ${_date(g.date, withTime: false)}'}', _small, fonts),
       ]),
     ];
     out.addAll(_mediaRows(g.photos, contentW));
@@ -1010,7 +1010,7 @@ class PdfBuilder {
   List<pw.Widget> _circle(CircleItem c) => [
         pw.Row(children: [
           pw.Expanded(child: plain(c.name, _name.copyWith(fontSize: fs * 1.15), fonts)),
-          pw.Text('${c.members.length} people', style: _small),
+          plain(tr.nPeople(c.members.length), _small, fonts),
         ]),
         if (o.showPeople && c.members.isNotEmpty) ..._names('', c.members),
       ];

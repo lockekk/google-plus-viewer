@@ -9,6 +9,7 @@ import '../core/scanner.dart';
 import '../core/sources.dart';
 import 'background.dart';
 import 'export_dialog.dart' show formatBytes;
+import '../l10n/l10n.dart';
 
 enum _Step { analyzing, preview, importing, failed }
 
@@ -23,7 +24,7 @@ class ImportScreen extends StatefulWidget {
 
 class _ImportScreenState extends State<ImportScreen> {
   _Step step = _Step.analyzing;
-  String message = 'Opening';
+  String message = tr.impOpening;
   double fraction = 0;
   ArchiveScan? scan;
   int? free;
@@ -76,7 +77,7 @@ class _ImportScreenState extends State<ImportScreen> {
     setState(() {
       step = _Step.importing;
       fraction = 0;
-      message = 'Copying';
+      message = tr.impCopying;
     });
     final paths = widget.paths;
     final root = widget.library.root;
@@ -110,13 +111,13 @@ class _ImportScreenState extends State<ImportScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Import a Google Takeout archive')),
+      appBar: AppBar(title: Text(tr.impTitle)),
       body: switch (step) {
-        _Step.analyzing => _progress('Looking inside ${widget.paths.map(p.basename).join(', ')}', 'Nothing is copied yet. ${message.isEmpty ? '' : message}', () async {
+        _Step.analyzing => _progress(tr.impLookingInside(widget.paths.map(p.basename).join(', ')), tr.impNothingCopied(message), () async {
             await job?.cancel();
             if (context.mounted) Navigator.of(context).pop();
           }),
-        _Step.importing => _progress('Copying into your library', '${(fraction * 100).toStringAsFixed(0)}% · $message', () async {
+        _Step.importing => _progress(tr.impCopyingInto, '${(fraction * 100).toStringAsFixed(0)}% · $message', () async {
             await job?.cancel();
             await widget.library.cleanUp();
             if (context.mounted) Navigator.of(context).pop();
@@ -127,11 +128,11 @@ class _ImportScreenState extends State<ImportScreen> {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.error_outline, size: 40),
                 const SizedBox(height: 12),
-                Text('Could not read this archive', style: Theme.of(context).textTheme.titleMedium),
+                Text(tr.impCouldNotRead, style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
                 Text('$error', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
                 const SizedBox(height: 20),
-                FilledButton.tonal(onPressed: () => Navigator.of(context).pop(), child: const Text('Back to the library')),
+                FilledButton.tonal(onPressed: () => Navigator.of(context).pop(), child: Text(tr.impBackToLibrary)),
               ]),
             ),
           ),
@@ -150,7 +151,7 @@ class _ImportScreenState extends State<ImportScreen> {
             const SizedBox(height: 12),
             Text(sub, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 24),
-            TextButton(onPressed: onCancel, child: const Text('Cancel')),
+            TextButton(onPressed: onCancel, child: Text(tr.cancel)),
           ]),
         ),
       );
@@ -174,19 +175,19 @@ class _ImportScreenState extends State<ImportScreen> {
     final posts = s.items.whereType<PostItem>().toList();
     final samples = posts.length <= 4 ? posts : [posts[posts.length ~/ 5], posts[posts.length ~/ 2], posts[posts.length * 4 ~/ 5], posts.last];
     return ListView(padding: const EdgeInsets.all(28), children: [
-      Text(s.ownerName == null ? 'Google+ archive' : '${s.ownerName}’s Google+', style: t.headlineSmall),
+      Text(s.ownerName == null ? tr.impArchive : tr.impArchiveOf(s.ownerName!), style: t.headlineSmall),
       const SizedBox(height: 4),
-      Text('${widget.paths.length == 1 ? p.basename(widget.paths.first) : '${widget.paths.length} sources'} · ${s.fileCount} files · ${formatBytes(s.totalBytes)}', style: t.bodyMedium),
+      Text(tr.impFilesSize(widget.paths.length == 1 ? p.basename(widget.paths.first) : tr.impSources(widget.paths.length), s.fileCount, formatBytes(s.totalBytes)), style: t.bodyMedium),
       const SizedBox(height: 20),
       Wrap(spacing: 12, runSpacing: 12, children: [
         for (final e in bySection.entries) _tile(e.key.label, '${e.value}'),
-        _tile('Photos and videos found', '${s.mediaFound}'),
-        _tile('Missing from the archive', '${s.mediaMissing}'),
-        _tile('Only online (mostly gone)', '${s.mediaRemote}'),
+        _tile(tr.impMediaFound, '${s.mediaFound}'),
+        _tile(tr.impMediaMissing, '${s.mediaMissing}'),
+        _tile(tr.impMediaRemote, '${s.mediaRemote}'),
       ]),
       const SizedBox(height: 24),
       if (years.isNotEmpty) ...[
-        Text('Posts per year', style: t.titleSmall),
+        Text(tr.impPostsPerYear, style: t.titleSmall),
         const SizedBox(height: 8),
         SizedBox(
           height: 120,
@@ -210,7 +211,7 @@ class _ImportScreenState extends State<ImportScreen> {
         const SizedBox(height: 24),
       ],
       if (samples.isNotEmpty) ...[
-        Text('A few posts', style: t.titleSmall),
+        Text(tr.impFewPosts, style: t.titleSmall),
         const SizedBox(height: 8),
         for (final pst in samples)
           Card(
@@ -218,13 +219,13 @@ class _ImportScreenState extends State<ImportScreen> {
             color: Theme.of(context).colorScheme.surfaceContainerLow,
             child: ListTile(
               title: Text(pst.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-              subtitle: Text('${pst.date == null ? '' : '${pst.date!.wall.year}-${pst.date!.wall.month.toString().padLeft(2, '0')}-${pst.date!.wall.day.toString().padLeft(2, '0')}'} · ${pst.type} · ${pst.comments.length} comments · ${pst.plusOners.length} +1s'),
+              subtitle: Text(tr.impPostLine(pst.date == null ? '' : '${pst.date!.wall.year}-${pst.date!.wall.month.toString().padLeft(2, '0')}-${pst.date!.wall.day.toString().padLeft(2, '0')}', typeLabel(pst.type), pst.comments.length, pst.plusOners.length)),
             ),
           ),
         const SizedBox(height: 24),
       ],
       if (s.issues.isNotEmpty) ...[
-        Text('Notes', style: t.titleSmall),
+        Text(tr.impNotes, style: t.titleSmall),
         for (final i in s.issues.take(8)) Text('• ${p.basename(i.path)}: ${i.message}', style: t.bodySmall),
         const SizedBox(height: 24),
       ],
@@ -232,22 +233,22 @@ class _ImportScreenState extends State<ImportScreen> {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(color: enough ? const Color(0xffe8f0fe) : const Color(0xfffce8e6), borderRadius: BorderRadius.circular(12)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Importing copies everything into your library so it opens instantly and plays videos and GIFs.', style: t.bodyMedium),
+          Text(tr.impCopiesEverything, style: t.bodyMedium),
           const SizedBox(height: 8),
-          Text('Needs ${formatBytes(needed)} · ${free == null ? 'free space unknown' : '${formatBytes(free!)} free'} at ${widget.library.root}', style: t.bodySmall),
+          Text(tr.impNeeds(formatBytes(needed), free == null ? tr.impFreeUnknown : tr.impFree(formatBytes(free!)), widget.library.root), style: t.bodySmall),
           const SizedBox(height: 4),
-          Text('Your zip ${widget.paths.length == 1 ? 'file is' : 'files are'} only read, never changed.', style: t.bodySmall),
+          Text(tr.impZipsRead(widget.paths.length), style: t.bodySmall),
           if (!enough) ...[
             const SizedBox(height: 8),
-            Text('Not enough space. Free some up, or move the library to a bigger drive with "Change…" under the archives on the library screen.', style: t.bodySmall!.copyWith(fontWeight: FontWeight.w600)),
+            Text(tr.impNoSpace, style: t.bodySmall!.copyWith(fontWeight: FontWeight.w600)),
           ],
         ]),
       ),
       const SizedBox(height: 20),
       Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr.cancel)),
         const SizedBox(width: 12),
-        FilledButton.icon(onPressed: enough ? _import : null, icon: const Icon(Icons.download_done), label: Text('Import (uses ${formatBytes(needed)})')),
+        FilledButton.icon(onPressed: enough ? _import : null, icon: const Icon(Icons.download_done), label: Text(tr.impImportUses(formatBytes(needed)))),
       ]),
     ]);
   }

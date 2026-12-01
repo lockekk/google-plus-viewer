@@ -9,6 +9,7 @@ import '../core/options.dart';
 import '../core/planner.dart';
 import 'pdf_jobs.dart';
 import 'session.dart';
+import '../l10n/l10n.dart';
 
 String formatBytes(num b) {
   if (b >= 1 << 30) return '${(b / (1 << 30)).toStringAsFixed(2)} GB';
@@ -51,7 +52,7 @@ class _ExportDialogState extends State<ExportDialog> {
         ..split2 = SplitBy.none;
       final pl = buildPlan(items, x);
       for (final f in pl.files) {
-        f.fileName = '${o.titlePrefix} ${s.doc!.title}${f.fileName.contains('(part') ? f.fileName.substring(f.fileName.indexOf(' (part')) : '.pdf'}'.replaceAll(RegExp(r'[<>:"/\\|?*]'), ' ');
+        f.fileName = '${o.titlePrefix} ${s.doc!.title}${f.part}.pdf'.replaceAll(RegExp(r'[<>:"/\\|?*]'), ' ');
       }
       return pl;
     }
@@ -59,7 +60,7 @@ class _ExportDialogState extends State<ExportDialog> {
   }
 
   Future<void> _chooseFolder() async {
-    final d = await getDirectoryPath(confirmButtonText: 'Export here');
+    final d = await getDirectoryPath(confirmButtonText: tr.exportHere);
     if (d != null) setState(() => outDir = d);
   }
 
@@ -68,7 +69,7 @@ class _ExportDialogState extends State<ExportDialog> {
     if (outDir == null || pl.files.isEmpty) return;
     setState(() {
       running = true;
-      status = 'Starting';
+      status = tr.starting;
     });
     try {
       final r = await runExport(
@@ -78,7 +79,7 @@ class _ExportDialogState extends State<ExportDialog> {
           setState(() {
             fileIndex = i;
             fraction = (i + f) / n;
-            status = 'File ${i + 1} of $n · $m';
+            status = tr.fileOf(i + 1, n, m);
           });
         },
       );
@@ -106,13 +107,13 @@ class _ExportDialogState extends State<ExportDialog> {
     final t = Theme.of(context).textTheme;
     if (done != null || error != null) {
       return AlertDialog(
-        title: Text(error == null ? 'Export finished' : 'Export failed'),
+        title: Text(error == null ? tr.exportFinished : tr.exportFailed),
         content: SizedBox(
           width: 520,
           child: error != null
               ? Text(error!)
               : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${done!.length} PDF files in $outDir', style: t.bodyMedium),
+                  Text(tr.pdfFilesIn(done!.length, outDir!), style: t.bodyMedium),
                   const SizedBox(height: 8),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxHeight: 280),
@@ -122,23 +123,23 @@ class _ExportDialogState extends State<ExportDialog> {
                           dense: true,
                           leading: const Icon(Icons.picture_as_pdf_outlined),
                           title: Text(p.basename(f.path)),
-                          subtitle: Text('${f.pages} pages · ${formatBytes(f.bytes)}${f.warnings.isEmpty ? '' : ' · ${f.warnings.length} notes'}'),
+                          subtitle: Text('${tr.nPages(f.pages)} · ${formatBytes(f.bytes)}${f.warnings.isEmpty ? '' : ' · ${tr.nNotes(f.warnings.length)}'}'),
                         ),
                     ]),
                   ),
                   const SizedBox(height: 8),
-                  Text('Your archive and library were only read.', style: t.bodySmall),
+                  Text(tr.onlyRead, style: t.bodySmall),
                 ]),
         ),
         actions: [
-          if (error == null) TextButton(onPressed: _reveal, child: const Text('Show in folder')),
-          FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Done')),
+          if (error == null) TextButton(onPressed: _reveal, child: Text(tr.showInFolder)),
+          FilledButton(onPressed: () => Navigator.pop(context), child: Text(tr.done)),
         ],
       );
     }
     if (running) {
       return AlertDialog(
-        title: const Text('Exporting PDF'),
+        title: Text(tr.exportingPdf),
         content: SizedBox(
           width: 460,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -157,59 +158,59 @@ class _ExportDialogState extends State<ExportDialog> {
           DropdownButton<T>(value: value, items: [for (final v in values) DropdownMenuItem(value: v, child: Text(name(v)))], onChanged: (v) => setState(() => on(v as T))),
         ]);
     return AlertDialog(
-      title: const Text('Export PDF'),
+      title: Text(tr.exportPdf),
       content: SizedBox(
         width: 900,
         height: 560,
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: ListView(children: [
-              Text('What', style: t.titleSmall),
+              Text(tr.exportWhat, style: t.titleSmall),
               RadioGroup<_Scope>(
                 groupValue: scope,
                 onChanged: (v) => setState(() => scope = v!),
                 child: Column(children: [
-                  RadioListTile(dense: true, value: _Scope.current, title: Text('This document (${widget.session.doc?.title ?? ''})')),
-                  const RadioListTile(dense: true, value: _Scope.all, title: Text('Everything shown in the viewer, split into files')),
+                  RadioListTile(dense: true, value: _Scope.current, title: Text(tr.exportThisDoc(widget.session.doc?.title ?? ''))),
+                  RadioListTile(dense: true, value: _Scope.all, title: Text(tr.exportEverything)),
                 ]),
               ),
               if (scope == _Scope.all) ...[
-                dd('Split by', o.split1, SplitBy.values, (v) => v.label, (v) => o.split1 = v),
-                dd('Then by', o.split2, SplitBy.values, (v) => v.label, (v) => o.split2 = v),
+                dd(tr.splitByLabel, o.split1, SplitBy.values, (v) => v.label, (v) => o.split1 = v),
+                dd(tr.thenByLabel, o.split2, SplitBy.values, (v) => v.label, (v) => o.split2 = v),
               ],
               Row(children: [
-                const SizedBox(width: 120, child: Text('Max file size')),
+                SizedBox(width: 120, child: Text(tr.maxFileSize)),
                 DropdownButton<int>(
                   value: o.maxFileMB,
-                  items: const [
-                    DropdownMenuItem(value: 100, child: Text('100 MB')),
-                    DropdownMenuItem(value: 250, child: Text('250 MB')),
-                    DropdownMenuItem(value: 500, child: Text('500 MB')),
-                    DropdownMenuItem(value: 1000, child: Text('1 GB')),
-                    DropdownMenuItem(value: 0, child: Text('No limit')),
+                  items: [
+                    const DropdownMenuItem(value: 100, child: Text('100 MB')),
+                    const DropdownMenuItem(value: 250, child: Text('250 MB')),
+                    const DropdownMenuItem(value: 500, child: Text('500 MB')),
+                    const DropdownMenuItem(value: 1000, child: Text('1 GB')),
+                    DropdownMenuItem(value: 0, child: Text(tr.noLimit)),
                   ],
                   onChanged: (v) => setState(() => o.maxFileMB = v!),
                 ),
               ]),
               const Divider(),
-              Text('Pages', style: t.titleSmall),
-              dd('Paper', o.paper, PaperSize.values, (v) => v.label, (v) => o.paper = v),
-              dd('Photo quality', o.quality, ImageQuality.values, (v) => v.label, (v) => o.quality = v),
+              Text(tr.pages, style: t.titleSmall),
+              dd(tr.paper, o.paper, PaperSize.values, (v) => v == PaperSize.letter ? tr.paperLetter : v.label, (v) => o.paper = v),
+              dd(tr.photoQuality, o.quality, ImageQuality.values, (v) => v.label, (v) => o.quality = v),
               Padding(padding: const EdgeInsets.only(left: 120, bottom: 6), child: Text(o.quality.help, style: t.bodySmall)),
-              dd('Animated GIFs', o.gifMode, GifMode.values, (v) => v.label, (v) => o.gifMode = v),
-              sw('Cover page', o.coverPage, (v) => o.coverPage = v),
-              sw('Table of contents', o.tableOfContents, (v) => o.tableOfContents = v),
-              sw('Copy videos and GIFs to a media folder', copyMedia, (v) => copyMedia = v),
-              sw('Leave out hidden posts (${widget.session.hidden.length})', o.excludedIds.isNotEmpty || widget.session.hidden.isEmpty,
+              dd(tr.animatedGifs, o.gifMode, GifMode.values, (v) => v.label, (v) => o.gifMode = v),
+              sw(tr.coverPage, o.coverPage, (v) => o.coverPage = v),
+              sw(tr.tableOfContents, o.tableOfContents, (v) => o.tableOfContents = v),
+              sw(tr.copyMediaFolder, copyMedia, (v) => copyMedia = v),
+              sw(tr.leaveOutHidden(widget.session.hidden.length), o.excludedIds.isNotEmpty || widget.session.hidden.isEmpty,
                   (v) => o.excludedIds = v ? Set.of(widget.session.hidden) : {}),
               const SizedBox(height: 4),
-              Text('Text, comments, people and audience follow the view options.', style: t.bodySmall),
+              Text(tr.followViewOptions, style: t.bodySmall),
             ]),
           ),
           const VerticalDivider(width: 32),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Preview: ${pl.files.length} files · about ${formatBytes(pl.estimatedBytes)}', style: t.titleSmall),
+              Text(tr.exportPreview(pl.files.length, formatBytes(pl.estimatedBytes)), style: t.titleSmall),
               const SizedBox(height: 8),
               Expanded(
                 child: DecoratedBox(
@@ -230,17 +231,17 @@ class _ExportDialogState extends State<ExportDialog> {
               ),
               const SizedBox(height: 10),
               Row(children: [
-                Expanded(child: Text(outDir ?? 'No folder chosen', maxLines: 2, overflow: TextOverflow.ellipsis, style: t.bodySmall)),
-                OutlinedButton.icon(onPressed: _chooseFolder, icon: const Icon(Icons.folder_outlined, size: 18), label: const Text('Choose folder…')),
+                Expanded(child: Text(outDir ?? tr.noFolder, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.bodySmall)),
+                OutlinedButton.icon(onPressed: _chooseFolder, icon: const Icon(Icons.folder_outlined, size: 18), label: Text(tr.chooseFolder)),
               ]),
               const SizedBox(height: 4),
-              Text('Existing files are never replaced; new names get a number.', style: t.bodySmall),
+              Text(tr.neverReplaced, style: t.bodySmall),
             ]),
           ),
         ]),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.cancel)),
         // With no folder yet, the button asks for one and then exports.
         FilledButton(
           onPressed: pl.files.isEmpty
@@ -250,8 +251,8 @@ class _ExportDialogState extends State<ExportDialog> {
                   if (outDir != null) await _start();
                 },
           child: Text(outDir == null
-              ? 'Choose folder and export…'
-              : 'Export ${pl.files.length} ${pl.files.length == 1 ? 'file' : 'files'}'),
+              ? tr.chooseAndExport
+              : tr.exportNFiles(pl.files.length)),
         ),
       ],
     );

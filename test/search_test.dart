@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_plus_viewer/core/model.dart';
 import 'package:google_plus_viewer/core/rich.dart';
 import 'package:google_plus_viewer/core/search.dart';
+import 'package:google_plus_viewer/l10n/l10n.dart';
 
 PostItem _post(String id, String text, String date, {Person author = const Person('Ann Lee'), List<Comment> comments = const [], List<Person> plusOners = const []}) => PostItem(
       id: 'https://plus.google.com/+AnnLee/posts/$id',
@@ -21,6 +22,8 @@ PostItem _post(String id, String text, String date, {Person author = const Perso
     );
 
 void main() {
+  // These tests check the English text; l10n_test covers the other languages.
+  setUpAll(() => useLanguage('en'));
   final items = <Item>[
     _post('A1', 'Rainy day in Beijing', '2014-03-01T10:00:00Z', comments: [Comment(author: const Person('Bob Wong'), html: 'Stay dry')]),
     _post('B2', 'Sunny Beijing again, Beijing!', '2015-06-01T10:00:00Z', plusOners: const [Person('Bob Wong'), Person('Cy')]),

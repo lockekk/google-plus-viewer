@@ -11,6 +11,7 @@ import 'dart:typed_data';
 import 'package:path/path.dart' as p;
 
 import 'zip_reader.dart';
+import '../l10n/l10n.dart';
 
 enum SourceKind { zip, folder }
 
@@ -81,14 +82,14 @@ class SourceSet {
       final info = await SourceInfo.of(path);
       final idx = infos.length;
       infos.add(info);
-      onProgress?.call('Reading ${p.basename(path)}');
+      onProgress?.call(tr.progReading(p.basename(path)));
       if (info.kind == SourceKind.zip) {
         try {
           final z = await ZipReader.open(path);
           zips.add(z);
           if (z.recoveredFromScan) {
             issues.add(SourceIssue(path,
-                'This zip has no table of contents, so it is probably an incomplete download. ${z.entries.length} files could still be read.'));
+                tr.issueNoToc(z.entries.length)));
           }
           for (final e in z.entries) {
             if (e.isDirectory) continue;
@@ -96,7 +97,7 @@ class SourceSet {
           }
         } on Object catch (e) {
           zips.add(null);
-          issues.add(SourceIssue(path, 'Could not read this zip: $e'));
+          issues.add(SourceIssue(path, tr.issueZip(e)));
         }
       } else {
         zips.add(null);

@@ -1,5 +1,7 @@
 // The parsed archive: plain Dart objects, so they can be sent between isolates.
 
+import '../l10n/l10n.dart';
+
 class Person {
   const Person(this.name, [this.url]);
   final String name;
@@ -195,8 +197,20 @@ enum Section {
   bookmarks('+1s on websites'),
   circles('Circles');
 
-  const Section(this.label);
-  final String label;
+  const Section(this.english);
+  final String english;
+
+  /// In the app's language.
+  String get label => switch (this) {
+        Section.posts => tr.secPosts,
+        Section.events => tr.secEvents,
+        Section.activity => tr.secActivity,
+        Section.communities => tr.secCommunities,
+        Section.collections => tr.secCollections,
+        Section.photos => tr.secPhotos,
+        Section.bookmarks => tr.secBookmarks,
+        Section.circles => tr.secCircles,
+      };
 }
 
 abstract class Item {

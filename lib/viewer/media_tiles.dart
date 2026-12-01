@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/model.dart';
 import 'blocks.dart';
 import 'style.dart';
+import '../l10n/l10n.dart';
 
 Future<void> openUrl(String url) async {
   final u = Uri.tryParse(url);
@@ -98,12 +99,12 @@ class _PostHeaderState extends State<PostHeader> {
           child: IgnorePointer(
             ignoring: !_hover,
             child: Tooltip(
-              message: 'Hide this post (it is also left out of printing and export)',
+              message: tr.hideTip,
               child: TextButton.icon(
                 style: TextButton.styleFrom(visualDensity: VisualDensity.compact, foregroundColor: VStyle.muted, textStyle: st.small),
                 onPressed: () => scope.toggleHidden(hideId),
                 icon: const Icon(Icons.visibility_off_outlined, size: 15),
-                label: const Text('Hide'),
+                label: Text(tr.hide),
               ),
             ),
           ),
@@ -126,13 +127,13 @@ class HiddenBar extends StatelessWidget {
       child: Row(children: [
         const Icon(Icons.visibility_off_outlined, size: 13, color: VStyle.faint),
         const SizedBox(width: 8),
-        Text('Hidden post · $date', style: st.tiny.copyWith(color: VStyle.muted)),
+        Text(tr.hiddenPost(date), style: st.tiny.copyWith(color: VStyle.muted)),
         const SizedBox(width: 8),
         Expanded(child: Text(item.title, style: st.tiny, maxLines: 1, overflow: TextOverflow.ellipsis)),
         TextButton(
           style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8), textStyle: st.tiny),
           onPressed: () => scope.toggleHidden(item.id),
-          child: const Text('Show'),
+          child: Text(tr.show),
         ),
       ]),
     );
@@ -154,13 +155,13 @@ class FoldBar extends StatelessWidget {
     return Align(
       alignment: Alignment.centerLeft,
       child: Tooltip(
-        message: folded ? 'Show the whole post' : 'Fold this post back to its first $foldTo lines',
+        message: folded ? tr.showWhole : tr.foldBack(foldTo),
         waitDuration: const Duration(milliseconds: 500),
         child: TextButton.icon(
           style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 6), foregroundColor: VStyle.accent, textStyle: t),
           onPressed: onTap,
           icon: Icon(folded ? Icons.expand_more : Icons.expand_less, size: style.fs * 1.2),
-          label: Text(folded ? 'Show more  ·  $more more ${more == 1 ? 'line' : 'lines'}' : 'Show less'),
+          label: Text(folded ? tr.showMore(more) : tr.showLess),
         ),
       ),
     );
@@ -178,7 +179,7 @@ class _NameLink extends StatelessWidget {
     final t = Text(name, style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
     if (onTap == null) return t;
     return Tooltip(
-      message: 'Search for everything $name was part of',
+      message: tr.searchPersonTip(name),
       waitDuration: const Duration(milliseconds: 500),
       child: MouseRegion(cursor: SystemMouseCursors.click, child: GestureDetector(onTap: onTap, child: t)),
     );
@@ -267,7 +268,7 @@ class DeletedTile extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.hide_image_outlined, size: 22, color: VStyle.faint),
               const SizedBox(height: 4),
-              Text('Deleted', style: style.small),
+              Text(tr.deleted, style: style.small),
             ]),
           ),
         ),
@@ -300,7 +301,7 @@ class MediaTile extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              missing ? 'This photo is not in the archive${media.ref == null ? '' : ' (${Uri.decodeFull(media.ref!.split('/').last)})'}' : 'Photo hosted online${host.isEmpty ? '' : ' at $host'}, not in the archive',
+              missing ? (media.ref == null ? tr.photoNotInArchive : tr.photoNotInArchiveNamed(Uri.decodeFull(media.ref!.split('/').last))) : (host.isEmpty ? tr.photoOnline : tr.photoOnlineAt(host)),
               style: st.small,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -328,7 +329,7 @@ class MediaTile extends StatelessWidget {
         height: height,
         color: VStyle.card,
         alignment: Alignment.center,
-        child: Text('This file could not be shown', style: st.small),
+        child: Text(tr.fileCouldNotShow, style: st.small),
       ),
     );
     if (cell) img = Container(width: width, height: height, color: VStyle.card, child: img);
@@ -397,7 +398,7 @@ class _VideoTileState extends State<VideoTile> {
         child: SizedBox(width: widget.width, height: widget.height, child: Video(controller: _controller!, controls: MaterialDesktopVideoControls)),
       );
     }
-    final label = m.caption ?? (m.path?.split('/').last ?? 'Video');
+    final label = m.caption ?? (m.path?.split('/').last ?? tr.video);
     final playable = m.isLocal;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -423,7 +424,7 @@ class _VideoTileState extends State<VideoTile> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(label, style: st.small.copyWith(color: Colors.white), maxLines: 2, overflow: TextOverflow.ellipsis),
                 Text(
-                  playable ? 'Video · ${_mb(m.size)}' : 'Online video${m.linkUrl == null ? '' : ' · ${Uri.tryParse(m.linkUrl!)?.host ?? ''}'}',
+                  playable ? tr.videoSize(_mb(m.size)) : (m.linkUrl == null ? tr.onlineVideo : tr.onlineVideoAt(Uri.tryParse(m.linkUrl!)?.host ?? '')),
                   style: st.tiny.copyWith(color: Colors.white70),
                 ),
               ]),
@@ -468,18 +469,18 @@ class _AudioTileState extends State<AudioTile> {
   Widget build(BuildContext context) {
     final st = widget.scope.style;
     final m = widget.media;
-    final name = m.caption ?? m.path?.split('/').last ?? 'Audio';
+    final name = m.caption ?? m.path?.split('/').last ?? tr.audio;
     return Container(
       height: 44,
       padding: const EdgeInsets.only(left: 4, right: 14),
       decoration: BoxDecoration(color: VStyle.card, borderRadius: BorderRadius.circular(22), border: Border.all(color: VStyle.rule, width: 0.6)),
       child: Row(children: [
         if (_player == null)
-          IconButton(tooltip: m.isLocal ? 'Play' : 'Not in the archive', onPressed: m.isLocal ? _toggle : null, icon: const Icon(Icons.play_arrow_rounded, color: VStyle.accent))
+          IconButton(tooltip: m.isLocal ? tr.play : tr.notInArchive, onPressed: m.isLocal ? _toggle : null, icon: const Icon(Icons.play_arrow_rounded, color: VStyle.accent))
         else
           StreamBuilder<bool>(
             stream: _player!.stream.playing,
-            builder: (_, s) => IconButton(tooltip: s.data == true ? 'Pause' : 'Play', onPressed: _toggle, icon: Icon(s.data == true ? Icons.pause_rounded : Icons.play_arrow_rounded, color: VStyle.accent)),
+            builder: (_, s) => IconButton(tooltip: s.data == true ? tr.pause : tr.play, onPressed: _toggle, icon: Icon(s.data == true ? Icons.pause_rounded : Icons.play_arrow_rounded, color: VStyle.accent)),
           ),
         Expanded(
           child: _player == null

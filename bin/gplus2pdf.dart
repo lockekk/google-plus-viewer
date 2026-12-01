@@ -14,6 +14,7 @@ import 'package:google_plus_viewer/core/render/text.dart';
 import 'package:google_plus_viewer/core/scanner.dart';
 import 'package:google_plus_viewer/core/sources.dart';
 import 'package:google_plus_viewer/core/model.dart';
+import 'package:google_plus_viewer/l10n/l10n.dart';
 import 'package:path/path.dart' as p;
 
 void usage() {
@@ -36,6 +37,7 @@ Usage: gplus2pdf [options] <takeout.zip | folder> ...
 }
 
 Future<void> main(List<String> args) async {
+  useLanguage(languageForLocale(Platform.environment['LC_ALL'] ?? Platform.environment['LANG']));
   final o = ConvertOptions();
   final inputs = <String>[];
   String? out;

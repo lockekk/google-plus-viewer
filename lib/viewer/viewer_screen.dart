@@ -18,6 +18,7 @@ import 'blocks.dart' show foldOver;
 import 'page_sheet.dart';
 import 'paginator.dart' show Pagination;
 import 'style.dart';
+import '../l10n/l10n.dart';
 
 class ViewerScreen extends StatefulWidget {
   const ViewerScreen({super.key, required this.session});
@@ -233,29 +234,29 @@ class _ViewerScreenState extends State<ViewerScreen> {
     );
   }
 
-  static final _keys = <KeyHelp>[
-    ('→  ←   Page Down  Page Up', 'Next / previous page (a whole pair in two-page view)'),
-    ('Space  ⇧Space', 'Next / previous page'),
-    ('Home  End   ${cmdLabel('↑')}  ${cmdLabel('↓')}', 'First / last page'),
-    (cmdLabel('G'), 'Go to page…'),
-    ('${cmdLabel('+')}  ${cmdLabel('−')}', 'Zoom in / out'),
-    (cmdLabel('0'), 'Fit page width'),
-    ('${cmdLabel('1')}  ${cmdLabel('2')}', 'One page / two pages side by side'),
-    (cmdLabel('F'), 'Search by content or person'),
-    (cmdLabel('I'), 'Statistics'),
-    (cmdLabel('P'), 'Print'),
-    (cmdLabel('E'), 'Export PDF'),
-    (cmdLabel(','), 'View options'),
-    (cmdLabel('S', alt: true), 'Show / hide the sidebar'),
-    (cmdLabel('C', shift: true), 'Show / hide comments'),
-    (cmdLabel('H', shift: true), 'Show hidden posts as slim bars / leave them out'),
-    (cmdLabel('L', shift: true), 'Fold / unfold all long posts (over $foldOver lines)'),
-    (cmdLabel('C'), 'Copy selected text'),
-    ('$backLabel  $forwardLabel  mouse ◀ ▶', 'Back / forward (search results, jumps, documents); Back stops at the first place, the Library button leaves'),
-    (cmdLabel('/'), 'This list'),
+  static List<KeyHelp> get _keys => <KeyHelp>[
+    ('→  ←   Page Down  Page Up', tr.vkNextPrev),
+    ('Space  ⇧Space', tr.vkNextPrevSpace),
+    ('Home  End   ${cmdLabel('↑')}  ${cmdLabel('↓')}', tr.vkFirstLast),
+    (cmdLabel('G'), tr.vkGoTo),
+    ('${cmdLabel('+')}  ${cmdLabel('−')}', tr.vkZoom),
+    (cmdLabel('0'), tr.vkFit),
+    ('${cmdLabel('1')}  ${cmdLabel('2')}', tr.vkOneTwo),
+    (cmdLabel('F'), tr.searchByContentOrPerson),
+    (cmdLabel('I'), tr.statistics),
+    (cmdLabel('P'), tr.print),
+    (cmdLabel('E'), tr.exportPdf),
+    (cmdLabel(','), tr.viewOptions),
+    (cmdLabel('S', alt: true), tr.vkSidebar),
+    (cmdLabel('C', shift: true), tr.vkComments),
+    (cmdLabel('H', shift: true), tr.vkHidden),
+    (cmdLabel('L', shift: true), tr.vkFold(foldOver)),
+    (cmdLabel('C'), tr.vkCopy),
+    ('$backLabel  $forwardLabel  ${tr.mouse} ◀ ▶', tr.vkBackForward),
+    (cmdLabel('/'), tr.keysThisList),
   ];
 
-  void _help() => showShortcutHelp(context, 'Viewer', _keys);
+  void _help() => showShortcutHelp(context, tr.viewer, _keys);
   void _step(int d) => _goTo(s.currentPage + d * _perRow);
   void _stats() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StatsScreen(session: s)));
   void _export() => showDialog<void>(context: context, builder: (_) => ExportDialog(session: s));
@@ -294,22 +295,22 @@ class _ViewerScreenState extends State<ViewerScreen> {
         height: 56,
         child: Row(children: [
           const SizedBox(width: 10),
-          IconButton(tooltip: 'Library', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.home_outlined)),
+          IconButton(tooltip: tr.library, onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.home_outlined)),
           gap,
           IconButton(
-            tooltip: withKey(back == null ? 'Back (nothing to go back to)' : 'Back to ${s.describe(back)}', backLabel),
+            tooltip: withKey(back == null ? tr.backNothing : tr.backTo(s.describe(back)), backLabel),
             // Back stops at the viewer: leaving the archive is the Library button's job.
             onPressed: back == null ? null : _back,
             icon: const Icon(Icons.arrow_back),
           ),
           gap,
           IconButton(
-            tooltip: withKey(fwd == null ? 'Forward' : 'Forward to ${s.describe(fwd)}', forwardLabel),
+            tooltip: withKey(fwd == null ? tr.forward : tr.forwardTo(s.describe(fwd)), forwardLabel),
             onPressed: fwd == null ? null : _forward,
             icon: const Icon(Icons.arrow_forward),
           ),
           sep(),
-          ToggleIconButton(on: _sidebar, icon: Icons.view_sidebar_outlined, tooltip: withKey('Sidebar', cmdLabel('S', alt: true)), onPressed: () => setState(() => _sidebar = !_sidebar)),
+          ToggleIconButton(on: _sidebar, icon: Icons.view_sidebar_outlined, tooltip: withKey(tr.sidebar, cmdLabel('S', alt: true)), onPressed: () => setState(() => _sidebar = !_sidebar)),
           const SizedBox(width: 10),
           // The document; the owner's name is on every page already.
           Expanded(
@@ -322,94 +323,94 @@ class _ViewerScreenState extends State<ViewerScreen> {
             SizedBox(width: 90, child: LinearProgressIndicator(value: s.progress == 0 ? null : s.progress)),
             const SizedBox(width: 12),
           ],
-          IconButton(tooltip: withKey('Previous page', '←'), onPressed: () => _step(-1), icon: const Icon(Icons.keyboard_arrow_up)),
+          IconButton(tooltip: withKey(tr.prevPage, '←'), onPressed: () => _step(-1), icon: const Icon(Icons.keyboard_arrow_up)),
           gap,
           Tooltip(
-            message: withKey('Go to page', cmdLabel('G')),
+            message: withKey(tr.goToPage, cmdLabel('G')),
             child: _PageField(current: s.currentPage, total: total, pair: s.dualPage, focus: _pageFocus, onSubmit: (p) {
               s.recordJump();
               _goTo(p);
             }),
           ),
           gap,
-          IconButton(tooltip: withKey('Next page', '→'), onPressed: () => _step(1), icon: const Icon(Icons.keyboard_arrow_down)),
+          IconButton(tooltip: withKey(tr.nextPage, '→'), onPressed: () => _step(1), icon: const Icon(Icons.keyboard_arrow_down)),
           sep(),
           // Two buttons, the current view highlighted: no guessing what a click does.
           SegmentedButton<bool>(
             showSelectedIcon: false,
             style: const ButtonStyle(visualDensity: VisualDensity.compact, padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8))),
             segments: [
-              ButtonSegment(value: false, tooltip: withKey('One page', cmdLabel('1')), icon: const Icon(Icons.crop_portrait, size: 18)),
-              ButtonSegment(value: true, tooltip: withKey('Two pages side by side', cmdLabel('2')), icon: const Icon(Icons.auto_stories_outlined, size: 18)),
+              ButtonSegment(value: false, tooltip: withKey(tr.onePage, cmdLabel('1')), icon: const Icon(Icons.crop_portrait, size: 18)),
+              ButtonSegment(value: true, tooltip: withKey(tr.twoPages, cmdLabel('2')), icon: const Icon(Icons.auto_stories_outlined, size: 18)),
             ],
             selected: {s.dualPage},
             onSelectionChanged: (v) => _setDual(v.first),
           ),
           sep(),
-          IconButton(tooltip: withKey('Zoom out', cmdLabel('−')), onPressed: () => s.setZoom(_scale / 1.15), icon: const Icon(Icons.remove)),
+          IconButton(tooltip: withKey(tr.zoomOut, cmdLabel('−')), onPressed: () => s.setZoom(_scale / 1.15), icon: const Icon(Icons.remove)),
           SizedBox(
             width: 72,
             child: Tooltip(
-              message: s.fitWidth ? 'Fitting the page width — click to keep this zoom' : withKey('Click to fit the page width', cmdLabel('0')),
+              message: s.fitWidth ? tr.fitting : withKey(tr.clickToFit, cmdLabel('0')),
               child: TextButton(
                 style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
                 onPressed: () => s.setZoom(_scale, fit: !s.fitWidth),
-                child: Text(s.fitWidth ? 'Fit' : '${(_scale * 100).round()}%', maxLines: 1, softWrap: false, overflow: TextOverflow.visible),
+                child: Text(s.fitWidth ? tr.fit : '${(_scale * 100).round()}%', maxLines: 1, softWrap: false, overflow: TextOverflow.visible),
               ),
             ),
           ),
-          IconButton(tooltip: withKey('Zoom in', cmdLabel('+')), onPressed: () => s.setZoom(_scale * 1.15), icon: const Icon(Icons.add)),
+          IconButton(tooltip: withKey(tr.zoomIn, cmdLabel('+')), onPressed: () => s.setZoom(_scale * 1.15), icon: const Icon(Icons.add)),
           sep(),
           ToggleIconButton(
             on: s.showHidden,
             icon: Icons.visibility_off_outlined,
-            tooltip: withKey(s.showHidden ? 'Hidden posts are shown as slim bars' : 'Hidden posts are left out', cmdLabel('H', shift: true)),
+            tooltip: withKey(s.showHidden ? tr.hiddenShown : tr.hiddenLeftOut, cmdLabel('H', shift: true)),
             onPressed: () => s.setShowHidden(!s.showHidden),
           ),
           gap,
           ToggleIconButton(
             on: s.options.showComments,
             icon: Icons.chat_outlined,
-            tooltip: withKey('Show comments', cmdLabel('C', shift: true)),
+            tooltip: withKey(tr.showComments, cmdLabel('C', shift: true)),
             onPressed: () => s.setShowComments(!s.options.showComments),
           ),
           gap,
           ToggleIconButton(
             on: s.foldLong,
             icon: Icons.unfold_less,
-            tooltip: withKey('Fold long posts (over $foldOver lines)', cmdLabel('L', shift: true)),
+            tooltip: withKey(tr.foldLong(foldOver), cmdLabel('L', shift: true)),
             onPressed: () => s.setFoldLong(!s.foldLong),
           ),
           sep(),
           if (labels) ...[
-            Tooltip(message: withKey('Search by content or person', cmdLabel('F')), child: TextButton.icon(onPressed: () => _openSearch(), icon: const Icon(Icons.manage_search), label: const Text('Search'))),
+            Tooltip(message: withKey(tr.searchByContentOrPerson, cmdLabel('F')), child: TextButton.icon(onPressed: () => _openSearch(), icon: const Icon(Icons.manage_search), label: Text(tr.search))),
             gap,
-            Tooltip(message: withKey('Statistics', cmdLabel('I')), child: TextButton.icon(onPressed: _stats, icon: const Icon(Icons.insights_outlined), label: const Text('Statistics'))),
+            Tooltip(message: withKey(tr.statistics, cmdLabel('I')), child: TextButton.icon(onPressed: _stats, icon: const Icon(Icons.insights_outlined), label: Text(tr.statistics))),
           ] else ...[
-            IconButton(tooltip: withKey('Search by content or person', cmdLabel('F')), onPressed: () => _openSearch(), icon: const Icon(Icons.manage_search)),
+            IconButton(tooltip: withKey(tr.searchByContentOrPerson, cmdLabel('F')), onPressed: () => _openSearch(), icon: const Icon(Icons.manage_search)),
             gap,
-            IconButton(tooltip: withKey('Statistics', cmdLabel('I')), onPressed: _stats, icon: const Icon(Icons.insights_outlined)),
+            IconButton(tooltip: withKey(tr.statistics, cmdLabel('I')), onPressed: _stats, icon: const Icon(Icons.insights_outlined)),
           ],
           sep(),
           if (compact)
             PopupMenuButton<VoidCallback>(
-              tooltip: 'More',
+              tooltip: tr.more,
               icon: const Icon(Icons.more_horiz),
               onSelected: (f) => f(),
               itemBuilder: (_) => [
-                _menuItem(Icons.tune, 'View options…', cmdLabel(','), _options),
-                _menuItem(Icons.print_outlined, 'Print…', cmdLabel('P'), _print),
+                _menuItem(Icons.tune, tr.viewOptionsMenu, cmdLabel(','), _options),
+                _menuItem(Icons.print_outlined, tr.printMenu, cmdLabel('P'), _print),
               ],
             )
           else ...[
-            IconButton(tooltip: withKey('View options', cmdLabel(',')), onPressed: _options, icon: const Icon(Icons.tune)),
+            IconButton(tooltip: withKey(tr.viewOptions, cmdLabel(',')), onPressed: _options, icon: const Icon(Icons.tune)),
             gap,
-            IconButton(tooltip: withKey('Print', cmdLabel('P')), onPressed: _print, icon: const Icon(Icons.print_outlined)),
+            IconButton(tooltip: withKey(tr.print, cmdLabel('P')), onPressed: _print, icon: const Icon(Icons.print_outlined)),
           ],
           const SizedBox(width: 12),
           Tooltip(
-            message: withKey('Export PDF', cmdLabel('E')),
-            child: FilledButton.tonalIcon(onPressed: _export, icon: const Icon(Icons.picture_as_pdf_outlined, size: 18), label: const Text('Export PDF')),
+            message: withKey(tr.exportPdf, cmdLabel('E')),
+            child: FilledButton.tonalIcon(onPressed: _export, icon: const Icon(Icons.picture_as_pdf_outlined, size: 18), label: Text(tr.exportPdf)),
           ),
           const SizedBox(width: 14),
         ]),
@@ -469,10 +470,10 @@ class _ViewerScreenState extends State<ViewerScreen> {
           child: SegmentedButton<int>(
             showSelectedIcon: false,
             style: const ButtonStyle(visualDensity: VisualDensity.compact, textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 12))),
-            segments: const [
-              ButtonSegment(value: 0, label: Text('Documents')),
-              ButtonSegment(value: 1, label: Text('Outline')),
-              ButtonSegment(value: 2, label: Text('Search')),
+            segments: [
+              ButtonSegment(value: 0, label: Text(tr.documents)),
+              ButtonSegment(value: 1, label: Text(tr.outline)),
+              ButtonSegment(value: 2, label: Text(tr.search)),
             ],
             selected: {_tab},
             onSelectionChanged: (v) => setState(() => _tab = v.first),
@@ -485,7 +486,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
 
   Widget _docs() {
     final files = s.plan.files;
-    if (files.isEmpty) return const Center(child: Text('Nothing matches the view options.'));
+    if (files.isEmpty) return Center(child: Text(tr.nothingMatches));
     return ListView.builder(
       itemCount: files.length,
       itemBuilder: (_, i) {
@@ -513,7 +514,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
     );
   }
 
-  static const _mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  static String _mon(int m) => tr.monthShort.split(',')[m - 1];
 
   /// "Jul – Dec 2011" or "Jan 2012 – Mar 2013": the dates without the count,
   /// which is shown on the right.
@@ -521,8 +522,8 @@ class _ViewerScreenState extends State<ViewerScreen> {
     final ds = [for (final i in (f.items as List<Item>)) if (i.date != null) i.date!.wall]..sort();
     if (ds.isEmpty) return '';
     final a = ds.first, b = ds.last;
-    if (a.year == b.year) return a.month == b.month ? '${_mon[a.month - 1]} ${a.year}' : '${_mon[a.month - 1]} – ${_mon[b.month - 1]} ${a.year}';
-    return '${_mon[a.month - 1]} ${a.year} – ${_mon[b.month - 1]} ${b.year}';
+    if (a.year == b.year) return a.month == b.month ? tr.monthYear(_mon(a.month), a.year) : tr.rangeSameYear(_mon(a.month), _mon(b.month), a.year);
+    return '${tr.monthYear(_mon(a.month), a.year)} – ${tr.monthYear(_mon(b.month), b.year)}';
   }
 
   IconData _iconFor(dynamic f) {
@@ -542,7 +543,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
 
   Widget _outline() {
     final o = s.pagination?.outline ?? const [];
-    if (o.isEmpty) return const Center(child: Text('No outline'));
+    if (o.isEmpty) return Center(child: Text(tr.noOutline));
     return ListView.builder(
       itemCount: o.length,
       itemBuilder: (_, i) {
@@ -567,7 +568,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
         child: TextField(
           controller: _search,
-          decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search everything', isDense: true, border: OutlineInputBorder()),
+          decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: tr.searchEverything, isDense: true, border: const OutlineInputBorder()),
           onSubmitted: _runSearch,
           onChanged: (v) {
             if (v.length >= 2 || v.isEmpty) _runSearch(v);
@@ -577,9 +578,9 @@ class _ViewerScreenState extends State<ViewerScreen> {
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(children: [
-          if (_search.text.isNotEmpty) Text('${_results.length == 500 ? '500+' : _results.length} results', style: Theme.of(context).textTheme.bodySmall),
+          if (_search.text.isNotEmpty) Text(_results.length == 500 ? tr.manyResults(500) : tr.nResults(_results.length), style: Theme.of(context).textTheme.bodySmall),
           const Spacer(),
-          TextButton(onPressed: () => _openSearch(_search.text.trim().isEmpty ? null : _search.text.trim()), child: const Text('Advanced search…')),
+          TextButton(onPressed: () => _openSearch(_search.text.trim().isEmpty ? null : _search.text.trim()), child: Text(tr.advancedSearch)),
         ]),
       ),
       Expanded(
@@ -591,7 +592,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
             return ListTile(
               dense: true,
               title: Text(it.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-              subtitle: Text('${it.section.label} · ${it.type}${d == null ? '' : ' · ${d.wall.year}-${d.wall.month.toString().padLeft(2, '0')}-${d.wall.day.toString().padLeft(2, '0')}'}'),
+              subtitle: Text('${it.section.label} · ${typeLabel(it.type)}${d == null ? '' : ' · ${d.wall.year}-${d.wall.month.toString().padLeft(2, '0')}-${d.wall.day.toString().padLeft(2, '0')}'}'),
               onTap: () => s.jumpToItem(it.id),
             );
           },
@@ -606,7 +607,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
       _viewportW = c.maxWidth;
       if (pg == null) return const Center(child: CircularProgressIndicator());
       if (s.paginating && pg.pages.length <= 1) {
-        return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const CircularProgressIndicator(), const SizedBox(height: 12), Text('Laying out pages… ${(s.progress * 100).round()}%')]));
+        return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const CircularProgressIndicator(), const SizedBox(height: 12), Text(tr.layingOut((s.progress * 100).round()))]));
       }
       final scale = _scale;
       // Drag over any text on the pages to select it; Cmd/Ctrl+C copies it.
@@ -714,7 +715,7 @@ class _PageFieldState extends State<_PageField> {
           },
         ),
       ),
-      Padding(padding: const EdgeInsets.only(left: 6), child: Text('of ${widget.total}')),
+      Padding(padding: const EdgeInsets.only(left: 6), child: Text(tr.ofTotal(widget.total))),
     ]);
   }
 }
@@ -736,7 +737,7 @@ class _PrintDialogState extends State<_PrintDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Print'),
+      title: Text(tr.print),
       content: SizedBox(
         width: 380,
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -744,12 +745,12 @@ class _PrintDialogState extends State<_PrintDialog> {
             groupValue: _mode,
             onChanged: (v) => setState(() => _mode = v ?? 0),
             child: Column(children: [
-              RadioListTile(value: 0, title: Text('This whole document${widget.title.isEmpty ? '' : ' (${widget.title}, ${widget.total} pages)'}')),
-              RadioListTile(value: 1, title: Text('The posts on page ${widget.current + 1}')),
+              RadioListTile(value: 0, title: Text(widget.title.isEmpty ? tr.printWhole : tr.printWholeOf(widget.title, widget.total))),
+              RadioListTile(value: 1, title: Text(tr.printThisPage(widget.current + 1))),
               RadioListTile(
                 value: 2,
                 title: Row(children: [
-                  const Text('The posts on pages '),
+                  Text(tr.printPages),
                   // Typing a page number picks this option.
                   SizedBox(width: 50, child: TextField(controller: _from, decoration: const InputDecoration(isDense: true), onTap: () => setState(() => _mode = 2), onChanged: (_) => setState(() => _mode = 2))),
                   const Text('  to  '),
@@ -759,11 +760,11 @@ class _PrintDialogState extends State<_PrintDialog> {
             ]),
           ),
           const SizedBox(height: 8),
-          Text('Hidden posts are not printed. Videos print as a card; GIFs print as their first frame.', style: Theme.of(context).textTheme.bodySmall),
+          Text(tr.printNote, style: Theme.of(context).textTheme.bodySmall),
         ]),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.cancel)),
         FilledButton(
           onPressed: () {
             switch (_mode) {
@@ -776,7 +777,7 @@ class _PrintDialogState extends State<_PrintDialog> {
                 Navigator.pop(context, (a.clamp(0, widget.total - 1), b.clamp(a, widget.total - 1)));
             }
           },
-          child: const Text('Print…'),
+          child: Text(tr.printMenu),
         ),
       ],
     );
@@ -808,7 +809,7 @@ class _OptionsDialogState extends State<_OptionsDialog> {
     Widget sw(String label, bool v, ValueChanged<bool> on) => SwitchListTile(dense: true, title: Text(label), value: v, onChanged: (x) => setState(() => on(x)));
     final sections = {for (final i in widget.session.scan.items) i.section};
     return AlertDialog(
-      title: const Text('View options'),
+      title: Text(tr.viewOptions),
       // Two columns: what is shown (left) and how pages look (right), so
       // every setting is visible without scrolling.
       content: SizedBox(
@@ -816,70 +817,70 @@ class _OptionsDialogState extends State<_OptionsDialog> {
         height: 560,
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: ListView(children: [
-          Text('What to show', style: t.titleMedium),
+          Text(tr.whatToShow, style: t.titleMedium),
           const SizedBox(height: 10),
-          Text('Documents', style: t.titleSmall),
+          Text(tr.documents, style: t.titleSmall),
           const SizedBox(height: 8),
           Row(children: [
-            const Text('Split by  '),
+            Text(tr.splitBy),
             DropdownButton<SplitBy>(value: o.split1, items: [for (final v in SplitBy.values) DropdownMenuItem(value: v, child: Text(v.label))], onChanged: (v) => setState(() => o.split1 = v!)),
-            const Text('   then by  '),
+            Text(tr.thenBy),
             DropdownButton<SplitBy>(value: o.split2, items: [for (final v in SplitBy.values) DropdownMenuItem(value: v, child: Text(v.label))], onChanged: (v) => setState(() => o.split2 = v!)),
           ]),
-          sw('Newest first', o.newestFirst, (v) => o.newestFirst = v),
-          sw('One post per page', o.onePostPerPage, (v) => o.onePostPerPage = v),
+          sw(tr.newestFirst, o.newestFirst, (v) => o.newestFirst = v),
+          sw(tr.onePostPerPage, o.onePostPerPage, (v) => o.onePostPerPage = v),
           const Divider(),
-          Text('Sections', style: t.titleSmall),
+          Text(tr.sections, style: t.titleSmall),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final sct in Section.values.where(sections.contains))
               FilterChip(label: Text(sct.label), selected: o.sections.contains(sct), onSelected: (v) => setState(() => v ? o.sections.add(sct) : o.sections.remove(sct))),
           ]),
           const SizedBox(height: 10),
-          Text('Types', style: t.titleSmall),
+          Text(tr.types, style: t.titleSmall),
           for (final e in _typesBy.entries.where((e) => e.value.length > 1)) ...[
             const SizedBox(height: 6),
             Row(children: [
               Text(e.key.label, style: t.labelLarge),
               const SizedBox(width: 8),
-              TextButton(onPressed: () => setState(() => o.excludedTypes.removeAll(e.value)), child: const Text('All')),
-              TextButton(onPressed: () => setState(() => o.excludedTypes.addAll(e.value)), child: const Text('None')),
+              TextButton(onPressed: () => setState(() => o.excludedTypes.removeAll(e.value)), child: Text(tr.all)),
+              TextButton(onPressed: () => setState(() => o.excludedTypes.addAll(e.value)), child: Text(tr.none)),
             ]),
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (final ty in e.value)
-                FilterChip(label: Text(ty), selected: !o.excludedTypes.contains(ty), onSelected: (v) => setState(() => v ? o.excludedTypes.remove(ty) : o.excludedTypes.add(ty))),
+                FilterChip(label: Text(typeLabel(ty)), selected: !o.excludedTypes.contains(ty), onSelected: (v) => setState(() => v ? o.excludedTypes.remove(ty) : o.excludedTypes.add(ty))),
             ]),
           ],
           ])),
           const VerticalDivider(width: 32),
           Expanded(child: ListView(children: [
-          Text('Page content', style: t.titleMedium),
+          Text(tr.pageContent, style: t.titleMedium),
           const SizedBox(height: 10),
           Row(children: [
-            const Text('Text size'),
+            Text(tr.textSize),
             const SizedBox(width: 12),
             const Text('A', style: TextStyle(fontSize: 11)),
             Expanded(child: Slider(min: 8, max: 16, divisions: 16, value: o.fontSize, label: o.fontSize.toStringAsFixed(1), onChanged: (v) => setState(() => o.fontSize = v))),
             const Text('A', style: TextStyle(fontSize: 18)),
             SizedBox(width: 56, child: Text('${o.fontSize.toStringAsFixed(1)} pt', textAlign: TextAlign.right)),
           ]),
-          sw('Comments', o.showComments, (v) => o.showComments = v),
-          sw('+1s and reshares', o.showPlusOnes, (v) => o.showPlusOnes = v),
-          sw('Names of people (audience, +1s, guests, votes)', o.showPeople, (v) => o.showPeople = v),
-          sw('Audience ("Public", circles…)', o.showAudience, (v) => o.showAudience = v),
-          sw('Links to the original Google+ pages', o.showLinks, (v) => o.showLinks = v),
+          sw(tr.comments, o.showComments, (v) => o.showComments = v),
+          sw(tr.plusOnesReshares, o.showPlusOnes, (v) => o.showPlusOnes = v),
+          sw(tr.peopleNames, o.showPeople, (v) => o.showPeople = v),
+          sw(tr.audienceOpt, o.showAudience, (v) => o.showAudience = v),
+          sw(tr.linksOpt, o.showLinks, (v) => o.showLinks = v),
           Row(children: [
-            const Text('Photo layout  '),
+            Text(tr.photoLayout),
             DropdownButton<AlbumLayout>(value: o.albumLayout, items: [for (final v in AlbumLayout.values) DropdownMenuItem(value: v, child: Text(v.label))], onChanged: (v) => setState(() => o.albumLayout = v!)),
           ]),
           Row(children: [
-            const Text('Times  '),
+            Text(tr.times),
             DropdownButton<TimeDisplay>(value: o.time, items: [for (final v in TimeDisplay.values) DropdownMenuItem(value: v, child: Text(v.label))], onChanged: (v) => setState(() => o.time = v!)),
           ]),
           ])),
         ]),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.cancel)),
         FilledButton(
           onPressed: () {
             final s = widget.session;
@@ -888,7 +889,7 @@ class _OptionsDialogState extends State<_OptionsDialog> {
             Navigator.pop(context);
             s.relayout(replan: true);
           },
-          child: const Text('Apply'),
+          child: Text(tr.apply),
         ),
       ],
     );

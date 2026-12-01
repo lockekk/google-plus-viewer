@@ -8,6 +8,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import '../app/import_screen.dart' show revealFile;
 import '../app/keys.dart';
 import '../core/model.dart';
+import '../l10n/l10n.dart';
 
 /// Full-size photos and videos, one at a time, with zoom and arrows.
 class Lightbox extends StatefulWidget {
@@ -31,20 +32,18 @@ class _LightboxState extends State<Lightbox> {
 
   Future<void> _delete() async {
     final m = _media[_i];
-    final what = m.kind == MediaKind.image ? 'photo' : 'video';
+    final what = m.kind == MediaKind.image ? tr.photo : tr.videoLower;
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text('Delete this $what?'),
-        content: Text('“${m.path!.split('/').last}” is deleted from your library and can’t be shown again. '
-            'Everywhere it appeared, in the viewer, in printing and in exported PDFs, a “Deleted” placeholder takes its place.\n\n'
-            'Your original Takeout zip is not changed; importing it again brings the $what back.'),
+        title: Text(tr.deleteWhatTitle(what)),
+        content: Text(tr.deleteWhatBody(m.path!.split('/').last, what)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr.cancel)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Delete'),
+            child: Text(tr.delete),
           ),
         ],
       ),
@@ -123,14 +122,14 @@ class _LightboxState extends State<Lightbox> {
               right: 12,
               child: Row(children: [
                 if (widget.onDelete != null)
-                  IconButton(tooltip: withKey('Delete from library…', '⌫'), color: Colors.white, onPressed: _delete, icon: const Icon(Icons.delete_outline)),
-                IconButton(tooltip: withKey('Show in folder', cmdLabel('R', shift: true)), color: Colors.white, onPressed: () => _reveal(path), icon: const Icon(Icons.folder_open_outlined)),
-                IconButton(tooltip: 'Close (Esc)', color: Colors.white, onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+                  IconButton(tooltip: withKey(tr.deleteFromLibrary, '⌫'), color: Colors.white, onPressed: _delete, icon: const Icon(Icons.delete_outline)),
+                IconButton(tooltip: withKey(tr.showInFolder, cmdLabel('R', shift: true)), color: Colors.white, onPressed: () => _reveal(path), icon: const Icon(Icons.folder_open_outlined)),
+                IconButton(tooltip: tr.closeEsc, color: Colors.white, onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
               ]),
             ),
             if (_media.length > 1) ...[
-              Positioned(left: 8, top: 0, bottom: 0, child: Center(child: IconButton(tooltip: withKey('Previous', '←'), color: Colors.white, iconSize: 36, onPressed: () => _go(-1), icon: const Icon(Icons.chevron_left)))),
-              Positioned(right: 8, top: 0, bottom: 0, child: Center(child: IconButton(tooltip: withKey('Next', '→'), color: Colors.white, iconSize: 36, onPressed: () => _go(1), icon: const Icon(Icons.chevron_right)))),
+              Positioned(left: 8, top: 0, bottom: 0, child: Center(child: IconButton(tooltip: withKey(tr.previous, '←'), color: Colors.white, iconSize: 36, onPressed: () => _go(-1), icon: const Icon(Icons.chevron_left)))),
+              Positioned(right: 8, top: 0, bottom: 0, child: Center(child: IconButton(tooltip: withKey(tr.next, '→'), color: Colors.white, iconSize: 36, onPressed: () => _go(1), icon: const Icon(Icons.chevron_right)))),
             ],
             Positioned(
               left: 24,

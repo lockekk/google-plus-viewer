@@ -22,6 +22,7 @@ import 'model_json.dart';
 import 'render/document.dart' show MediaStore;
 import 'scanner.dart';
 import 'sources.dart';
+import '../l10n/l10n.dart';
 
 class ArchiveMeta {
   ArchiveMeta({
@@ -192,7 +193,7 @@ class LibraryStore {
         n++;
         if (n % 20 == 0) onProgress?.call(done, total, f.name);
       }
-      onProgress?.call(total, total, 'Saving index');
+      onProgress?.call(total, total, tr.progSavingIndex);
       for (final it in scan.items) {
         for (final m in it.allMedia) {
           final d = m.path == null ? null : dims[m.path!];

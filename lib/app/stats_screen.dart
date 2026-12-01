@@ -14,6 +14,7 @@ import 'dev_harness.dart';
 import 'import_screen.dart' show revealFile;
 import 'keys.dart';
 import 'session.dart';
+import '../l10n/l10n.dart';
 
 const _palette = [
   Color(0xff1a66d6),
@@ -27,31 +28,24 @@ const _palette = [
   Color(0xff5f6368),
   Color(0xff7cb342),
 ];
-const _months = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+String _mon(int m) => tr.monthShort.split(',')[m - 1];
+
+/// Monday = 0.
+String _wd(int d) => tr.weekdaysShort.split(',')[d];
 
 /// Takeout's RSVP headings as plain words: "42 going · 107 no reply".
 String _rsvpLabel(String status) => switch (status.toLowerCase()) {
-      'yes' => 'going',
-      'no' => 'not going',
-      'maybe' => 'maybe',
-      'not responded' => 'no reply',
-      'invited' => 'invited',
+      'yes' => tr.rsvpGoing,
+      'no' => tr.rsvpNotGoing,
+      'maybe' => tr.rsvpMaybe,
+      'not responded' => tr.rsvpNoReply,
+      'invited' => tr.rsvpInvited,
       _ => status,
     };
+
+/// A chart key in the app's language: post types and audience buckets are
+/// counted under their stored English names.
+String _show(String k) => audienceLabel(typeLabel(k));
 
 String _ymd(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -128,9 +122,9 @@ class _StatsScreenState extends State<StatsScreen> {
   Future<void> _exportPng() async {
     final years = range == null ? '' : ' ${range!.start.round()}-${range!.end.round()}';
     final loc = await getSaveLocation(
-      suggestedName: 'Statistics · ${s.meta.owner ?? 'Google+'}$years.png',
-      acceptedTypeGroups: const [XTypeGroup(label: 'PNG image', extensions: ['png'])],
-      confirmButtonText: 'Export',
+      suggestedName: '${tr.statistics} · ${s.meta.owner ?? 'Google+'}$years.png',
+      acceptedTypeGroups: [XTypeGroup(label: tr.pngImage, extensions: ['png'])],
+      confirmButtonText: tr.export,
     );
     if (loc == null || !mounted) return;
     var path = loc.path;
@@ -157,12 +151,12 @@ class _StatsScreenState extends State<StatsScreen> {
       img.dispose();
       await File(path).writeAsBytes(png!.buffer.asUint8List());
       messenger.showSnackBar(SnackBar(
-        content: Text('Saved a $w × $h PNG to $path'),
+        content: Text(tr.savedPng(w, h, path)),
         duration: const Duration(seconds: 8),
-        action: SnackBarAction(label: 'Open folder', onPressed: () => revealFile(path)),
+        action: SnackBarAction(label: tr.openFolder, onPressed: () => revealFile(path)),
       ));
     } on Object catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Could not save the image: $e')));
+      messenger.showSnackBar(SnackBar(content: Text(tr.couldNotSave(e))));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -172,7 +166,7 @@ class _StatsScreenState extends State<StatsScreen> {
     if (!s.isShown(it.id)) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('The viewer leaves out ${it.section.label} · ${it.type} with the current View options. Turn it on there to open this.')));
+        ..showSnackBar(SnackBar(content: Text(tr.leftOutByOptions('${it.section.label} · ${typeLabel(it.type)}'))));
       return;
     }
     Navigator.of(context).pop();
@@ -193,11 +187,11 @@ class _StatsScreenState extends State<StatsScreen> {
     if (items.isNotEmpty) _jump(items.first);
   }
 
-  static final _keys = <KeyHelp>[
-    ('${cmdLabel('E')}  ${cmdLabel('S')}', 'Save the whole page as a PNG image'),
-    (cmdLabel('C'), 'Copy selected text'),
-    ('Esc  $backLabel', 'Back to the viewer'),
-    (cmdLabel('/'), 'This list'),
+  static List<KeyHelp> get _keys => <KeyHelp>[
+    ('${cmdLabel('E')}  ${cmdLabel('S')}', tr.savePngKey),
+    (cmdLabel('C'), tr.vkCopy),
+    ('Esc  $backLabel', tr.backToViewer),
+    (cmdLabel('/'), tr.keysThisList),
   ];
 
   @override
@@ -209,12 +203,12 @@ class _StatsScreenState extends State<StatsScreen> {
         cmd(LogicalKeyboardKey.keyS): () => _saving ? null : _exportPng(),
         ...backKeys(() => Navigator.of(context).maybePop()),
         const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop(),
-        cmd(LogicalKeyboardKey.slash): () => showShortcutHelp(context, 'Statistics', _keys),
+        cmd(LogicalKeyboardKey.slash): () => showShortcutHelp(context, tr.statistics, _keys),
       },
       child: MouseNavButtons(back: () => Navigator.of(context).maybePop(), forward: () {}, child: Focus(autofocus: true, child: Scaffold(
       backgroundColor: const Color(0xfff3f5f7),
       appBar: AppBar(
-        title: Text('Statistics · ${s.meta.owner ?? 'Google+'}'),
+        title: Text(tr.statsTitle(s.meta.owner ?? 'Google+')),
         actions: [
           if (allYears.length > 1 && range != null)
             SizedBox(
@@ -238,11 +232,11 @@ class _StatsScreenState extends State<StatsScreen> {
             ),
           const SizedBox(width: 12),
           // Both chips say what is counted, ticked when it is.
-          const Text('Count:'),
+          Text(tr.countLabel),
           const SizedBox(width: 8),
           FilterChip(
-            tooltip: 'Posts you hid in the viewer',
-            label: const Text('Hidden posts'),
+            tooltip: tr.hiddenPostsTip,
+            label: Text(tr.hiddenPosts),
             selected: includeHidden,
             onSelected: (v) {
               includeHidden = v;
@@ -251,8 +245,8 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
           const SizedBox(width: 6),
           FilterChip(
-            tooltip: 'Posts you reshared from others (off: only what you wrote yourself)',
-            label: const Text('Reshares'),
+            tooltip: tr.resharesTip,
+            label: Text(tr.reshares),
             selected: !excludeReshares,
             onSelected: (v) {
               excludeReshares = !v;
@@ -261,18 +255,18 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
           const SizedBox(width: 6),
           Tooltip(
-            message: withKey('Save the whole page as a PNG image', cmdLabel('E')),
+            message: withKey(tr.savePngKey, cmdLabel('E')),
             child: TextButton.icon(
               onPressed: _saving ? null : _exportPng,
               icon: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.image_outlined),
-              label: const Text('Save image'),
+              label: Text(tr.saveImage),
             ),
           ),
           const SizedBox(width: 12),
         ],
       ),
       body: st.posts == 0 && st.commentsElsewhere == 0
-          ? Center(child: Text('Nothing in this range.', style: t.titleMedium))
+          ? Center(child: Text(tr.nothingInRange, style: t.titleMedium))
           : LayoutBuilder(
               builder: (context, c) {
                 final cols = c.maxWidth > 1300 ? 3 : (c.maxWidth > 860 ? 2 : 1);
@@ -339,74 +333,74 @@ class _StatsScreenState extends State<StatsScreen> {
     final month = st.busiestMonth;
     final tiles = <(String, String, String?)>[
       (
-        'Posts',
+        tr.secPosts,
         _num(st.posts),
         st.first == null ? null : '${st.first!.year} – ${st.last!.year}',
       ),
       (
-        'Comments received',
+        tr.commentsReceived,
         _num(st.commentsReceived),
         st.posts == 0
             ? null
-            : '${(st.commentsReceived / st.posts).toStringAsFixed(1)} per post',
+            : tr.perPost((st.commentsReceived / st.posts).toStringAsFixed(1)),
       ),
       (
-        '+1s received',
+        tr.plusOnesReceived,
         _num(st.plusOnesReceived),
         st.posts == 0
             ? null
-            : '${(st.plusOnesReceived / st.posts).toStringAsFixed(1)} per post',
+            : tr.perPost((st.plusOnesReceived / st.posts).toStringAsFixed(1)),
       ),
-      ('Reshares received', _num(st.resharesReceived), null),
-      ('My comments elsewhere', _num(st.commentsElsewhere), null),
-      ('+1s I gave', _num(st.plusOnesGiven), null),
+      (tr.resharesReceived, _num(st.resharesReceived), null),
+      (tr.myCommentsElsewhere, _num(st.commentsElsewhere), null),
+      (tr.plusOnesGiven, _num(st.plusOnesGiven), null),
       (
-        'Photos · videos · GIFs',
+        tr.photosVideosGifs,
         '${_num(st.photos)} · ${st.videos} · ${st.gifs}',
         null,
       ),
       (
-        'Characters written',
+        tr.charactersWritten,
         _num(st.characters),
-        st.posts == 0 ? null : '${(st.characters / st.posts).round()} per post',
+        st.posts == 0 ? null : tr.perPost((st.characters / st.posts).round()),
       ),
-      ('Active days', _num(st.activeDays), null),
+      (tr.activeDays, _num(st.activeDays), null),
       (
-        'Longest streak',
-        st.longestStreak == null ? '–' : '${st.longestStreak!.days} days',
+        tr.longestStreak,
+        st.longestStreak == null ? '–' : tr.nDays(st.longestStreak!.days),
         st.longestStreak == null
             ? null
             : '${_ymd(st.longestStreak!.start)} → ${_ymd(st.longestStreak!.end)}',
       ),
       (
-        'Longest silence',
-        st.longestGap == null ? '–' : '${st.longestGap!.days} days',
+        tr.longestSilence,
+        st.longestGap == null ? '–' : tr.nDays(st.longestGap!.days),
         st.longestGap == null
             ? null
             : '${_ymd(st.longestGap!.start)} → ${_ymd(st.longestGap!.end)}',
       ),
       (
-        'Busiest day',
+        tr.busiestDay,
         busy.isEmpty ? '–' : '${busy.first.value.value(Metric.activity)}',
-        busy.isEmpty ? null : 'posts and comments · ${_ymd(busy.first.key)}',
+        busy.isEmpty ? null : tr.postsAndCommentsOn(_ymd(busy.first.key)),
       ),
       (
-        'Busiest month',
-        month == null ? '–' : '${month.value} posts',
+        tr.busiestMonth,
+        month == null ? '–' : tr.countPosts(month.value),
         month == null
             ? null
-            : '${_months[month.key.month - 1]} ${month.key.year}',
+            : tr.monthYear(_mon(month.key.month), month.key.year),
       ),
-      ('First reply after', resp == null ? '–' : _duration(resp), 'median'),
+      (tr.firstReplyAfter, resp == null ? '–' : _duration(resp), tr.median),
       (
-        'Events',
+        tr.secEvents,
         '${st.events}',
         st.rsvp.isEmpty
             ? null
             : st.rsvp.entries.map((e) => '${e.value} ${_rsvpLabel(e.key)}').join(' · '),
       ),
       (
-        'Check-ins · polls · links',
+        tr.checkinsPollsLinks,
         '${st.checkIns} · ${st.polls} · ${st.links}',
         null,
       ),
@@ -435,6 +429,9 @@ class _StatsScreenState extends State<StatsScreen> {
               children: [
                 Text(
                   k.$1,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  strutStyle: const StrutStyle(fontSize: 12, height: 1.3, forceStrutHeight: true),
                   style: const TextStyle(
                     fontSize: 12,
                     color: Color(0xff59636e),
@@ -448,6 +445,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   child: Text(
                     k.$2,
                     maxLines: 1,
+                    strutStyle: const StrutStyle(fontSize: 22, height: 1.25, forceStrutHeight: true),
                     style: const TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
@@ -457,6 +455,7 @@ class _StatsScreenState extends State<StatsScreen> {
                 if (k.$3 != null)
                   Text(
                     k.$3!,
+                    strutStyle: const StrutStyle(fontSize: 11, height: 1.3, forceStrutHeight: true),
                     style: const TextStyle(
                       fontSize: 11,
                       color: Color(0xff8c959f),
@@ -473,9 +472,9 @@ class _StatsScreenState extends State<StatsScreen> {
   }
 
   String _duration(int minutes) {
-    if (minutes < 60) return '$minutes min';
-    if (minutes < 60 * 48) return '${(minutes / 60).toStringAsFixed(1)} h';
-    return '${(minutes / 1440).toStringAsFixed(1)} days';
+    if (minutes < 60) return tr.minutes(minutes);
+    if (minutes < 60 * 48) return tr.hoursDec((minutes / 60).toStringAsFixed(1));
+    return tr.daysDec((minutes / 1440).toStringAsFixed(1));
   }
 
   Widget _card(
@@ -579,8 +578,8 @@ class _StatsScreenState extends State<StatsScreen> {
         : data.map((e) => e.value).reduce(math.max).toDouble();
     String label(DateTime d) => switch (grouping) {
       Grouping.year => '${d.year}',
-      Grouping.quarter => 'Q${(d.month - 1) ~/ 3 + 1} ${d.year}',
-      Grouping.month => '${_months[d.month - 1]} ${d.year}',
+      Grouping.quarter => tr.quarterYear((d.month - 1) ~/ 3 + 1, d.year),
+      Grouping.month => tr.monthYear(_mon(d.month), d.year),
       _ => _ymd(d),
     };
     final step = math.max(1, (data.length / 12).ceil());
@@ -699,7 +698,7 @@ class _StatsScreenState extends State<StatsScreen> {
             },
             touchTooltipData: BarTouchTooltipData(
               getTooltipItem: (g, gi, rod, ri) => BarTooltipItem(
-                '${label(data[gi].key)}\n${rod.toY.round()}${peakIdx.contains(gi) ? '  · peak' : ''}${eventIdx.contains(gi) ? '  · event' : ''}',
+                '${label(data[gi].key)}\n${rod.toY.round()}${peakIdx.contains(gi) ? tr.peakMark : ''}${eventIdx.contains(gi) ? tr.eventMark : ''}',
                 const TextStyle(color: Colors.white, fontSize: 12),
               ),
             ),
@@ -724,10 +723,10 @@ class _StatsScreenState extends State<StatsScreen> {
       );
     }
     return _card(
-      'Over time',
+      tr.overTime,
       chart,
       sub:
-          'Click a bar to open those posts.',
+          tr.clickBar,
       height: 280,
       actions: [
         _dd(metric, Metric.values, (m) => m.label, (v) => metric = v),
@@ -737,28 +736,28 @@ class _StatsScreenState extends State<StatsScreen> {
         SegmentedButton<bool>(
           showSelectedIcon: false,
           style: const ButtonStyle(visualDensity: VisualDensity.compact),
-          segments: const [
-            ButtonSegment(value: false, tooltip: 'Bars', icon: Icon(Icons.bar_chart, size: 18)),
-            ButtonSegment(value: true, tooltip: 'Line', icon: Icon(Icons.show_chart, size: 18)),
+          segments: [
+            ButtonSegment(value: false, tooltip: tr.bars, icon: const Icon(Icons.bar_chart, size: 18)),
+            ButtonSegment(value: true, tooltip: tr.line, icon: const Icon(Icons.show_chart, size: 18)),
           ],
           selected: {line},
           onSelectionChanged: (v) => setState(() => line = v.first),
         ),
         const SizedBox(width: 6),
         FilterChip(
-          tooltip: 'Mark your busiest days',
+          tooltip: tr.markPeaks,
           avatar: CircleAvatar(backgroundColor: _palette[3], radius: 5),
           showCheckmark: false,
-          label: const Text('Peaks'),
+          label: Text(tr.peaks),
           selected: markPeaks,
           onSelected: (v) => setState(() => markPeaks = v),
         ),
         const SizedBox(width: 6),
         FilterChip(
-          tooltip: 'Mark periods with Google+ events you were invited to',
+          tooltip: tr.markEvents,
           avatar: CircleAvatar(backgroundColor: _palette[4], radius: 5),
           showCheckmark: false,
-          label: const Text('Events'),
+          label: Text(tr.secEvents),
           selected: markEvents,
           onSelected: (v) => setState(() => markEvents = v),
         ),
@@ -774,43 +773,43 @@ class _StatsScreenState extends State<StatsScreen> {
     _heatmap(),
     _punchCard(),
     _weekdayHour(),
-    _donut('Post types', st.types),
-    _donut('Audience', st.audiences),
-    _stackedByYear('Post types by year', st.typesByYear),
-    _stackedByYear('Audience by year', st.audienceByYear, percent: true),
+    _donut(tr.postTypes, st.types),
+    _donut(tr.splitAudience, st.audiences),
+    _stackedByYear(tr.postTypesByYear, st.typesByYear),
+    _stackedByYear(tr.audienceByYear, st.audienceByYear, percent: true),
     _engagement(),
     _topPosts(),
     _people(),
     _peopleByYear(),
     _wordCloud(
-      'Words and phrases',
+      tr.wordsPhrases,
       st.wordCounts,
-      sub: 'Latin words of 3+ letters; Chinese, Japanese and Korean as character pairs',
+      sub: tr.wordsSub,
     ),
-    _wordCloud('Hashtags', st.hashtags),
-    _hbar('Shared websites', ArchiveStats.top(st.domains, 15)),
+    _wordCloud(tr.hashtags, st.hashtags),
+    _hbar(tr.sharedWebsites, ArchiveStats.top(st.domains, 15)),
     _writing(),
     _media(),
     _places(),
     _eventsCard(),
     _hbar(
-      'Circles',
+      tr.secCircles,
       ArchiveStats.top(st.circleSizes, 15),
-      sub: 'People in each circle',
+      sub: tr.peopleInCircle,
     ),
     _hbar(
-      'Communities',
+      tr.secCommunities,
       ArchiveStats.top(st.communitySizes, 15),
-      sub: 'Members, moderators and owners',
+      sub: tr.membersModsOwners,
     ),
   ];
 
   Widget _peaks() {
     final peaks = st.findPeaks(peakMetric);
     return _card(
-      'Peak days',
+      tr.peakDays,
       peaks.isEmpty
-          ? const Text('No day stands out.')
+          ? Text(tr.noDayStandsOut)
           : Column(
               children: [
                 for (final p in peaks.take(12))
@@ -830,14 +829,14 @@ class _StatsScreenState extends State<StatsScreen> {
                       ),
                     ),
                     title: Text(
-                      '${_weekdays[p.day.weekday - 1]} ${_ymd(p.day)}',
+                      '${_wd(p.day.weekday - 1)} ${_ymd(p.day)}',
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     subtitle: Text(
-                      '${p.usual > 0 ? 'about ${(p.value / p.usual).round()}× your usual day' : '${p.value} posts and comments'} · ${p.topWords.join('  ')}',
+                      '${p.usual > 0 ? tr.aboutXUsual((p.value / p.usual).round()) : tr.nPostsAndComments(p.value)} · ${p.topWords.join('  ')}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 12),
@@ -861,7 +860,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   ),
               ],
             ),
-      sub: 'Your busiest days compared with a usual active day, with what they were about',
+      sub: tr.peakDaysSub,
       actions: [
         _dd(peakMetric, Metric.values, (m) => m.label, (v) => peakMetric = v),
       ],
@@ -872,7 +871,7 @@ class _StatsScreenState extends State<StatsScreen> {
     final days = st.topDays(metric, n: 12);
     final maxV = days.isEmpty ? 1 : days.first.value.value(metric);
     return _card(
-      'Busiest days',
+      tr.busiestDays,
       Column(
         children: [
           for (final d in days)
@@ -887,7 +886,7 @@ class _StatsScreenState extends State<StatsScreen> {
                     SizedBox(
                       width: 120,
                       child: Text(
-                        '${_weekdays[d.key.weekday - 1]} ${_ymd(d.key)}',
+                        '${_wd(d.key.weekday - 1)} ${_ymd(d.key)}',
                         style: const TextStyle(fontSize: 12),
                       ),
                     ),
@@ -929,7 +928,7 @@ class _StatsScreenState extends State<StatsScreen> {
   Widget _heatmap() {
     final years = st.years;
     if (years.isEmpty || heatYear == null)
-      return _card('Calendar', const Text('No dates'));
+      return _card(tr.calendar, Text(tr.noDates));
     final y = years.contains(heatYear) ? heatYear! : years.last;
     final start = DateTime.utc(y, 1, 1);
     final values = <int, int>{};
@@ -942,7 +941,7 @@ class _StatsScreenState extends State<StatsScreen> {
       maxV = math.max(maxV, v);
     }
     return _card(
-      'Calendar',
+      tr.calendar,
       LayoutBuilder(
         builder: (_, c) {
           final cell = math.min(14.0, (c.maxWidth - 30) / 54);
@@ -964,7 +963,7 @@ class _StatsScreenState extends State<StatsScreen> {
           );
         },
       ),
-      sub: '${metric.label} per day · click a day to open it',
+      sub: tr.perDayClick(metric.label),
       actions: [_dd(y, years, (v) => '$v', (v) => heatYear = v)],
     );
   }
@@ -973,7 +972,7 @@ class _StatsScreenState extends State<StatsScreen> {
     final grid = punchElsewhere ? st.punchElsewhere : st.punch;
     final maxV = grid.expand((r) => r).fold<int>(1, (a, b) => math.max(a, b));
     return _card(
-      'When you post',
+      tr.whenYouPost,
       LayoutBuilder(
         builder: (_, c) {
           final cell = (c.maxWidth - 36) / 24;
@@ -987,7 +986,7 @@ class _StatsScreenState extends State<StatsScreen> {
                       SizedBox(
                         width: 36,
                         child: Text(
-                          _weekdays[d],
+                          _wd(d),
                           style: const TextStyle(fontSize: 11),
                         ),
                       ),
@@ -997,7 +996,7 @@ class _StatsScreenState extends State<StatsScreen> {
                           child: Center(
                             child: Tooltip(
                               message:
-                                  '${_weekdays[d]} ${h.toString().padLeft(2, '0')}:00 · ${grid[d][h]}',
+                                  '${_wd(d)} ${h.toString().padLeft(2, '0')}:00 · ${grid[d][h]}',
                               child: Container(
                                 width: math.max(
                                   2,
@@ -1041,14 +1040,14 @@ class _StatsScreenState extends State<StatsScreen> {
         },
       ),
       actionsBelow: true,
-      sub: 'Weekday × hour, in the time zone where you posted',
+      sub: tr.weekdayHourSub,
       actions: [
         SegmentedButton<bool>(
           showSelectedIcon: false,
           style: const ButtonStyle(visualDensity: VisualDensity.compact),
-          segments: const [
-            ButtonSegment(value: false, label: Text('Posts')),
-            ButtonSegment(value: true, label: Text('Comments elsewhere')),
+          segments: [
+            ButtonSegment(value: false, label: Text(tr.secPosts)),
+            ButtonSegment(value: true, label: Text(tr.commentsElsewhere)),
           ],
           selected: {punchElsewhere},
           onSelectionChanged: (v) => setState(() => punchElsewhere = v.first),
@@ -1108,10 +1107,10 @@ class _StatsScreenState extends State<StatsScreen> {
       ),
     );
     return _card(
-      'Weekdays and hours',
+      tr.weekdaysHours,
       Column(
         children: [
-          SizedBox(height: 130, child: bars(byDay, _weekdays)),
+          SizedBox(height: 130, child: bars(byDay, tr.weekdaysShort.split(','))),
           const SizedBox(height: 16),
           SizedBox(
             height: 130,
@@ -1121,7 +1120,7 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
         ],
       ),
-      sub: 'Posts by day of week and by hour',
+      sub: tr.weekdaysHoursSub,
     );
   }
 
@@ -1130,7 +1129,7 @@ class _StatsScreenState extends State<StatsScreen> {
     final rest =
         m.values.fold<int>(0, (a, b) => a + b) -
         top.fold<int>(0, (a, b) => a + b.value);
-    if (rest > 0) top.add(Count('Other', rest));
+    if (rest > 0) top.add(Count(tr.other, rest));
     final total = top.fold<int>(0, (a, b) => a + b.value);
     return _card(
       title,
@@ -1176,7 +1175,7 @@ class _StatsScreenState extends State<StatsScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            top[i].key,
+                            _show(top[i].key),
                             style: const TextStyle(fontSize: 12),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1309,7 +1308,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   children: [
                     Container(width: 10, height: 10, color: colorOf(k)),
                     const SizedBox(width: 4),
-                    Text(k, style: const TextStyle(fontSize: 11)),
+                    Text(_show(k), style: const TextStyle(fontSize: 11)),
                   ],
                 ),
             ],
@@ -1321,9 +1320,9 @@ class _StatsScreenState extends State<StatsScreen> {
 
   Widget _engagement() {
     final e = st.engagementByMonth();
-    if (e.isEmpty) return _card('Engagement', const Text('No posts'));
+    if (e.isEmpty) return _card(tr.engagement, Text(tr.noPosts));
     return _card(
-      'Engagement per post',
+      tr.engagementPerPost,
       LineChart(
         LineChartData(
           gridData: const FlGridData(drawVerticalLine: false),
@@ -1393,7 +1392,7 @@ class _StatsScreenState extends State<StatsScreen> {
           ],
         ),
       ),
-      sub: 'Average per post each month · blue: +1s · orange: comments',
+      sub: tr.engagementSub,
       height: 220,
     );
   }
@@ -1407,7 +1406,7 @@ class _StatsScreenState extends State<StatsScreen> {
     ];
     final l = lists[topTab];
     return _card(
-      'Top posts',
+      tr.topPosts,
       Column(
         children: [
           for (final p in l.take(10))
@@ -1439,10 +1438,10 @@ class _StatsScreenState extends State<StatsScreen> {
         SegmentedButton<int>(
           showSelectedIcon: false,
           style: const ButtonStyle(visualDensity: VisualDensity.compact),
-          segments: const [
-            ButtonSegment(value: 0, label: Text('+1s')),
-            ButtonSegment(value: 1, label: Text('Comments')),
-            ButtonSegment(value: 2, label: Text('Reshares')),
+          segments: [
+            ButtonSegment(value: 0, label: Text(tr.plusOnesTab)),
+            ButtonSegment(value: 1, label: Text(tr.comments)),
+            ButtonSegment(value: 2, label: Text(tr.reshares)),
           ],
           selected: {topTab},
           onSelectionChanged: (v) => setState(() => topTab = v.first),
@@ -1459,22 +1458,22 @@ class _StatsScreenState extends State<StatsScreen> {
       st.mentioned,
       st.commentedOn,
     ];
-    const names = [
-      'Commented',
-      '+1\'d',
-      'Reshared',
-      'You mentioned',
-      'You commented on',
+    final names = [
+      tr.pCommented,
+      tr.pPlusOned,
+      tr.pReshared,
+      tr.pMentioned,
+      tr.pCommentedOn,
     ];
     return _card(
-      'People',
+      tr.people,
       _hbarBody(ArchiveStats.top(sets[peopleTab], 15)),
-      sub: const [
-        'Who commented on your posts most',
-        'Who +1\'d your posts most',
-        'Who reshared your posts most',
-        'Who you mentioned with +Name',
-        'Whose posts you commented on (from the activity log)',
+      sub: [
+        tr.pCommentedSub,
+        tr.pPlusOnedSub,
+        tr.pResharedSub,
+        tr.pMentionedSub,
+        tr.pCommentedOnSub,
       ][peopleTab],
       actions: [
         _dd(peopleTab, [0, 1, 2, 3, 4], (i) => names[i], (v) => peopleTab = v),
@@ -1496,7 +1495,7 @@ class _StatsScreenState extends State<StatsScreen> {
       }
     }
     return _card(
-      'Your people over the years',
+      tr.peopleOverYears,
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Column(
@@ -1550,12 +1549,12 @@ class _StatsScreenState extends State<StatsScreen> {
           ],
         ),
       ),
-      sub: 'Comments and +1s on your posts, by year',
+      sub: tr.peopleOverYearsSub,
     );
   }
 
   Widget _hbarBody(List<Count> l) {
-    if (l.isEmpty) return const Text('Nothing here');
+    if (l.isEmpty) return Text(tr.nothingHere);
     final maxV = l.first.value;
     return Column(
       children: [
@@ -1594,7 +1593,7 @@ class _StatsScreenState extends State<StatsScreen> {
 
   Widget _wordCloud(String title, Map<String, int> m, {String? sub}) {
     final top = ArchiveStats.top(m, 60);
-    if (top.isEmpty) return _card(title, const Text('Nothing here'), sub: sub);
+    if (top.isEmpty) return _card(title, Text(tr.nothingHere), sub: sub);
     final maxV = top.first.value, minV = top.last.value;
     final shuffled = List.of(top)
       ..sort((a, b) => a.key.hashCode.compareTo(b.key.hashCode));
@@ -1647,7 +1646,7 @@ class _StatsScreenState extends State<StatsScreen> {
       '2000+',
     ];
     return _card(
-      'Writing',
+      tr.writing,
       Column(
         children: [
           SizedBox(
@@ -1710,8 +1709,8 @@ class _StatsScreenState extends State<StatsScreen> {
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Average characters per post, by year',
+          Text(
+            tr.avgCharsByYear,
             style: TextStyle(fontSize: 11, color: Color(0xff8c959f)),
           ),
           const SizedBox(height: 14),
@@ -1763,20 +1762,20 @@ class _StatsScreenState extends State<StatsScreen> {
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
-            'How long posts are (characters)',
+          Text(
+            tr.postLengths,
             style: TextStyle(fontSize: 11, color: Color(0xff8c959f)),
           ),
         ],
       ),
-      sub: '${_num(st.characters)} characters · about ${_num(st.words)} words',
+      sub: tr.charsWords(_num(st.characters), _num(st.words)),
     );
   }
 
   Widget _media() {
     final years = st.mediaByYear.keys.toList()..sort();
     return _card(
-      'Photos and videos',
+      tr.photosAndVideos,
       SizedBox(
         height: 220,
         child: BarChart(
@@ -1847,16 +1846,16 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
         ),
       ),
-      sub: 'Per year · blue photos · red videos · yellow GIFs (files found in the archive)',
+      sub: tr.photosSub,
     );
   }
 
   Widget _places() {
     final pl = st.places.values.toList()..sort((a, b) => b.count - a.count);
     if (pl.isEmpty)
-      return _card('Places', const Text('No check-ins with coordinates'));
+      return _card(tr.places, Text(tr.noCheckins));
     return _card(
-      'Places',
+      tr.places,
       Column(
         children: [
           SizedBox(
@@ -1931,14 +1930,14 @@ class _StatsScreenState extends State<StatsScreen> {
             ),
         ],
       ),
-      sub: 'Check-ins by longitude and latitude',
+      sub: tr.checkinsSub,
     );
   }
 
   Widget _eventsCard() {
     final years = st.eventsByYear.keys.toList()..sort();
     return _card(
-      'Events',
+      tr.secEvents,
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2006,14 +2005,14 @@ class _StatsScreenState extends State<StatsScreen> {
             children: [
               for (final e in st.rsvp.entries)
                 Chip(
-                  label: Text('${e.key}: ${e.value}'),
+                  label: Text('${_rsvpLabel(e.key)}: ${e.value}'),
                   visualDensity: VisualDensity.compact,
                 ),
             ],
           ),
         ],
       ),
-      sub: 'Events per year · your answers',
+      sub: tr.eventsSub,
     );
   }
 }
@@ -2029,7 +2028,7 @@ class _HeatPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final off = start.weekday - 1;
     final p = Paint();
-    const labels = ['Mon', '', 'Wed', '', 'Fri', '', 'Sun'];
+    final labels = [for (var d = 0; d < 7; d++) d.isEven ? _wd(d) : ''];
     for (var r = 0; r < 7; r++) {
       if (labels[r].isEmpty) continue;
       final tp = TextPainter(
@@ -2066,7 +2065,7 @@ class _HeatPainter extends CustomPainter {
         lastMonth = day.month;
         final tp = TextPainter(
           text: TextSpan(
-            text: _months[day.month - 1],
+            text: _mon(day.month),
             style: const TextStyle(fontSize: 9, color: Color(0xff8c959f)),
           ),
           textDirection: TextDirection.ltr,

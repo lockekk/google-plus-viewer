@@ -2,10 +2,14 @@
 
 import 'model.dart';
 import 'options.dart';
+import '../l10n/l10n.dart';
 
 class PlannedFile {
-  PlannedFile({required this.fileName, required this.title, required this.subtitle, required this.items, required this.estimatedBytes});
+  PlannedFile({required this.fileName, required this.title, required this.subtitle, required this.items, required this.estimatedBytes, this.part = ''});
   String fileName;
+
+  /// " (part 2 of 3)" when a document is split by size, else empty.
+  final String part;
   final String title;
   String subtitle;
   final List<Item> items;
@@ -42,9 +46,7 @@ bool isIncluded(Item item, ConvertOptions o) {
 
 String audienceOf(Item i) => i is PostItem ? i.audience.bucket : i.section.label;
 
-const _monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-String monthName(int m) => _monthNames[m - 1];
 
 /// Group key and its display label for one split dimension.
 (String sortKey, String label) _key(Item i, SplitBy by) {
@@ -64,11 +66,11 @@ String monthName(int m) => _monthNames[m - 1];
       if (d == null || i.section == Section.communities || i.section == Section.collections || i.section == Section.circles || i.section == Section.bookmarks) {
         return ('9999-${i.section.index}', i.section.label);
       }
-      return ('${d.year}-${d.month.toString().padLeft(2, '0')}', '${monthName(d.month)} ${d.year}');
+      return ('${d.year}-${d.month.toString().padLeft(2, '0')}', monthYear(d.year, d.month));
     case SplitBy.type:
-      return ('${i.section.index}-${i.type}', i.type);
+      return ('${i.section.index}-${i.type}', typeLabel(i.type));
     case SplitBy.audience:
-      return ('${i.section.index}-${audienceOf(i)}', audienceOf(i));
+      return ('${i.section.index}-${audienceOf(i)}', audienceLabel(audienceOf(i)));
   }
 }
 
@@ -98,7 +100,7 @@ String _sanitize(String s) {
   out = out.replaceAll(RegExp(r'[. ]+$'), '');
   if (RegExp(r'^(con|prn|aux|nul|com\d|lpt\d)$', caseSensitive: false).hasMatch(out)) out = '_$out';
   if (out.length > 120) out = out.substring(0, 120).trim();
-  return out.isEmpty ? 'Untitled' : out;
+  return out.isEmpty ? tr.untitled : out;
 }
 
 Plan buildPlan(List<Item> all, ConvertOptions o) {
@@ -139,7 +141,7 @@ Plan buildPlan(List<Item> all, ConvertOptions o) {
     for (final p in parts) {
       if (!dedup.contains(p)) dedup.add(p);
     }
-    final title = dedup.isEmpty ? 'Archive' : dedup.join(' · ');
+    final title = dedup.isEmpty ? tr.archiveTitle : dedup.join(' · ');
 
     // Split into parts by size.
     final limit = o.maxFileMB <= 0 ? 1 << 62 : o.maxFileMB * 1024 * 1024;
@@ -163,7 +165,7 @@ Plan buildPlan(List<Item> all, ConvertOptions o) {
       sizes.add(size);
     }
     for (var c = 0; c < chunks.length; c++) {
-      final partLabel = chunks.length > 1 ? ' (part ${c + 1} of ${chunks.length})' : '';
+      final partLabel = chunks.length > 1 ? tr.partOf(c + 1, chunks.length) : '';
       final name = _sanitize('${o.titlePrefix.isEmpty ? '' : '${o.titlePrefix} '}${dedup.join(' - ')}$partLabel');
       files.add(PlannedFile(
         fileName: '$name.pdf',
@@ -171,6 +173,7 @@ Plan buildPlan(List<Item> all, ConvertOptions o) {
         subtitle: '',
         items: chunks[c],
         estimatedBytes: sizes[c] + 600 * 1024, // fonts and page structure
+        part: partLabel,
       ));
     }
   }
@@ -188,8 +191,8 @@ Plan buildPlan(List<Item> all, ConvertOptions o) {
   for (final f in files) {
     final a = f.first, b = f.last;
     final n = f.items.length;
-    final range = a == null ? '' : (a.year == b!.year && a.month == b.month ? '${monthName(a.month)} ${a.year}' : '${monthName(a.month)} ${a.year} – ${monthName(b.month)} ${b.year}');
-    f.subtitle = [if (range.isNotEmpty) range, '$n ${n == 1 ? 'item' : 'items'}'].join(' · ');
+    final range = a == null ? '' : (a.year == b!.year && a.month == b.month ? monthYear(a.year, a.month) : '${monthYear(a.year, a.month)} – ${monthYear(b.year, b.month)}');
+    f.subtitle = [if (range.isNotEmpty) range, tr.countItems(n)].join(' · ');
   }
   return Plan(files, included.length, all.length - included.length);
 }

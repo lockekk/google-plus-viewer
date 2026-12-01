@@ -4,6 +4,7 @@
 import 'dart:math' as math;
 
 import 'model.dart';
+import '../l10n/l10n.dart';
 
 enum Metric {
   posts('Posts'),
@@ -15,8 +16,20 @@ enum Metric {
   characters('Characters written'),
   activity('All my activity');
 
-  const Metric(this.label);
-  final String label;
+  const Metric(this.english);
+  final String english;
+
+  /// In the app's language.
+  String get label => switch (this) {
+        Metric.posts => tr.mPosts,
+        Metric.commentsElsewhere => tr.mCommentsElsewhere,
+        Metric.commentsReceived => tr.commentsReceived,
+        Metric.plusOnes => tr.plusOnesReceived,
+        Metric.reshares => tr.resharesReceived,
+        Metric.photos => tr.mPhotos,
+        Metric.characters => tr.charactersWritten,
+        Metric.activity => tr.mActivity,
+      };
 }
 
 enum Grouping {
@@ -26,8 +39,17 @@ enum Grouping {
   quarter('Quarter'),
   year('Year');
 
-  const Grouping(this.label);
-  final String label;
+  const Grouping(this.english);
+  final String english;
+
+  /// In the app's language.
+  String get label => switch (this) {
+        Grouping.day => tr.gDay,
+        Grouping.week => tr.gWeek,
+        Grouping.month => tr.gMonth,
+        Grouping.quarter => tr.gQuarter,
+        Grouping.year => tr.gYear,
+      };
 }
 
 class StatsFilter {

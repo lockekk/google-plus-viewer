@@ -5,8 +5,10 @@ import 'dart:io';
 import 'package:google_plus_viewer/core/library.dart';
 import 'package:google_plus_viewer/core/scanner.dart';
 import 'package:google_plus_viewer/core/sources.dart';
+import 'package:google_plus_viewer/l10n/l10n.dart';
 
 Future<void> main(List<String> args) async {
+  useLanguage(languageForLocale(Platform.environment['LC_ALL'] ?? Platform.environment['LANG']));
   if (args.length < 2) {
     stderr.writeln('Usage: library_import <library-root> <zip-or-folder>...');
     exit(64);

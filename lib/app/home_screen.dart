@@ -18,6 +18,8 @@ import 'export_dialog.dart' show formatBytes;
 import 'import_screen.dart';
 import 'keys.dart';
 import 'session.dart';
+import '../l10n/l10n.dart';
+import '../main.dart' show App;
 
 /// Made at top level so the task carries only these strings to the isolate
 /// (a closure made in a widget method would carry the widget's state).
@@ -51,6 +53,7 @@ class _HomeScreenState extends State<HomeScreen> {
     await library!.cleanUp();
     await _refresh();
     DevHarness.instance.handlers['import'] = (a) => _import(a.split('|'));
+    DevHarness.instance.handlers['lang'] = (a) => App.setLanguage(a);
     // Developer aid: GP2P_OPEN=1 opens the newest archive at launch.
     if (Platform.environment['GP2P_OPEN'] == '1' && archives.isNotEmpty && mounted) await _open(archives.first);
   }
@@ -61,7 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _changeLocation() async {
-    final d = await getDirectoryPath(confirmButtonText: 'Use this folder');
+    final d = await getDirectoryPath(confirmButtonText: tr.homeUseFolder);
     if (d == null) return;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('libraryRoot', d);
@@ -76,7 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _pickFolder() async {
-    final d = await getDirectoryPath(confirmButtonText: 'Import this folder');
+    final d = await getDirectoryPath(confirmButtonText: tr.homeImportThisFolder);
     if (d != null) await _import([d]);
   }
 
@@ -102,7 +105,7 @@ class _HomeScreenState extends State<HomeScreen> {
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ViewerScreen(session: session)));
       session.dispose();
     } on Object catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not open: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr.couldNotOpen(e))));
     } finally {
       if (mounted) setState(() => opening = false);
     }
@@ -110,15 +113,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Rebuilds an index made by an older version, with a progress dialog.
   Future<ArchiveScan> _reindex(ArchiveMeta m) async {
-    final progress = ValueNotifier<String>('Starting');
+    final progress = ValueNotifier<String>(tr.starting);
     showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (_) => AlertDialog(
-        title: const Text('Updating the library'),
+        title: Text(tr.reindexTitle),
         content: ValueListenableBuilder(
           valueListenable: progress,
-          builder: (_, v, _) => Column(mainAxisSize: MainAxisSize.min, children: [const LinearProgressIndicator(), const SizedBox(height: 10), Text('This app version reads archives a little better. Re-reading the copied files once… $v')]),
+          builder: (_, v, _) => Column(mainAxisSize: MainAxisSize.min, children: [const LinearProgressIndicator(), const SizedBox(height: 10), Text(tr.reindexBody(v))]),
         ),
       ),
     );
@@ -136,11 +139,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text('Remove “${m.title}” from the library?'),
-        content: Text('This deletes the copy in your library (${formatBytes(m.bytes)}), with your hidden posts and settings. Your original zip files are not touched.'),
+        title: Text(tr.removeTitle(m.title)),
+        content: Text(tr.removeBody(formatBytes(m.bytes))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700), onPressed: () => Navigator.pop(context, true), child: const Text('Remove')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr.cancel)),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700), onPressed: () => Navigator.pop(context, true), child: Text(tr.remove)),
         ],
       ),
     );
@@ -154,10 +157,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     final keys = <KeyHelp>[
-      (cmdLabel('O'), 'Import zip files…'),
-      (cmdLabel('O', shift: true), 'Import a folder…'),
-      (cmdLabel('1'), 'Open the first archive'),
-      (cmdLabel('/'), 'This list'),
+      (cmdLabel('O'), tr.homeImportZips),
+      (cmdLabel('O', shift: true), tr.homeImportFolderKey),
+      (cmdLabel('1'), tr.homeOpenFirst),
+      (cmdLabel('/'), tr.keysThisList),
     ];
     return CallbackShortcuts(
       bindings: {
@@ -166,7 +169,7 @@ class _HomeScreenState extends State<HomeScreen> {
         cmd(LogicalKeyboardKey.digit1): () {
           if (archives.isNotEmpty) _open(archives.first);
         },
-        cmd(LogicalKeyboardKey.slash): () => showShortcutHelp(context, 'Library', keys),
+        cmd(LogicalKeyboardKey.slash): () => showShortcutHelp(context, tr.library, keys),
       },
       child: Focus(autofocus: true, child: Scaffold(
       body: DropTarget(
@@ -181,19 +184,21 @@ class _HomeScreenState extends State<HomeScreen> {
             Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Google+ Archive Viewer', style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  Text(tr.appTitle, style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
-                  Text('Read, search, print and export your Google Takeout export of Google+.', style: t.bodyLarge?.copyWith(color: cs.onSurfaceVariant)),
+                  Text(tr.homeTagline, style: t.bodyLarge?.copyWith(color: cs.onSurfaceVariant)),
                 ]),
               ),
+              _languageMenu(),
+              const SizedBox(width: 10),
               Tooltip(
-                message: withKey('Import an extracted Takeout folder', cmdLabel('O', shift: true)),
-                child: OutlinedButton.icon(onPressed: _pickFolder, icon: const Icon(Icons.folder_open_outlined), label: const Text('Import an unzipped folder…')),
+                message: withKey(tr.homeImportFolderTip, cmdLabel('O', shift: true)),
+                child: OutlinedButton.icon(onPressed: _pickFolder, icon: const Icon(Icons.folder_open_outlined), label: Text(tr.homeImportFolder)),
               ),
               const SizedBox(width: 10),
               Tooltip(
-                message: withKey('Import Takeout .zip files (you can also drop them here)', cmdLabel('O')),
-                child: FilledButton.icon(onPressed: _pickZips, icon: const Icon(Icons.add), label: const Text('Import zip files…')),
+                message: withKey(tr.homeImportZipsTip, cmdLabel('O')),
+                child: FilledButton.icon(onPressed: _pickZips, icon: const Icon(Icons.add), label: Text(tr.homeImportZips)),
               ),
             ]),
             const SizedBox(height: 28),
@@ -205,24 +210,24 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.archive_outlined, size: 48, color: cs.primary),
                   const SizedBox(height: 12),
-                  Text('Drop your takeout-….zip files here', style: t.titleMedium),
+                  Text(tr.homeDropHere, style: t.titleMedium),
                   const SizedBox(height: 4),
-                  Text('Several parts of one export can be imported together.', style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                  Text(tr.homeSeveralParts, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
                 ]),
               )
             else
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Wrap(spacing: 16, runSpacing: 16, children: [for (final m in archives) _card(m)]),
                 const SizedBox(height: 12),
-                Text('Drop more takeout zips anywhere on this window to import them.', style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                Text(tr.homeDropMore, style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
               ]),
             const SizedBox(height: 28),
             Row(children: [
               Icon(Icons.storage_outlined, size: 16, color: cs.onSurfaceVariant),
               const SizedBox(width: 6),
-              Expanded(child: Text('Library: ${library?.root ?? ''}', style: t.bodySmall, overflow: TextOverflow.ellipsis)),
-              Tooltip(message: 'Open the library folder', child: TextButton(onPressed: library == null ? null : () => revealInFiles(library!.root), child: const Text('Show'))),
-              Tooltip(message: 'Keep the library in another folder, e.g. on an external drive', child: TextButton(onPressed: _changeLocation, child: const Text('Change…'))),
+              Expanded(child: Text(tr.homeLibraryAt(library?.root ?? ''), style: t.bodySmall, overflow: TextOverflow.ellipsis)),
+              Tooltip(message: tr.homeShowLibraryTip, child: TextButton(onPressed: library == null ? null : () => revealInFiles(library!.root), child: Text(tr.show))),
+              Tooltip(message: tr.homeChangeTip, child: TextButton(onPressed: _changeLocation, child: Text(tr.homeChange))),
             ]),
           ]),
           if (dragging)
@@ -230,7 +235,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Container(
                 color: cs.primary.withValues(alpha: 0.08),
                 alignment: Alignment.center,
-                child: Text('Drop to import', style: t.headlineSmall?.copyWith(color: cs.primary)),
+                child: Text(tr.homeDropToImport, style: t.headlineSmall?.copyWith(color: cs.primary)),
               ),
             ),
           if (opening) const Positioned.fill(child: ColoredBox(color: Color(0x55ffffff), child: Center(child: CircularProgressIndicator()))),
@@ -248,18 +253,30 @@ class _HomeScreenState extends State<HomeScreen> {
     final d = m.importedAt;
     final when = '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
     return Tooltip(
-      message: 'Copied into your library on $when from ${n == 1 ? 'one zip' : '$n zips'}: it opens without the original files',
+      message: tr.importedTip(when, n),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(10)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.check_circle, size: 13, color: cs.onPrimaryContainer),
           const SizedBox(width: 4),
-          Text(n > 1 ? 'Imported · $n parts' : 'Imported', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: cs.onPrimaryContainer)),
+          Text(n > 1 ? tr.importedParts(n) : tr.imported, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: cs.onPrimaryContainer)),
         ]),
       ),
     );
   }
+
+  /// The language menu (简体中文 by default).
+  Widget _languageMenu() => PopupMenuButton<String>(
+        tooltip: tr.language,
+        initialValue: languageCode,
+        onSelected: (c) => App.setLanguage(c),
+        itemBuilder: (_) => [for (final e in languages.entries) CheckedPopupMenuItem(value: e.key, checked: e.key == languageCode, child: Text(e.value))],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.translate, size: 18), const SizedBox(width: 6), Text(languages[languageCode]!)]),
+        ),
+      );
 
   Widget _card(ArchiveMeta m) {
     final t = Theme.of(context).textTheme;
@@ -288,21 +305,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   ]),
                 ),
                 PopupMenuButton<String>(
-                  tooltip: 'More',
+                  tooltip: tr.more,
                   onSelected: (v) {
                     if (v == 'show') revealInFiles(library!.dirOf(m.id));
                     if (v == 'delete') _delete(m);
                   },
                   itemBuilder: (_) => [
-                    PopupMenuItem(value: 'show', child: Text(Platform.isMacOS ? 'Show in Finder' : Platform.isWindows ? 'Show in Explorer' : 'Show in file manager')),
-                    const PopupMenuItem(value: 'delete', child: Text('Remove from library…')),
+                    PopupMenuItem(value: 'show', child: Text(Platform.isMacOS ? tr.showInFinder : Platform.isWindows ? tr.showInExplorer : tr.showInFiles)),
+                    PopupMenuItem(value: 'delete', child: Text(tr.homeRemoveFromLibrary)),
                   ],
                 ),
               ]),
               const SizedBox(height: 14),
-              Text('${y(m.first)} – ${y(m.last)}  ·  ${m.postCount} posts  ·  ${m.itemCount} items', style: t.bodyMedium),
+              Text(tr.cardSummary('${y(m.first)} – ${y(m.last)}', m.postCount, m.itemCount), style: t.bodyMedium),
               const SizedBox(height: 4),
-              Text('${formatBytes(m.bytes)} · imported ${m.importedAt.year}-${m.importedAt.month.toString().padLeft(2, '0')}-${m.importedAt.day.toString().padLeft(2, '0')}', style: t.bodySmall),
+              Text(tr.cardImported(formatBytes(m.bytes), '${m.importedAt.year}-${m.importedAt.month.toString().padLeft(2, '0')}-${m.importedAt.day.toString().padLeft(2, '0')}'), style: t.bodySmall),
               const SizedBox(height: 4),
               Tooltip(
                 message: m.sources.map((s) => p.basename(s['path'] as String)).join('\n'),
@@ -311,7 +328,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 10),
               Align(
                 alignment: Alignment.centerRight,
-                child: FilledButton.tonalIcon(onPressed: () => _open(m), icon: const Icon(Icons.menu_book_outlined, size: 18), label: const Text('Open')),
+                child: FilledButton.tonalIcon(onPressed: () => _open(m), icon: const Icon(Icons.menu_book_outlined, size: 18), label: Text(tr.open)),
               ),
             ]),
           ),

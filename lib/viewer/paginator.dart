@@ -9,6 +9,7 @@ import 'dart:async';
 import '../core/model.dart';
 import 'blocks.dart';
 import 'style.dart';
+import '../l10n/l10n.dart';
 
 class Piece {
   Piece(this.block, this.y, this.offset, this.h);
@@ -154,7 +155,8 @@ Future<Pagination> paginate(
         outline.add(OutlineEntry('${d.year}', 0, pages.length - 1));
       }
       outline.add(OutlineEntry(c, isMonth ? 1 : 0, pages.length - 1));
-      place(b.opener(c, counts[c] ?? 0, unit: switch (it.section) { Section.posts => 'posts', Section.events => 'events', Section.activity => 'entries', _ => 'items' }));
+      final n = counts[c] ?? 0;
+      place(b.opener(c, switch (it.section) { Section.posts => tr.countPosts(n), Section.events => tr.countEvents(n), Section.activity => tr.countEntries(n), _ => tr.countItems(n) }));
     } else if (onePerPage) {
       newPage();
     } else {

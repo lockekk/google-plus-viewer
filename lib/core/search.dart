@@ -3,13 +3,20 @@
 // shared with or invited to), within a time range, in a chosen order.
 
 import 'model.dart';
+import '../l10n/l10n.dart';
 
 enum SearchBy {
   content('Content'),
   person('Person');
 
-  const SearchBy(this.label);
-  final String label;
+  const SearchBy(this.english);
+  final String english;
+
+  /// In the app's language.
+  String get label => switch (this) {
+        SearchBy.content => tr.byContent,
+        SearchBy.person => tr.byPerson,
+      };
 }
 
 enum SearchOrder {
@@ -19,8 +26,17 @@ enum SearchOrder {
   comments('Most comments'),
   plusOnes('Most +1s');
 
-  const SearchOrder(this.label);
-  final String label;
+  const SearchOrder(this.english);
+  final String english;
+
+  /// In the app's language.
+  String get label => switch (this) {
+        SearchOrder.newest => tr.orderNewest,
+        SearchOrder.oldest => tr.orderOldest,
+        SearchOrder.relevance => tr.orderRelevance,
+        SearchOrder.comments => tr.orderComments,
+        SearchOrder.plusOnes => tr.orderPlusOnes,
+      };
 }
 
 class SearchQuery {
@@ -135,20 +151,20 @@ List<String> personRoles(Item it, String needle) {
   final roles = <String>[];
   switch (it) {
     case PostItem p:
-      if (m(p.author)) roles.add('Wrote');
-      if (p.comments.any((c) => m(c.author))) roles.add('Commented');
+      if (m(p.author)) roles.add(tr.roleWrote);
+      if (p.comments.any((c) => m(c.author))) roles.add(tr.roleCommented);
       if (p.plusOners.any(m)) roles.add('+1');
-      if (p.resharers.any(m)) roles.add('Reshared');
-      if (p.reshare != null && m(p.reshare!.author)) roles.add('Original author');
-      if (p.audience.people.any(m)) roles.add('Shared with');
-      if (p.poll != null && p.poll!.choices.any((c) => c.voters.any(m))) roles.add('Voted');
-      if (roles.isEmpty && p.plainText.toLowerCase().contains('+$needle')) roles.add('Mentioned');
+      if (p.resharers.any(m)) roles.add(tr.roleReshared);
+      if (p.reshare != null && m(p.reshare!.author)) roles.add(tr.roleOriginal);
+      if (p.audience.people.any(m)) roles.add(tr.roleSharedWith);
+      if (p.poll != null && p.poll!.choices.any((c) => c.voters.any(m))) roles.add(tr.roleVoted);
+      if (roles.isEmpty && p.plainText.toLowerCase().contains('+$needle')) roles.add(tr.roleMentioned);
     case EventItem e:
-      if (m(e.creator)) roles.add('Created');
-      if (e.guests.any((g) => m(g.person))) roles.add('Guest');
-      if (e.stream.any((c) => m(c.author))) roles.add('Posted');
+      if (m(e.creator)) roles.add(tr.roleCreated);
+      if (e.guests.any((g) => m(g.person))) roles.add(tr.roleGuest);
+      if (e.stream.any((c) => m(c.author))) roles.add(tr.rolePosted);
     case ActivityItem a:
-      if (a.heading.toLowerCase().contains(needle)) roles.add('Activity');
+      if (a.heading.toLowerCase().contains(needle)) roles.add(tr.roleActivity);
     default:
       break;
   }

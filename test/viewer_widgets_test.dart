@@ -8,6 +8,7 @@ import 'package:google_plus_viewer/core/options.dart';
 import 'package:google_plus_viewer/viewer/blocks.dart';
 import 'package:google_plus_viewer/viewer/media_tiles.dart';
 import 'package:google_plus_viewer/viewer/style.dart';
+import 'package:google_plus_viewer/l10n/l10n.dart';
 
 class _Scope implements ViewerScope {
   final hidden = <String>[];
@@ -40,6 +41,8 @@ class _Scope implements ViewerScope {
 }
 
 void main() {
+  // These tests check the English text; l10n_test covers the other languages.
+  setUpAll(() => useLanguage('en'));
   testWidgets('post header: Hide shows on hover, the name searches for the person', (t) async {
     final scope = _Scope();
     await t.pumpWidget(MaterialApp(

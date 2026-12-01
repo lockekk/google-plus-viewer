@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../l10n/l10n.dart';
 
 final bool _mac = Platform.isMacOS;
 
@@ -75,7 +76,7 @@ Future<void> showShortcutHelp(BuildContext context, String title, List<KeyHelp> 
       builder: (c) {
         final t = Theme.of(c).textTheme;
         return AlertDialog(
-          title: Text('Keyboard shortcuts · $title'),
+          title: Text(tr.keyboardShortcuts(title)),
           content: SizedBox(
             width: 460,
             child: SingleChildScrollView(
@@ -102,7 +103,7 @@ Future<void> showShortcutHelp(BuildContext context, String title, List<KeyHelp> 
               ),
             ),
           ),
-          actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Close'))],
+          actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(tr.close))],
         );
       },
     );
@@ -122,7 +123,7 @@ class ToggleIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return IconButton(
-      tooltip: '$tooltip — ${on ? 'on' : 'off'}',
+      tooltip: '$tooltip — ${on ? tr.on : tr.off}',
       isSelected: on,
       onPressed: onPressed,
       style: IconButton.styleFrom(backgroundColor: on ? cs.secondaryContainer : null, foregroundColor: on ? cs.onSecondaryContainer : null),

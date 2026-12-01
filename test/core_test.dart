@@ -23,6 +23,7 @@ import 'package:google_plus_viewer/core/scanner.dart';
 import 'package:google_plus_viewer/core/sources.dart';
 import 'package:google_plus_viewer/core/stats.dart';
 import 'package:google_plus_viewer/core/zip_reader.dart';
+import 'package:google_plus_viewer/l10n/l10n.dart';
 
 const postHtml = '''<html><head><meta charset="utf-8"></head><body><div style="margin-bottom:1em;"><div style="display:flex; align-items:center"><span><img class="author-photo" src="https://example.com/a.jpg" alt="Ada Example"><a href="https://plus.google.com/+Ada" class="author">Ada Example</a></span> - <a href="https://plus.google.com/+Ada/posts/abc">2014-07-30 01:47:35+1200</a><span> - Updated: 2014-07-30 02:00:00+1200</span></div><div class="main-content">你好，世界 #hello<br>Second line <a class="proflink" href="https://plus.google.com/1">Bob</a></div><div class="album"><a href="../Photos/Photos%20from%20posts/2014-07-30/p1.jpg" class="media-link"><img src="../Photos/Photos%20from%20posts/2014-07-30/p1.jpg" class="media"></a><a href="../Photos/Photos%20from%20posts/WRONG/p2.png" class="media-link"><img src="../Photos/Photos%20from%20posts/WRONG/p2.png" class="media"></a></div></div><div class="visibility">Shared with: Public, <a href="https://plus.google.com/circles/x">Friends</a>, <a href="https://plus.google.com/2">Carol</a></div><div class="post-activity"><div class="plus-oners">+1'd by: <a href="https://plus.google.com/3">Dan</a>, <a href="https://plus.google.com/4">Eve</a></div></div><div class="comments"><div class="comment"><a href="https://plus.google.com/3" class="author">Dan</a><span class="time"> - 2014-07-30 01:50:00+1200</span><div class="comment-content">Nice!</div></div></div></body></html>''';
 
@@ -81,6 +82,8 @@ Uint8List storedZip(Map<String, List<int>> files) {
 }
 
 void main() {
+  // These tests check the English text; l10n_test covers the other languages.
+  setUpAll(() => useLanguage('en'));
   test('Stamp parses Takeout dates and keeps the local offset', () {
     final s = Stamp.parse('2014-07-30 01:47:35+1200')!;
     expect(s.utc, DateTime.utc(2014, 7, 29, 13, 47, 35));

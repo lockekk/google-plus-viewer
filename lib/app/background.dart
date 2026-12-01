@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:isolate';
 
+import '../l10n/l10n.dart';
+
 /// Runs [task] in a new isolate, forwarding its progress messages; the
-/// returned job can be cancelled (the isolate is killed).
+/// returned job can be cancelled (the isolate is killed). The isolate uses
+/// the app's current language for any text it makes.
 class BackgroundJob<T> {
   BackgroundJob._(this.result, this._isolate);
   final Future<T> result;
@@ -43,7 +46,7 @@ class BackgroundJob<T> {
     });
     final iso = Isolate.spawn<List<Object?>>(
       _entry<T>,
-      [port.sendPort, task],
+      [port.sendPort, task, languageCode],
       onError: errors.sendPort,
       onExit: exit.sendPort,
     );
@@ -54,6 +57,7 @@ class BackgroundJob<T> {
 Future<void> _entry<T>(List<Object?> m) async {
   final send = m[0] as SendPort;
   final task = m[1] as Future<T> Function(void Function(Object?));
+  useLanguage(m[2] as String);
   final v = await task(send.send);
   send.send(_Done(v));
 }
