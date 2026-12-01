@@ -255,7 +255,11 @@ class _SearchScreenState extends State<SearchScreen> {
       optionsBuilder: (v) {
         final q = v.text.trim().toLowerCase();
         if (q.isEmpty) return const [];
-        return people.where((n) => n.toLowerCase().contains(q)).take(12);
+        final found = people.where((n) => n.toLowerCase().contains(q)).take(12).toList();
+        // Nothing to suggest when the box already holds exactly that name
+        // (after clicking a name in the viewer, or picking a suggestion).
+        if (found.length == 1 && found.first.toLowerCase() == q) return const [];
+        return found;
       },
       onSelected: (_) => _run(),
       fieldViewBuilder: (_, c, f, submit) => TextField(controller: c, focusNode: f, autofocus: true, decoration: deco(), onSubmitted: (_) => _run()),
