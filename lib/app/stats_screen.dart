@@ -47,11 +47,11 @@ String _rsvpLabel(String status) => switch (status.toLowerCase()) {
 // Colours that follow the theme. The screen sets [_dark] each build; the
 // chart painters read these while painting.
 bool _dark = false;
-Color get _bg => _dark ? const Color(0xff17191c) : _bg;
+Color get _bg => _dark ? const Color(0xff17191c) : const Color(0xfff3f5f7);
 Color get _cardBg => _dark ? const Color(0xff24272b) : Colors.white;
-Color get _muted => _dark ? const Color(0xffaab2bb) : _muted;
-Color get _faint => _dark ? const Color(0xff828b95) : _faint;
-Color get _line => _dark ? const Color(0xff33373c) : _line;
+Color get _muted => _dark ? const Color(0xffaab2bb) : const Color(0xff59636e);
+Color get _faint => _dark ? const Color(0xff828b95) : const Color(0xff8c959f);
+Color get _line => _dark ? const Color(0xff33373c) : const Color(0xffeef1f4);
 Color get _heatLow => _dark ? const Color(0xff1d3557) : const Color(0xffc6dafc);
 Color get _heatHigh => _dark ? const Color(0xff8ab4f8) : const Color(0xff0b3d91);
 
