@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart' as mk;
 import 'package:media_kit_video/media_kit_video.dart';
 
+import '../app/keys.dart';
 import '../core/model.dart';
 
 /// Full-size photos and videos, one at a time, with zoom and arrows.
@@ -92,8 +93,17 @@ class _LightboxState extends State<Lightbox> {
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.pop(context),
+        cmd(LogicalKeyboardKey.bracketLeft): () => Navigator.pop(context),
         const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _go(-1),
         const SingleActivator(LogicalKeyboardKey.arrowRight): () => _go(1),
+        const SingleActivator(LogicalKeyboardKey.home): () => _go(-_media.length),
+        const SingleActivator(LogicalKeyboardKey.end): () => _go(_media.length),
+        if (widget.onDelete != null) ...{
+          const SingleActivator(LogicalKeyboardKey.delete): _delete,
+          const SingleActivator(LogicalKeyboardKey.backspace): _delete,
+          cmd(LogicalKeyboardKey.backspace): _delete,
+        },
+        cmd(LogicalKeyboardKey.keyR, shift: true): () => _reveal(path),
       },
       child: Focus(
         autofocus: true,
@@ -120,14 +130,14 @@ class _LightboxState extends State<Lightbox> {
               right: 12,
               child: Row(children: [
                 if (widget.onDelete != null)
-                  IconButton(tooltip: 'Delete from library…', color: Colors.white, onPressed: _delete, icon: const Icon(Icons.delete_outline)),
-                IconButton(tooltip: 'Show in folder', color: Colors.white, onPressed: () => _reveal(path), icon: const Icon(Icons.folder_open_outlined)),
+                  IconButton(tooltip: withKey('Delete from library…', '⌫'), color: Colors.white, onPressed: _delete, icon: const Icon(Icons.delete_outline)),
+                IconButton(tooltip: withKey('Show in folder', cmdLabel('R', shift: true)), color: Colors.white, onPressed: () => _reveal(path), icon: const Icon(Icons.folder_open_outlined)),
                 IconButton(tooltip: 'Close (Esc)', color: Colors.white, onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
               ]),
             ),
             if (_media.length > 1) ...[
-              Positioned(left: 8, top: 0, bottom: 0, child: Center(child: IconButton(color: Colors.white, iconSize: 36, onPressed: () => _go(-1), icon: const Icon(Icons.chevron_left)))),
-              Positioned(right: 8, top: 0, bottom: 0, child: Center(child: IconButton(color: Colors.white, iconSize: 36, onPressed: () => _go(1), icon: const Icon(Icons.chevron_right)))),
+              Positioned(left: 8, top: 0, bottom: 0, child: Center(child: IconButton(tooltip: withKey('Previous', '←'), color: Colors.white, iconSize: 36, onPressed: () => _go(-1), icon: const Icon(Icons.chevron_left)))),
+              Positioned(right: 8, top: 0, bottom: 0, child: Center(child: IconButton(tooltip: withKey('Next', '→'), color: Colors.white, iconSize: 36, onPressed: () => _go(1), icon: const Icon(Icons.chevron_right)))),
             ],
             Positioned(
               left: 24,

@@ -10,12 +10,15 @@ import 'style.dart';
 
 /// One page at its natural size (595 × 842 points); the viewer scales it.
 class PageSheet extends StatefulWidget {
-  const PageSheet({super.key, required this.session, required this.page, required this.index, required this.total, required this.onOpenMedia});
+  const PageSheet({super.key, required this.session, required this.page, required this.index, required this.total, required this.onOpenMedia, required this.onFind});
   final ArchiveSession session;
   final VPage page;
   final int index;
   final int total;
   final void Function(Media m, List<Media> siblings) onOpenMedia;
+
+  /// Opens the search screen: (text, by person).
+  final void Function(String text, bool person) onFind;
 
   @override
   State<PageSheet> createState() => _PageSheetState();
@@ -51,6 +54,19 @@ class _PageSheetState extends State<PageSheet> implements ViewerScope {
 
   @override
   bool isDeleted(String archivePath) => widget.session.isDeleted(archivePath);
+
+  @override
+  GestureRecognizer tap(VoidCallback f) {
+    final r = TapGestureRecognizer()..onTap = f;
+    _recognizers.add(r);
+    return r;
+  }
+
+  @override
+  void findPerson(String name) => widget.onFind(name, true);
+
+  @override
+  void findText(String text) => widget.onFind(text, false);
 
   void _clear() {
     for (final r in _recognizers) {

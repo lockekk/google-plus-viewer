@@ -213,6 +213,37 @@ List<HitGroup> groupHits(List<SearchHit> hits) {
   return out;
 }
 
+/// Each person's Google+ profile link, by name (the first one seen).
+Map<String, String> profileUrls(List<Item> items) {
+  final out = <String, String>{};
+  void add(Person? p) {
+    final u = p?.url;
+    if (p != null && u != null && u.isNotEmpty) out.putIfAbsent(p.name.trim(), () => u);
+  }
+
+  for (final it in items) {
+    switch (it) {
+      case PostItem p:
+        add(p.author);
+        add(p.reshare?.author);
+        for (final c in p.comments) {
+          add(c.author);
+        }
+        p.plusOners.forEach(add);
+        p.resharers.forEach(add);
+        p.audience.people.forEach(add);
+      case EventItem e:
+        add(e.creator);
+        for (final g in e.guests) {
+          add(g.person);
+        }
+      default:
+        break;
+    }
+  }
+  return out;
+}
+
 /// Names of everyone in the archive, most often seen first.
 List<String> peopleNames(List<Item> items) {
   final n = <String, int>{};

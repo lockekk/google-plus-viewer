@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,6 +15,7 @@ import '../viewer/viewer_screen.dart';
 import 'background.dart';
 import 'export_dialog.dart' show formatBytes;
 import 'import_screen.dart';
+import 'keys.dart';
 import 'session.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -146,7 +148,22 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
-    return Scaffold(
+    final keys = <KeyHelp>[
+      (cmdLabel('O'), 'Import zip files…'),
+      (cmdLabel('O', shift: true), 'Import a folder…'),
+      (cmdLabel('1'), 'Open the first archive'),
+      (cmdLabel('/'), 'This list'),
+    ];
+    return CallbackShortcuts(
+      bindings: {
+        cmd(LogicalKeyboardKey.keyO): _pickZips,
+        cmd(LogicalKeyboardKey.keyO, shift: true): _pickFolder,
+        cmd(LogicalKeyboardKey.digit1): () {
+          if (archives.isNotEmpty) _open(archives.first);
+        },
+        cmd(LogicalKeyboardKey.slash): () => showShortcutHelp(context, 'Library', keys),
+      },
+      child: Focus(autofocus: true, child: Scaffold(
       body: DropTarget(
         onDragEntered: (_) => setState(() => dragging = true),
         onDragExited: (_) => setState(() => dragging = false),
@@ -164,9 +181,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   Text('Read, search, print and export your Google Takeout export of Google+.', style: t.bodyLarge?.copyWith(color: cs.onSurfaceVariant)),
                 ]),
               ),
-              OutlinedButton.icon(onPressed: _pickFolder, icon: const Icon(Icons.folder_open_outlined), label: const Text('Import a folder…')),
+              IconButton(tooltip: withKey('Keyboard shortcuts', cmdLabel('/')), onPressed: () => showShortcutHelp(context, 'Library', keys), icon: const Icon(Icons.keyboard_outlined)),
+              const SizedBox(width: 6),
+              Tooltip(
+                message: withKey('Import an extracted Takeout folder', cmdLabel('O', shift: true)),
+                child: OutlinedButton.icon(onPressed: _pickFolder, icon: const Icon(Icons.folder_open_outlined), label: const Text('Import a folder…')),
+              ),
               const SizedBox(width: 10),
-              FilledButton.icon(onPressed: _pickZips, icon: const Icon(Icons.add), label: const Text('Import zip files…')),
+              Tooltip(
+                message: withKey('Import Takeout .zip files (you can also drop them here)', cmdLabel('O')),
+                child: FilledButton.icon(onPressed: _pickZips, icon: const Icon(Icons.add), label: const Text('Import zip files…')),
+              ),
             ]),
             const SizedBox(height: 28),
             if (archives.isEmpty)
@@ -189,8 +214,8 @@ class _HomeScreenState extends State<HomeScreen> {
               Icon(Icons.storage_outlined, size: 16, color: cs.onSurfaceVariant),
               const SizedBox(width: 6),
               Expanded(child: Text('Library: ${library?.root ?? ''}', style: t.bodySmall, overflow: TextOverflow.ellipsis)),
-              TextButton(onPressed: library == null ? null : () => revealInFiles(library!.root), child: const Text('Show')),
-              TextButton(onPressed: _changeLocation, child: const Text('Change…')),
+              Tooltip(message: 'Open the library folder', child: TextButton(onPressed: library == null ? null : () => revealInFiles(library!.root), child: const Text('Show'))),
+              Tooltip(message: 'Keep the library in another folder, e.g. on an external drive', child: TextButton(onPressed: _changeLocation, child: const Text('Change…'))),
             ]),
           ]),
           if (dragging)
@@ -204,6 +229,7 @@ class _HomeScreenState extends State<HomeScreen> {
           if (opening) const Positioned.fill(child: ColoredBox(color: Color(0x55ffffff), child: Center(child: CircularProgressIndicator()))),
         ]),
       ),
+    )),
     );
   }
 
@@ -228,6 +254,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(width: 12),
                 Expanded(child: Text(m.title, style: t.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
                 PopupMenuButton<String>(
+                  tooltip: 'More',
                   onSelected: (v) {
                     if (v == 'show') revealInFiles(library!.dirOf(m.id));
                     if (v == 'delete') _delete(m);

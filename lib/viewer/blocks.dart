@@ -21,6 +21,15 @@ abstract class ViewerScope {
   void toggleHidden(String itemId);
   bool isDeleted(String archivePath);
   double get zoom;
+
+  /// A tap recognizer that runs [f] (kept alive with the page).
+  GestureRecognizer tap(VoidCallback f);
+
+  /// Opens search for everything [name] was part of.
+  void findPerson(String name);
+
+  /// Opens a content search for [text].
+  void findText(String text);
 }
 
 abstract class VBlock {
@@ -96,10 +105,18 @@ class VText extends VBlock {
                 fontWeight: r.bold ? FontWeight.w700 : null,
                 fontStyle: r.italic ? FontStyle.italic : null,
                 decoration: r.strike ? TextDecoration.lineThrough : (r.underline ? TextDecoration.underline : null),
-                color: r.url != null || r.mention ? VStyle.accent : null,
+                color: r.url != null || r.mention || r.person != null ? VStyle.accent : null,
               ),
-              recognizer: scope != null && r.url != null && r.url!.isNotEmpty ? scope.link(r.url!) : null,
-              mouseCursor: r.url != null ? SystemMouseCursors.click : null,
+              recognizer: scope == null
+                  ? null
+                  : r.person != null && r.person!.isNotEmpty
+                      ? scope.tap(() => scope.findPerson(r.person!))
+                      : r.tag != null && r.tag!.isNotEmpty
+                          ? scope.tap(() => scope.findText('#${r.tag}'))
+                          : r.url != null && r.url!.isNotEmpty
+                              ? scope.link(r.url!)
+                              : null,
+              mouseCursor: r.url != null || r.person != null || r.tag != null ? SystemMouseCursors.click : null,
             ),
         ],
       );
@@ -138,7 +155,19 @@ class BlockBuilder {
   VText line(String s, TextStyle style, {double indent = 0, bool quote = false, int? maxLines, String? url}) =>
       VText(_plain(s, url: url), style, w - indent - (quote ? 14 : 0), indent: indent + (quote ? 14 : 0), quote: quote, maxLines: maxLines);
 
-  VText names(String label, String text, {double indent = 0}) => VText([RichRun('$label  ', bold: true), RichRun(text)], st.tiny, w - indent, indent: indent);
+  /// "Label  Name, Name, …" where each name searches for that person.
+  VText names(String label, List<Person> people, {List<String> before = const [], double indent = 0}) => VText([
+        RichRun('$label  ', bold: true),
+        for (final (i, t) in before.indexed) RichRun(i == 0 ? t : ', $t'),
+        for (final (i, p) in people.indexed) ...[
+          if (i > 0 || before.isNotEmpty) RichRun(', '),
+          RichRun(p.name, person: p.name),
+        ],
+      ], st.tiny, w - indent, indent: indent);
+
+  /// [prefix] followed by a name that searches for that person.
+  VText personLine(String prefix, Person p, TextStyle style, {String suffix = '', bool quote = false}) =>
+      VText([RichRun(prefix), RichRun(p.name, person: p.name), if (suffix.isNotEmpty) RichRun(suffix)], style, w - (quote ? 14 : 0), indent: quote ? 14 : 0, quote: quote);
 
   List<VBlock> opener(String label, int count) => [
         VBox(56, (s) => Container(
@@ -260,7 +289,7 @@ class BlockBuilder {
 
   VBlock header(Person author, Stamp? d, {String? sub, String? chip, String? url, String? hideId}) => VBox(
         42,
-        (s) => PostHeader(author: author.name, meta: [date(d), if (sub != null && sub.isNotEmpty) sub].join('  ·  '), chip: chip, url: o.showLinks ? url : null, scope: s, hideId: hideId),
+        (s) => PostHeader(author: author.name, onAuthor: () => s.findPerson(author.name), meta: [date(d), if (sub != null && sub.isNotEmpty) sub].join('  ·  '), chip: chip, url: o.showLinks ? url : null, scope: s, hideId: hideId),
         keepWithNext: true,
       );
 
@@ -278,7 +307,9 @@ class BlockBuilder {
     final r = p.reshare;
     if (r != null) {
       out.add(VGap(10));
-      out.add(line('Reshared from ${r.author?.name ?? 'someone'}', st.small.copyWith(color: VStyle.accent), quote: true, url: o.showLinks ? r.url : null));
+      out.add(r.author == null
+          ? line('Reshared from someone', st.small.copyWith(color: VStyle.accent), quote: true, url: o.showLinks ? r.url : null)
+          : personLine('Reshared from ', r.author!, st.small.copyWith(color: VStyle.accent), quote: true));
       out.add(VGap(4, quote: true));
       final t = text(r.html, quote: true);
       if (t.runs.isNotEmpty) out.add(t);
@@ -300,12 +331,12 @@ class BlockBuilder {
     ];
     if (counts.isNotEmpty) out..add(VGap(10))..add(line(counts.join('     '), st.small));
     if (o.showPlusOnes && o.showPeople) {
-      if (p.plusOners.isNotEmpty) out..add(VGap(2))..add(names('+1\'d by', p.plusOners.map((e) => e.name).join(', ')));
-      if (p.resharers.isNotEmpty) out..add(VGap(2))..add(names('Reshared by', p.resharers.map((e) => e.name).join(', ')));
+      if (p.plusOners.isNotEmpty) out..add(VGap(2))..add(names('+1\'d by', p.plusOners));
+      if (p.resharers.isNotEmpty) out..add(VGap(2))..add(names('Reshared by', p.resharers));
     }
     if (o.showAudience && o.showPeople) {
-      final d = p.audience.describe();
-      if (d.isNotEmpty) out..add(VGap(2))..add(names('Shared with', d));
+      final a = p.audience;
+      if (a.labels.isNotEmpty || a.people.isNotEmpty) out..add(VGap(2))..add(names('Shared with', a.people, before: a.labels));
     }
     if (o.showComments && p.comments.isNotEmpty) {
       out.add(VGap(6));
@@ -320,7 +351,7 @@ class BlockBuilder {
     const ind = 28.0;
     final out = <VBlock>[
       VGap(10),
-      VBox(20, (s) => CommentHeader(name: c.author.name, time: date(c.time), style: st), keepWithNext: true),
+      VBox(20, (s) => CommentHeader(name: c.author.name, time: date(c.time), style: st, onName: () => s.findPerson(c.author.name)), keepWithNext: true),
     ];
     final t = text(c.html, style: st.smallInk, indent: ind);
     if (t.runs.isNotEmpty) out.add(t);
@@ -339,7 +370,7 @@ class BlockBuilder {
     if (poll.totalVotes != null) out..add(VGap(4))..add(line('${poll.totalVotes} votes in total', st.tiny));
     if (o.showPeople) {
       for (final c in poll.choices.where((c) => c.voters.isNotEmpty)) {
-        out..add(VGap(2))..add(names('${c.text}:', c.voters.map((e) => e.name).join(', ')));
+        out..add(VGap(2))..add(names('${c.text}:', c.voters));
       }
     }
     return out;
@@ -357,7 +388,7 @@ class BlockBuilder {
     final out = <VBlock>[_titleBox('Event', e.name, url: e.url, sub: '📅  ${date(e.date)}${e.visibility == null ? '' : '  ·  ${e.visibility}'}')];
     if (e.cover != null && e.cover!.isLocal) out.addAll(media([e.cover!], maxH: st.availH * 0.4));
     if (e.place != null) out..add(VGap(6))..add(place(e.place!));
-    if (e.creator != null) out..add(VGap(4))..add(line('Created by ${e.creator!.name}${e.created == null ? '' : ' on ${date(e.created, time: false)}'}', st.small));
+    if (e.creator != null) out..add(VGap(4))..add(personLine('Created by ', e.creator!, st.small, suffix: e.created == null ? '' : ' on ${date(e.created, time: false)}'));
     if (e.descriptionHtml.isNotEmpty) out..add(VGap(10))..add(text(e.descriptionHtml));
     if (e.guests.isNotEmpty) {
       final by = <String, List<Person>>{};
@@ -366,7 +397,7 @@ class BlockBuilder {
       }
       out.add(VGap(8));
       for (final s in by.entries) {
-        out.add(o.showPeople ? names('${s.key} (${s.value.length})', s.value.map((p) => p.name).join(', ')) : line('${s.key}: ${s.value.length}', st.tiny));
+        out.add(o.showPeople ? names('${s.key} (${s.value.length})', s.value) : line('${s.key}: ${s.value.length}', st.tiny));
       }
     }
     out.addAll(media(e.photos));
@@ -385,7 +416,7 @@ class BlockBuilder {
     ];
     final t = text(a.html, style: st.smallInk);
     if (t.runs.isNotEmpty) out.add(t);
-    if (o.showAudience && o.showPeople && (a.audience ?? '').isNotEmpty) out.add(names('Shared with', a.audience!));
+    if (o.showAudience && o.showPeople && (a.audience ?? '').isNotEmpty) out.add(names('Shared with', const [], before: [a.audience!]));
     return out;
   }
 
@@ -434,7 +465,7 @@ class BlockBuilder {
 
   List<VBlock> _circle(CircleItem c) => [
         line('${c.name}  ·  ${c.members.length} people', st.name.copyWith(fontSize: st.fs * 1.15)),
-        if (o.showPeople && c.members.isNotEmpty) names('', c.members.map((p) => p.name).join(', ')),
+        if (o.showPeople && c.members.isNotEmpty) names('', c.members),
       ];
 
   /// Section label used for the month openers.

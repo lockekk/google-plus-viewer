@@ -1,10 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app/dev_harness.dart';
 import '../app/export_dialog.dart';
+import '../app/keys.dart';
 import '../app/pdf_jobs.dart';
 import '../app/search_screen.dart';
 import '../app/session.dart';
@@ -27,6 +26,7 @@ class ViewerScreen extends StatefulWidget {
 class _ViewerScreenState extends State<ViewerScreen> {
   final _scroll = ScrollController();
   final _search = TextEditingController();
+  final _pageFocus = FocusNode();
   bool _sidebar = true;
   int _tab = 0;
   double _viewportW = 800;
@@ -84,6 +84,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
     s.removeListener(_changed);
     _scroll.dispose();
     _search.dispose();
+    _pageFocus.dispose();
     super.dispose();
   }
 
@@ -128,7 +129,8 @@ class _ViewerScreenState extends State<ViewerScreen> {
     ));
   }
 
-  void _openSearch([String? text]) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SearchScreen(session: s, initial: text)));
+  void _openSearch([String? text, bool person = false]) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => SearchScreen(session: s, initial: text, person: person)));
 
   void _runSearch(String q) {
     final t = q.trim().toLowerCase();
@@ -151,24 +153,36 @@ class _ViewerScreenState extends State<ViewerScreen> {
   Widget build(BuildContext context) {
     final pg = s.pagination;
     final total = pg?.pages.length ?? 0;
-    return Shortcuts(
-      shortcuts: {
-        const SingleActivator(LogicalKeyboardKey.pageDown): const _PageIntent(1),
-        const SingleActivator(LogicalKeyboardKey.pageUp): const _PageIntent(-1),
-        const SingleActivator(LogicalKeyboardKey.arrowRight): const _PageIntent(1),
-        const SingleActivator(LogicalKeyboardKey.arrowLeft): const _PageIntent(-1),
-        const SingleActivator(LogicalKeyboardKey.home): const _PageIntent(-1 << 30),
-        const SingleActivator(LogicalKeyboardKey.end): const _PageIntent(1 << 30),
-        SingleActivator(LogicalKeyboardKey.equal, meta: Platform.isMacOS, control: !Platform.isMacOS): const _ZoomIntent(1.15),
-        SingleActivator(LogicalKeyboardKey.minus, meta: Platform.isMacOS, control: !Platform.isMacOS): const _ZoomIntent(1 / 1.15),
-        SingleActivator(LogicalKeyboardKey.keyP, meta: Platform.isMacOS, control: !Platform.isMacOS): const _PrintIntent(),
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.pageDown): () => _step(1),
+        const SingleActivator(LogicalKeyboardKey.pageUp): () => _step(-1),
+        const SingleActivator(LogicalKeyboardKey.space): () => _step(1),
+        const SingleActivator(LogicalKeyboardKey.space, shift: true): () => _step(-1),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () => _step(1),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _step(-1),
+        const SingleActivator(LogicalKeyboardKey.home): () => _goTo(0),
+        const SingleActivator(LogicalKeyboardKey.end): () => _goTo(1 << 30),
+        cmd(LogicalKeyboardKey.arrowUp): () => _goTo(0),
+        cmd(LogicalKeyboardKey.arrowDown): () => _goTo(1 << 30),
+        cmd(LogicalKeyboardKey.equal): () => s.setZoom(_scale * 1.15),
+        cmd(LogicalKeyboardKey.equal, shift: true): () => s.setZoom(_scale * 1.15),
+        cmd(LogicalKeyboardKey.minus): () => s.setZoom(_scale / 1.15),
+        cmd(LogicalKeyboardKey.digit0): () => s.setZoom(_scale, fit: true),
+        cmd(LogicalKeyboardKey.digit1): () => _setDual(false),
+        cmd(LogicalKeyboardKey.digit2): () => _setDual(true),
+        cmd(LogicalKeyboardKey.keyG): () => _pageFocus.requestFocus(),
+        cmd(LogicalKeyboardKey.keyF): () => _openSearch(),
+        cmd(LogicalKeyboardKey.keyP): _print,
+        cmd(LogicalKeyboardKey.keyE): _export,
+        cmd(LogicalKeyboardKey.keyI): _stats,
+        cmd(LogicalKeyboardKey.comma): _options,
+        cmd(LogicalKeyboardKey.keyS, alt: true): () => setState(() => _sidebar = !_sidebar),
+        cmd(LogicalKeyboardKey.keyC, shift: true): () => s.setShowComments(!s.options.showComments),
+        cmd(LogicalKeyboardKey.keyH, shift: true): () => s.setShowHidden(!s.showHidden),
+        cmd(LogicalKeyboardKey.bracketLeft): () => Navigator.of(context).maybePop(),
+        cmd(LogicalKeyboardKey.slash): _help,
       },
-      child: Actions(
-        actions: {
-          _PageIntent: CallbackAction<_PageIntent>(onInvoke: (i) => _goTo(s.currentPage + i.delta * _perRow)),
-          _ZoomIntent: CallbackAction<_ZoomIntent>(onInvoke: (i) => s.setZoom(_scale * i.factor)),
-          _PrintIntent: CallbackAction<_PrintIntent>(onInvoke: (_) => _print()),
-        },
         child: Focus(
           autofocus: true,
           child: Scaffold(
@@ -186,8 +200,39 @@ class _ViewerScreenState extends State<ViewerScreen> {
             ]),
           ),
         ),
-      ),
     );
+  }
+
+  static final _keys = <KeyHelp>[
+    ('→  ←   Page Down  Page Up', 'Next / previous page (a whole pair in two-page view)'),
+    ('Space  ⇧Space', 'Next / previous page'),
+    ('Home  End   ${cmdLabel('↑')}  ${cmdLabel('↓')}', 'First / last page'),
+    (cmdLabel('G'), 'Go to page…'),
+    ('${cmdLabel('+')}  ${cmdLabel('−')}', 'Zoom in / out'),
+    (cmdLabel('0'), 'Fit page width'),
+    ('${cmdLabel('1')}  ${cmdLabel('2')}', 'One page / two pages side by side'),
+    (cmdLabel('F'), 'Search by content or person'),
+    (cmdLabel('I'), 'Statistics'),
+    (cmdLabel('P'), 'Print'),
+    (cmdLabel('E'), 'Export PDF'),
+    (cmdLabel(','), 'View options'),
+    (cmdLabel('S', alt: true), 'Show / hide the sidebar'),
+    (cmdLabel('C', shift: true), 'Show / hide comments'),
+    (cmdLabel('H', shift: true), 'Show hidden posts as slim bars / leave them out'),
+    (cmdLabel('C'), 'Copy selected text'),
+    (cmdLabel('['), 'Back to the library'),
+    (cmdLabel('/'), 'This list'),
+  ];
+
+  void _help() => showShortcutHelp(context, 'Viewer', _keys);
+  void _step(int d) => _goTo(s.currentPage + d * _perRow);
+  void _stats() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StatsScreen(session: s)));
+  void _export() => showDialog<void>(context: context, builder: (_) => ExportDialog(session: s));
+  void _setDual(bool v) {
+    if (v == s.dualPage) return;
+    final p = s.currentPage;
+    s.setDualPage(v);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _goTo(p));
   }
 
   Widget _toolbar(int total) {
@@ -198,8 +243,8 @@ class _ViewerScreenState extends State<ViewerScreen> {
         height: 52,
         child: Row(children: [
           const SizedBox(width: 6),
-          IconButton(tooltip: 'Library', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back)),
-          IconButton(tooltip: 'Sidebar', onPressed: () => setState(() => _sidebar = !_sidebar), icon: const Icon(Icons.view_sidebar_outlined)),
+          IconButton(tooltip: withKey('Back to the library', cmdLabel('[')), onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back)),
+          ToggleIconButton(on: _sidebar, icon: Icons.view_sidebar_outlined, tooltip: withKey('Sidebar', cmdLabel('S', alt: true)), onPressed: () => setState(() => _sidebar = !_sidebar)),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
@@ -213,61 +258,56 @@ class _ViewerScreenState extends State<ViewerScreen> {
             SizedBox(width: 90, child: LinearProgressIndicator(value: s.progress == 0 ? null : s.progress)),
             const SizedBox(width: 12),
           ],
-          IconButton(tooltip: 'Previous page', onPressed: () => _goTo(s.currentPage - _perRow), icon: const Icon(Icons.keyboard_arrow_up)),
-          _PageField(current: s.currentPage, total: total, onSubmit: (p) => _goTo(p)),
-          IconButton(tooltip: 'Next page', onPressed: () => _goTo(s.currentPage + _perRow), icon: const Icon(Icons.keyboard_arrow_down)),
+          IconButton(tooltip: withKey('Previous page', '←'), onPressed: () => _step(-1), icon: const Icon(Icons.keyboard_arrow_up)),
+          Tooltip(message: withKey('Go to page', cmdLabel('G')), child: _PageField(current: s.currentPage, total: total, focus: _pageFocus, onSubmit: (p) => _goTo(p))),
+          IconButton(tooltip: withKey('Next page', '→'), onPressed: () => _step(1), icon: const Icon(Icons.keyboard_arrow_down)),
           const SizedBox(width: 8),
           // Two buttons, the current view highlighted: no guessing what a click does.
           SegmentedButton<bool>(
             showSelectedIcon: false,
             style: const ButtonStyle(visualDensity: VisualDensity.compact, padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6))),
-            segments: const [
-              ButtonSegment(value: false, tooltip: 'One page', icon: Icon(Icons.crop_portrait, size: 18)),
-              ButtonSegment(value: true, tooltip: 'Two pages side by side', icon: Icon(Icons.auto_stories_outlined, size: 18)),
+            segments: [
+              ButtonSegment(value: false, tooltip: withKey('One page', cmdLabel('1')), icon: const Icon(Icons.crop_portrait, size: 18)),
+              ButtonSegment(value: true, tooltip: withKey('Two pages side by side', cmdLabel('2')), icon: const Icon(Icons.auto_stories_outlined, size: 18)),
             ],
             selected: {s.dualPage},
-            onSelectionChanged: (v) {
-              final p = s.currentPage;
-              s.setDualPage(v.first);
-              WidgetsBinding.instance.addPostFrameCallback((_) => _goTo(p));
-            },
+            onSelectionChanged: (v) => _setDual(v.first),
           ),
-          IconButton(tooltip: 'Zoom out', onPressed: () => s.setZoom(_scale / 1.15), icon: const Icon(Icons.remove)),
+          IconButton(tooltip: withKey('Zoom out', cmdLabel('−')), onPressed: () => s.setZoom(_scale / 1.15), icon: const Icon(Icons.remove)),
           SizedBox(
             width: 72,
-            child: TextButton(
+            child: Tooltip(
+              message: s.fitWidth ? 'Fitting the page width — click to keep this zoom' : withKey('Click to fit the page width', cmdLabel('0')),
+              child: TextButton(
               style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
               onPressed: () => s.setZoom(_scale, fit: !s.fitWidth),
               child: Text(s.fitWidth ? 'Fit' : '${(_scale * 100).round()}%', maxLines: 1, softWrap: false, overflow: TextOverflow.visible),
+              ),
             ),
           ),
-          IconButton(tooltip: 'Zoom in', onPressed: () => s.setZoom(_scale * 1.15), icon: const Icon(Icons.add)),
+          IconButton(tooltip: withKey('Zoom in', cmdLabel('+')), onPressed: () => s.setZoom(_scale * 1.15), icon: const Icon(Icons.add)),
           const SizedBox(width: 8),
-          IconButton(
-            tooltip: s.showHidden ? 'Hidden posts are shown as slim bars — click to leave them out' : 'Hidden posts are left out — click to show them as slim bars',
+          ToggleIconButton(
+            on: s.showHidden,
+            icon: Icons.visibility_off_outlined,
+            tooltip: withKey('Show hidden posts as slim bars', cmdLabel('H', shift: true)),
             onPressed: () => s.setShowHidden(!s.showHidden),
-            icon: Icon(s.showHidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
           ),
-          IconButton(
-            tooltip: s.options.showComments ? 'Comments are shown — click to hide them' : 'Comments are hidden — click to show them',
+          ToggleIconButton(
+            on: s.options.showComments,
+            icon: Icons.chat_outlined,
+            tooltip: withKey('Show comments', cmdLabel('C', shift: true)),
             onPressed: () => s.setShowComments(!s.options.showComments),
-            isSelected: s.options.showComments,
-            icon: const Icon(Icons.speaker_notes_off_outlined),
-            selectedIcon: const Icon(Icons.chat_outlined),
           ),
-          IconButton(tooltip: 'Search by content or person', onPressed: () => _openSearch(), icon: const Icon(Icons.manage_search)),
-          IconButton(
-            tooltip: 'Statistics',
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StatsScreen(session: s))),
-            icon: const Icon(Icons.insights_outlined),
-          ),
-          IconButton(tooltip: 'View options', onPressed: _options, icon: const Icon(Icons.tune)),
-          IconButton(tooltip: 'Print', onPressed: _print, icon: const Icon(Icons.print_outlined)),
+          IconButton(tooltip: withKey('Search by content or person', cmdLabel('F')), onPressed: () => _openSearch(), icon: const Icon(Icons.manage_search)),
+          IconButton(tooltip: withKey('Statistics', cmdLabel('I')), onPressed: _stats, icon: const Icon(Icons.insights_outlined)),
+          IconButton(tooltip: withKey('View options', cmdLabel(',')), onPressed: _options, icon: const Icon(Icons.tune)),
+          IconButton(tooltip: withKey('Print', cmdLabel('P')), onPressed: _print, icon: const Icon(Icons.print_outlined)),
+          IconButton(tooltip: withKey('Keyboard shortcuts', cmdLabel('/')), onPressed: _help, icon: const Icon(Icons.keyboard_outlined)),
           const SizedBox(width: 4),
-          FilledButton.tonalIcon(
-            onPressed: () => showDialog<void>(context: context, builder: (_) => ExportDialog(session: s)),
-            icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-            label: const Text('Export PDF'),
+          Tooltip(
+            message: withKey('Export PDF', cmdLabel('E')),
+            child: FilledButton.tonalIcon(onPressed: _export, icon: const Icon(Icons.picture_as_pdf_outlined, size: 18), label: const Text('Export PDF')),
           ),
           const SizedBox(width: 12),
         ]),
@@ -438,6 +478,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
             index: i,
             total: pg.pages.length,
             onOpenMedia: _openMedia,
+            onFind: (t, person) => _openSearch(t, person),
           ),
         ),
       );
@@ -447,22 +488,9 @@ class _ViewerScreenState extends State<ViewerScreen> {
   }
 }
 
-class _PageIntent extends Intent {
-  const _PageIntent(this.delta);
-  final int delta;
-}
-
-class _ZoomIntent extends Intent {
-  const _ZoomIntent(this.factor);
-  final double factor;
-}
-
-class _PrintIntent extends Intent {
-  const _PrintIntent();
-}
-
 class _PageField extends StatefulWidget {
-  const _PageField({required this.current, required this.total, required this.onSubmit});
+  const _PageField({required this.current, required this.total, required this.onSubmit, required this.focus});
+  final FocusNode focus;
   final int current;
   final int total;
   final ValueChanged<int> onSubmit;
@@ -472,12 +500,23 @@ class _PageField extends StatefulWidget {
 
 class _PageFieldState extends State<_PageField> {
   final _c = TextEditingController();
-  final _f = FocusNode();
+  FocusNode get _f => widget.focus;
+
+  @override
+  void initState() {
+    super.initState();
+    // Select the number so typing replaces it (after ⌘G).
+    _f.addListener(_selectAll);
+  }
+
+  void _selectAll() {
+    if (_f.hasFocus) _c.selection = TextSelection(baseOffset: 0, extentOffset: _c.text.length);
+  }
 
   @override
   void dispose() {
+    _f.removeListener(_selectAll);
     _c.dispose();
-    _f.dispose();
     super.dispose();
   }
 

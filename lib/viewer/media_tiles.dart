@@ -48,8 +48,9 @@ class Chip2 extends StatelessWidget {
 }
 
 class PostHeader extends StatelessWidget {
-  const PostHeader({super.key, required this.author, required this.meta, this.chip, this.url, required this.scope, this.hideId});
+  const PostHeader({super.key, required this.author, required this.meta, this.chip, this.url, required this.scope, this.hideId, this.onAuthor});
   final String author;
+  final VoidCallback? onAuthor;
   final String meta;
   final String? chip;
   final String? url;
@@ -64,7 +65,7 @@ class PostHeader extends StatelessWidget {
       const SizedBox(width: 10),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(author, style: st.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+          _NameLink(name: author, style: st.name, onTap: onAuthor),
           const SizedBox(height: 1),
           MouseRegion(
             cursor: url == null ? MouseCursor.defer : SystemMouseCursors.click,
@@ -116,16 +117,35 @@ class HiddenBar extends StatelessWidget {
   }
 }
 
+/// A person's name; clicking it searches for everything they were part of.
+class _NameLink extends StatelessWidget {
+  const _NameLink({required this.name, required this.style, this.onTap});
+  final String name;
+  final TextStyle style;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) {
+    final t = Text(name, style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
+    if (onTap == null) return t;
+    return Tooltip(
+      message: 'Search for everything $name was part of',
+      waitDuration: const Duration(milliseconds: 500),
+      child: MouseRegion(cursor: SystemMouseCursors.click, child: GestureDetector(onTap: onTap, child: t)),
+    );
+  }
+}
+
 class CommentHeader extends StatelessWidget {
-  const CommentHeader({super.key, required this.name, required this.time, required this.style});
+  const CommentHeader({super.key, required this.name, required this.time, required this.style, this.onName});
   final String name;
   final String time;
   final VStyle style;
+  final VoidCallback? onName;
   @override
   Widget build(BuildContext context) => Row(children: [
         Avatar(name: name, size: 20),
         const SizedBox(width: 8),
-        Flexible(child: Text(name, style: style.smallInk.copyWith(fontWeight: FontWeight.w700, height: 1.2), maxLines: 1, overflow: TextOverflow.ellipsis)),
+        Flexible(child: _NameLink(name: name, style: style.smallInk.copyWith(fontWeight: FontWeight.w700, height: 1.2), onTap: onName)),
         const SizedBox(width: 6),
         Text(time, style: style.tiny.copyWith(height: 1.2)),
       ]);
@@ -405,11 +425,11 @@ class _AudioTileState extends State<AudioTile> {
       decoration: BoxDecoration(color: VStyle.card, borderRadius: BorderRadius.circular(22), border: Border.all(color: VStyle.rule, width: 0.6)),
       child: Row(children: [
         if (_player == null)
-          IconButton(onPressed: m.isLocal ? _toggle : null, icon: const Icon(Icons.play_arrow_rounded, color: VStyle.accent))
+          IconButton(tooltip: m.isLocal ? 'Play' : 'Not in the archive', onPressed: m.isLocal ? _toggle : null, icon: const Icon(Icons.play_arrow_rounded, color: VStyle.accent))
         else
           StreamBuilder<bool>(
             stream: _player!.stream.playing,
-            builder: (_, s) => IconButton(onPressed: _toggle, icon: Icon(s.data == true ? Icons.pause_rounded : Icons.play_arrow_rounded, color: VStyle.accent)),
+            builder: (_, s) => IconButton(tooltip: s.data == true ? 'Pause' : 'Play', onPressed: _toggle, icon: Icon(s.data == true ? Icons.pause_rounded : Icons.play_arrow_rounded, color: VStyle.accent)),
           ),
         Expanded(
           child: _player == null

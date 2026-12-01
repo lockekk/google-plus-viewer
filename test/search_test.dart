@@ -90,4 +90,10 @@ void main() {
     expect(show('2 * 3 * 4'), '[2 * 3 * 4]');
     expect(show('already <b>bold</b>'), '[already ]B[bold]');
   });
+
+  test('mentions and hashtags carry the name or tag to search for', () {
+    final runs = parseRich('Hi <span class="proflinkWrapper"><span class="proflinkPrefix">+</span><a class="proflink" href="https://plus.google.com/123">Bob Wong</a></span> see <a class="ot-hashtag" href="https://plus.google.com/s/%23Beijing">#Beijing</a>');
+    expect(runs.where((r) => r.person == 'Bob Wong').map((r) => r.text).join(), '+Bob Wong');
+    expect(runs.singleWhere((r) => r.tag != null).tag, 'Beijing');
+  });
 }

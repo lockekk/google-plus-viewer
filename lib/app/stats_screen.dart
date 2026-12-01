@@ -6,11 +6,13 @@ import 'package:file_selector/file_selector.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 
 import '../core/model.dart';
 import '../core/stats.dart';
 import 'dev_harness.dart';
 import 'import_screen.dart' show revealFile;
+import 'keys.dart';
 import 'session.dart';
 
 const _palette = [
@@ -175,10 +177,25 @@ class _StatsScreenState extends State<StatsScreen> {
     if (items.isNotEmpty) _jump(items.first);
   }
 
+  static final _keys = <KeyHelp>[
+    ('${cmdLabel('E')}  ${cmdLabel('S')}', 'Save the whole page as a PNG image'),
+    (cmdLabel('C'), 'Copy selected text'),
+    ('Esc  ${cmdLabel('[')}', 'Back to the viewer'),
+    (cmdLabel('/'), 'This list'),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Scaffold(
+    return CallbackShortcuts(
+      bindings: {
+        cmd(LogicalKeyboardKey.keyE): () => _saving ? null : _exportPng(),
+        cmd(LogicalKeyboardKey.keyS): () => _saving ? null : _exportPng(),
+        cmd(LogicalKeyboardKey.bracketLeft): () => Navigator.of(context).maybePop(),
+        const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop(),
+        cmd(LogicalKeyboardKey.slash): () => showShortcutHelp(context, 'Statistics', _keys),
+      },
+      child: Focus(autofocus: true, child: Scaffold(
       backgroundColor: const Color(0xfff3f5f7),
       appBar: AppBar(
         title: Text('Statistics · ${s.meta.owner ?? 'Google+'}'),
@@ -205,6 +222,7 @@ class _StatsScreenState extends State<StatsScreen> {
             ),
           const SizedBox(width: 12),
           FilterChip(
+            tooltip: 'Count posts you hid in the viewer',
             label: const Text('Include hidden posts'),
             selected: includeHidden,
             onSelected: (v) {
@@ -214,6 +232,7 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
           const SizedBox(width: 6),
           FilterChip(
+            tooltip: 'Count only what you wrote yourself',
             label: const Text('Leave out reshares'),
             selected: excludeReshares,
             onSelected: (v) {
@@ -223,7 +242,12 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
           const SizedBox(width: 6),
           IconButton(
-            tooltip: 'Export as PNG image',
+            tooltip: withKey('Keyboard shortcuts', cmdLabel('/')),
+            onPressed: () => showShortcutHelp(context, 'Statistics', _keys),
+            icon: const Icon(Icons.keyboard_outlined),
+          ),
+          IconButton(
+            tooltip: withKey('Save the whole page as a PNG image', cmdLabel('E')),
             onPressed: _saving ? null : _exportPng,
             icon: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.image_outlined),
           ),
@@ -265,6 +289,7 @@ class _StatsScreenState extends State<StatsScreen> {
                 );
               },
             ),
+    )),
     );
   }
 
@@ -678,18 +703,26 @@ class _StatsScreenState extends State<StatsScreen> {
         const SizedBox(width: 12),
         _dd(grouping, Grouping.values, (g) => g.label, (v) => grouping = v),
         const SizedBox(width: 12),
-        IconButton(
-          tooltip: line ? 'Bars' : 'Line',
-          onPressed: () => setState(() => line = !line),
-          icon: Icon(line ? Icons.bar_chart : Icons.show_chart),
+        SegmentedButton<bool>(
+          showSelectedIcon: false,
+          style: const ButtonStyle(visualDensity: VisualDensity.compact),
+          segments: const [
+            ButtonSegment(value: false, tooltip: 'Bars', icon: Icon(Icons.bar_chart, size: 18)),
+            ButtonSegment(value: true, tooltip: 'Line', icon: Icon(Icons.show_chart, size: 18)),
+          ],
+          selected: {line},
+          onSelectionChanged: (v) => setState(() => line = v.first),
         ),
+        const SizedBox(width: 6),
         FilterChip(
+          tooltip: 'Mark days far above your usual activity in red',
           label: const Text('Peaks'),
           selected: markPeaks,
           onSelected: (v) => setState(() => markPeaks = v),
         ),
         const SizedBox(width: 6),
         FilterChip(
+          tooltip: 'Mark months with Google+ events in purple',
           label: const Text('Events'),
           selected: markEvents,
           onSelected: (v) => setState(() => markEvents = v),

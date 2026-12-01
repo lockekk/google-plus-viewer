@@ -4,12 +4,20 @@ import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as hp;
 
 class RichRun {
-  RichRun(this.text, {this.bold = false, this.italic = false, this.strike = false, this.underline = false, this.url, this.mention = false});
+  RichRun(this.text, {this.bold = false, this.italic = false, this.strike = false, this.underline = false, this.url, this.mention = false, this.person, this.tag});
   String text;
   final bool bold, italic, strike, underline, mention;
   final String? url;
 
-  bool sameStyle(RichRun o) => bold == o.bold && italic == o.italic && strike == o.strike && underline == o.underline && url == o.url && mention == o.mention;
+  /// A person's name: clicking it searches for them (their Google+ profile
+  /// link no longer works).
+  final String? person;
+
+  /// A hashtag without '#': clicking it searches for it.
+  final String? tag;
+
+  bool sameStyle(RichRun o) =>
+      bold == o.bold && italic == o.italic && strike == o.strike && underline == o.underline && url == o.url && mention == o.mention && person == o.person && tag == o.tag;
 }
 
 // Google+ formatting typed as text: *bold*, _italic_, -strikethrough-.
@@ -74,14 +82,14 @@ List<RichRun> parseRich(String html) {
     }
   }
 
-  void walk(dom.Node n, {bool b = false, bool i = false, bool s = false, bool u = false, String? url, bool mention = false}) {
+  void walk(dom.Node n, {bool b = false, bool i = false, bool s = false, bool u = false, String? url, bool mention = false, String? person, String? hashtag}) {
     if (n is dom.Text) {
-      add(RichRun(n.text.replaceAll(RegExp(r'[\r\n\t ]+'), ' '), bold: b, italic: i, strike: s, underline: u, url: url, mention: mention));
+      add(RichRun(n.text.replaceAll(RegExp(r'[\r\n\t ]+'), ' '), bold: b, italic: i, strike: s, underline: u, url: url, mention: mention, person: person, tag: hashtag));
       return;
     }
     if (n is! dom.Element) {
       for (final c in n.nodes) {
-        walk(c, b: b, i: i, s: s, u: u, url: url, mention: mention);
+        walk(c, b: b, i: i, s: s, u: u, url: url, mention: mention, person: person, hashtag: hashtag);
       }
       return;
     }
@@ -97,6 +105,7 @@ List<RichRun> parseRich(String html) {
     }
     var nb = b, ni = i, ns = s, nu = u, nm = mention;
     var nurl = url;
+    var np = person, nt = hashtag;
     switch (tag) {
       case 'b' || 'strong':
         nb = true;
@@ -109,9 +118,22 @@ List<RichRun> parseRich(String html) {
       case 'a':
         nurl = n.attributes['href'];
         nm = n.classes.contains('proflink') || n.classes.contains('ot-hashtag');
+        final label = n.text.trim();
+        if (n.classes.contains('proflink')) np = label.replaceFirst(RegExp(r'^\+'), '').trim();
+        if (n.classes.contains('ot-hashtag')) nt = label.replaceFirst(RegExp(r'^#'), '').trim();
       case 'span':
+        // <span class="proflinkWrapper"><span class="proflinkPrefix">+</span><a class="proflink">Name</a></span>:
+        // the whole "+Name" searches for the person.
+        if (n.classes.contains('proflinkWrapper')) {
+          final a = n.querySelector('a.proflink');
+          if (a != null) {
+            np = a.text.trim().replaceFirst(RegExp(r'^\+'), '').trim();
+            nurl = a.attributes['href'];
+            nm = true;
+          }
+        }
         if (n.classes.contains('proflinkPrefix')) {
-          add(RichRun('+', mention: true));
+          add(RichRun('+', mention: true, url: url, person: person));
           return;
         }
     }
@@ -119,7 +141,7 @@ List<RichRun> parseRich(String html) {
     if (block && runs.isNotEmpty && !runs.last.text.endsWith('\n')) add(RichRun('\n'));
     if (tag == 'li') add(RichRun('• '));
     for (final c in n.nodes) {
-      walk(c, b: nb, i: ni, s: ns, u: nu, url: nurl, mention: nm);
+      walk(c, b: nb, i: ni, s: ns, u: nu, url: nurl, mention: nm, person: np, hashtag: nt);
     }
     if (block && runs.isNotEmpty && !runs.last.text.endsWith('\n')) add(RichRun('\n'));
   }

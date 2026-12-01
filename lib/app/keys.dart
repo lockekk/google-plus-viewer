@@ -1,0 +1,85 @@
+// Keyboard shortcuts shared by every screen: ⌘ on macOS, Ctrl elsewhere,
+// shown in tooltips and in the shortcuts help (⌘/).
+
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+final bool _mac = Platform.isMacOS;
+
+/// A shortcut with the platform's command key (⌘ or Ctrl).
+SingleActivator cmd(LogicalKeyboardKey key, {bool shift = false, bool alt = false}) =>
+    SingleActivator(key, meta: _mac, control: !_mac, shift: shift, alt: alt);
+
+/// How a [cmd] shortcut is written: "⌥⇧⌘P" or "Ctrl+Alt+Shift+P".
+String cmdLabel(String key, {bool shift = false, bool alt = false}) =>
+    _mac ? '${alt ? '⌥' : ''}${shift ? '⇧' : ''}⌘$key' : 'Ctrl+${alt ? 'Alt+' : ''}${shift ? 'Shift+' : ''}$key';
+
+/// "Print (⌘P)".
+String withKey(String text, String key) => '$text ($key)';
+
+/// One line of the shortcuts help.
+typedef KeyHelp = (String keys, String what);
+
+/// Shows every shortcut of the current screen.
+Future<void> showShortcutHelp(BuildContext context, String title, List<KeyHelp> keys) => showDialog<void>(
+      context: context,
+      builder: (c) {
+        final t = Theme.of(c).textTheme;
+        return AlertDialog(
+          title: Text('Keyboard shortcuts · $title'),
+          content: SizedBox(
+            width: 460,
+            child: SingleChildScrollView(
+              child: Table(
+                columnWidths: const {0: IntrinsicColumnWidth(), 1: FlexColumnWidth()},
+                defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                children: [
+                  for (final (k, w) in keys)
+                    TableRow(children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(0, 4, 18, 4),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Theme.of(c).colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          child: Text(k, style: t.bodyMedium!.copyWith(fontWeight: FontWeight.w600)),
+                        ),
+                      ),
+                      Text(w, style: t.bodyMedium),
+                    ]),
+                ],
+              ),
+            ),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Close'))],
+        );
+      },
+    );
+
+/// An on/off toolbar button: the icon stays the same and is highlighted
+/// while the option is on, so it never reads as the opposite.
+class ToggleIconButton extends StatelessWidget {
+  const ToggleIconButton({super.key, required this.on, required this.icon, required this.tooltip, required this.onPressed});
+  final bool on;
+  final IconData icon;
+
+  /// What the option is, e.g. "Show comments (⇧⌘C)"; "on"/"off" is added.
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return IconButton(
+      tooltip: '$tooltip — ${on ? 'on' : 'off'}',
+      isSelected: on,
+      onPressed: onPressed,
+      style: IconButton.styleFrom(backgroundColor: on ? cs.secondaryContainer : null, foregroundColor: on ? cs.onSecondaryContainer : null),
+      icon: Icon(icon),
+    );
+  }
+}
