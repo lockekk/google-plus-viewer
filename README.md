@@ -26,7 +26,7 @@ It works with Takeouts in any language, reads both the HTML and JSON formats, fi
 
 1. Get your Google+ export (a `takeout-….zip`). Takeouts made before April 2019 have it; Google no longer offers Google+ exports.
 2. Install the app for your system (see [BUILDING.md](BUILDING.md) to build it):
-   - **macOS**: open the app.
+   - **macOS**: open the `.dmg` and drag the app to Applications. It isn't notarized, so the first time, right-click it and choose **Open** (or run `xattr -dr com.apple.quarantine "/Applications/Google+ Archive Viewer.app"`).
    - **Linux**: install the `.deb`, or run the `.AppImage` (it needs `libmpv2`: `sudo apt install libmpv2`).
    - **Windows**: run the installer, or unzip the portable version.
 3. Click **Import zip files…** (or drop the zip on the window). The app shows what's inside and how much space the copy needs, and copies nothing until you confirm. Your zip is only ever read, never changed.

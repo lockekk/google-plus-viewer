@@ -9,10 +9,37 @@ flutter run -d macos        # or -d linux, -d windows
 
 Release builds and packages start from `flutter clean`: incremental release builds can keep a stale, tree-shaken icon font, which leaves newly used icons blank.
 
+## Task runner
+
+`run_task.sh` (macOS, Linux) and `run_task.bat` (Windows) wrap the usual tasks, like score-cut's. Run with no argument for a menu, or name a task:
+
+| Task | `run_task.sh` | `run_task.bat` |
+|---|---|---|
+| Build & run (release) | `1` / `run` | `1` / `run` |
+| Run (debug, hot reload) | `1d` / `debug` | `1d` / `debug` |
+| Run the last build | | `1n` / `launch` |
+| Clean (`flutter clean` + `pub get`) | `2` / `clean` | `2` / `clean` |
+| Tests and analyzer | `3` / `test` | `3` / `test` |
+| Release build for this OS | `4` / `build` | `4` / `build` |
+| Linux .deb / AppImage (on Linux) | `5`, `deb`, `appimage` | |
+| macOS .dmg, unsigned (on macOS) | `6` / `dmg` | |
+| .dmg and install to /Applications | `6i` / `dmg-install` | |
+| How to open the unsigned Mac app | `7` / `gatekeeper` | |
+| Windows portable zip + installer | | `5` / `pack` |
+
+Packages go to `dist/`. Release builds drop Flutter's asset stamps first: an incremental release build can keep a stale, tree-shaken icon font, which leaves newly used icons blank.
+
 ## macOS
 
 ```sh
-flutter build macos         # build/macos/Build/Products/Release/googleplug2pdf.app
+flutter build macos             # build/macos/Build/Products/Release/googleplug2pdf.app
+macos/packaging/build_dmg.sh    # dist/Google+_Archive_Viewer-<version>-macos.dmg
+```
+
+The DMG holds "Google+ Archive Viewer.app", an Applications link and a short note. The app is signed ad hoc, not with a Developer ID, and isn't notarized, so no certificate or keychain is needed to build it. Gatekeeper blocks it the first time it's opened after downloading; to open it, right-click it in Applications and choose **Open**, or run:
+
+```sh
+xattr -dr com.apple.quarantine "/Applications/Google+ Archive Viewer.app"
 ```
 
 The library is kept in `~/Library/Application Support/com.lockekk.googleplug2pdf/Library`.
@@ -72,7 +99,7 @@ Code layout:
 - `lib/core/`: pure Dart, with no Flutter: zip reader, sources, parsers, model, planner, search, statistics, library, and the PDF renderer (`render/`).
 - `lib/viewer/`: the native paged viewer, which measures blocks, packs them into pages, and draws media tiles.
 - `lib/app/`: screens, the session state (including Back/Forward history) and keyboard shortcuts.
-- `linux/packaging/`, `windows/packaging/`: package scripts.
+- `run_task.sh`, `run_task.bat`: task runners; `macos/packaging/`, `linux/packaging/`, `windows/packaging/`: package scripts.
 - `tool/`: developer tools (`search_check.dart` runs a search against a library).
 
 ### Dev harness
