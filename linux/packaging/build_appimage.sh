@@ -5,12 +5,14 @@
 #   linux/packaging/build_appimage.sh            # clean build, then package
 #   linux/packaging/build_appimage.sh --no-build # package the existing bundle
 #
-# libmpv and the codecs it needs are bundled, so videos play without
-# installing anything. GTK, graphics, audio and the C/C++ runtime come from
-# the system, as every desktop has them and bundled copies often break.
-# Runs on distributions at least as new as the one it was built on.
+# Same approach as score-cut's scripts/create_appimage.sh: the Flutter
+# bundle plus a small AppRun, packed by appimagetool. Video uses the
+# system's libmpv (Ubuntu/Debian: libmpv2, Fedora: mpv-libs, Arch: mpv);
+# bundling libmpv mixes its codec libraries with the system's and makes
+# mpv abort when a video starts. If libmpv is missing, AppRun says which
+# package to install.
 #
-# Downloads linuxdeploy once into ~/.cache/googleplug2pdf-tools.
+# Downloads appimagetool once into ~/.cache/googleplug2pdf-tools.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -27,58 +29,60 @@ fi
 bundle="build/linux/x64/release/bundle"
 [[ -x "$bundle/googleplug2pdf" ]] || { echo "No build at $bundle" >&2; exit 1; }
 
+if ! ldconfig -p | grep -q 'libmpv\.so\.[12]'; then
+  echo "Warning: libmpv is not installed here (sudo apt install libmpv2); the AppImage still needs it on the PC that runs it." >&2
+fi
+
 arch="$(uname -m)"
 tools="$HOME/.cache/googleplug2pdf-tools"
-ld="$tools/linuxdeploy-$arch.AppImage"
-if [[ ! -x "$ld" ]]; then
+tool="$tools/appimagetool-$arch.AppImage"
+if [[ ! -x "$tool" ]]; then
   mkdir -p "$tools"
-  curl -fL --retry 3 -o "$ld.part" "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-$arch.AppImage"
-  chmod +x "$ld.part"
-  mv "$ld.part" "$ld"
+  curl -fL --retry 3 -o "$tool.part" "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-$arch.AppImage"
+  chmod +x "$tool.part"
+  mv "$tool.part" "$tool"
 fi
-# No FUSE needed: the tools unpack themselves to a temporary folder.
-export APPIMAGE_EXTRACT_AND_RUN=1
 
 version="$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)"
 appdir="build/appimage/AppDir"
 rm -rf "$appdir"
-mkdir -p "$appdir/usr/lib/googleplug2pdf" "$appdir/usr/share/applications" "$appdir/usr/share/icons/hicolor/256x256/apps"
+mkdir -p "$appdir/usr/bin" "$appdir/usr/share/applications" "$appdir/usr/share/icons/hicolor/256x256/apps"
+
 # Flutter's bundle must stay together: the binary finds lib/ and data/ next to it.
-cp -a "$bundle/." "$appdir/usr/lib/googleplug2pdf/"
+cp -a "$bundle/." "$appdir/usr/bin/"
 cp linux/packaging/googleplug2pdf.desktop "$appdir/usr/share/applications/"
+cp linux/packaging/googleplug2pdf.desktop "$appdir/"
 cp linux/runner/resources/app_icon.png "$appdir/usr/share/icons/hicolor/256x256/apps/googleplug2pdf.png"
+cp linux/runner/resources/app_icon.png "$appdir/googleplug2pdf.png"
+cp linux/runner/resources/app_icon.png "$appdir/.DirIcon"
 
-cat > build/appimage/AppRun <<'EOF'
+cat > "$appdir/AppRun" <<'EOF'
 #!/bin/sh
-# Starts the app from inside the AppImage, using the libraries bundled in it.
+# Starts Google+ Archive Viewer from inside the AppImage.
 HERE="$(dirname "$(readlink -f "$0")")"
-export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-exec "$HERE/usr/lib/googleplug2pdf/googleplug2pdf" "$@"
-EOF
-chmod +x build/appimage/AppRun
+if ! ldconfig -p 2>/dev/null | grep -q 'libmpv\.so\.[12]'; then
+  msg="Google+ Archive Viewer needs libmpv for video playback.
 
-# Libraries taken from the system instead of bundled.
-exclude=(
-  'libgtk-3.so*' 'libgdk-3.so*' 'libglib-2.0.so*' 'libgobject-2.0.so*' 'libgio-2.0.so*' 'libgmodule-2.0.so*'
-  'libpango*' 'libcairo*' 'libgdk_pixbuf*' 'libatk*' 'libatspi*' 'libepoxy*' 'libharfbuzz*' 'libfontconfig*'
-  'libfreetype*' 'libfribidi*' 'libwayland*' 'libxkbcommon*' 'libX*' 'libxcb*' 'libdrm*' 'libgbm*' 'libGL*'
-  'libEGL*' 'libGLX*' 'libGLdispatch*' 'libvulkan*' 'libva*' 'libvdpau*' 'libasound*' 'libpulse*'
-  'libpipewire*' 'libjack*' 'libsystemd*' 'libdbus*' 'libudev*' 'libstdc++*' 'libgcc_s*'
-)
-args=()
-for e in "${exclude[@]}"; do args+=(--exclude-library "$e"); done
+Install it, then start the app again:
+  Ubuntu, Debian:  sudo apt install libmpv2
+  Fedora:          sudo dnf install mpv-libs
+  Arch:            sudo pacman -S mpv"
+  if command -v zenity >/dev/null 2>&1; then
+    zenity --error --title="Google+ Archive Viewer" --text="$msg" 2>/dev/null
+  elif command -v kdialog >/dev/null 2>&1; then
+    kdialog --error "$msg" 2>/dev/null
+  fi
+  echo "$msg" >&2
+  exit 1
+fi
+exec "$HERE/usr/bin/googleplug2pdf" "$@"
+EOF
+chmod +x "$appdir/AppRun"
 
 mkdir -p dist
 out="dist/Google+_Archive_Viewer-$version-$arch.AppImage"
 rm -f "$out"
-LDAI_OUTPUT="$out" OUTPUT="$out" "$ld" \
-  --appdir "$appdir" \
-  --deploy-deps-only "$appdir/usr/lib/googleplug2pdf/googleplug2pdf" \
-  --deploy-deps-only "$appdir/usr/lib/googleplug2pdf/lib" \
-  --desktop-file "$appdir/usr/share/applications/googleplug2pdf.desktop" \
-  --icon-file "$appdir/usr/share/icons/hicolor/256x256/apps/googleplug2pdf.png" \
-  --custom-apprun build/appimage/AppRun \
-  "${args[@]}" \
-  --output appimage
+# No FUSE needed: the tool unpacks itself to a temporary folder.
+ARCH="$arch" APPIMAGE_EXTRACT_AND_RUN=1 "$tool" --no-appstream "$appdir" "$out" >/dev/null
 chmod +x "$out"
 echo "Built $out ($(du -h "$out" | cut -f1))"

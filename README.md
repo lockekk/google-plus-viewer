@@ -45,10 +45,10 @@ Packages, written to `dist/` (each starts with a clean build):
 
 ```sh
 linux/packaging/build_deb.sh        # googleplug2pdf_<version>_amd64.deb: /opt/googleplug2pdf, menu entry, apt pulls in GTK and libmpv
-linux/packaging/build_appimage.sh   # Google+_Archive_Viewer-<version>-x86_64.AppImage: libmpv and codecs bundled
+linux/packaging/build_appimage.sh   # Google+_Archive_Viewer-<version>-x86_64.AppImage
 ```
 
-The AppImage script downloads [linuxdeploy](https://github.com/linuxdeploy/linuxdeploy) once into `~/.cache/googleplug2pdf-tools`. It bundles libmpv and its codecs and uses the system's GTK, graphics and audio libraries, so it runs on distributions at least as new as the one it was built on.
+The AppImage script downloads [appimagetool](https://github.com/AppImage/appimagetool) once into `~/.cache/googleplug2pdf-tools`. The AppImage uses the system's libmpv (`sudo apt install libmpv2`); if it's missing, the AppImage says which package to install. It runs on distributions at least as new as the one it was built on.
 
 ### Windows
 

@@ -57,6 +57,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
     h['stats'] = (_) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StatsScreen(session: s)));
     h['search'] = (a) => _openSearch(a.isEmpty ? null : a);
     h['dual'] = (a) => s.setDualPage(a != 'off');
+    h['nav'] = (a) => a == 'forward' ? _forward() : _back();
     h['zoom'] = (a) => s.setZoom(double.tryParse(a) ?? 1, fit: a == 'fit');
     h['find'] = (a) async {
       final it = s.scan.items.firstWhere((i) => i.searchText.contains(a));
@@ -129,8 +130,10 @@ class _ViewerScreenState extends State<ViewerScreen> {
     ));
   }
 
-  void _openSearch([String? text, bool person = false]) =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => SearchScreen(session: s, initial: text, person: person)));
+  void _openSearch([String? text, bool person = false]) {
+    s.recordJump();
+    _pushSearch(SearchScreen(session: s, initial: text, person: person));
+  }
 
   void _runSearch(String q) {
     final t = q.trim().toLowerCase();
@@ -178,10 +181,14 @@ class _ViewerScreenState extends State<ViewerScreen> {
         cmd(LogicalKeyboardKey.keyS, alt: true): () => setState(() => _sidebar = !_sidebar),
         cmd(LogicalKeyboardKey.keyC, shift: true): () => s.setShowComments(!s.options.showComments),
         cmd(LogicalKeyboardKey.keyH, shift: true): () => s.setShowHidden(!s.showHidden),
-        ...backKeys(() => Navigator.of(context).maybePop()),
+        ...backKeys(_back),
+        ...forwardKeys(_forward),
         cmd(LogicalKeyboardKey.slash): _help,
       },
-        child: Focus(
+        child: MouseNavButtons(
+          back: _back,
+          forward: _forward,
+          child: Focus(
           autofocus: true,
           child: Scaffold(
             backgroundColor: const Color(0xffe9ecef),
@@ -197,6 +204,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
               ),
             ]),
           ),
+        ),
         ),
     );
   }
@@ -218,7 +226,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
     (cmdLabel('C', shift: true), 'Show / hide comments'),
     (cmdLabel('H', shift: true), 'Show hidden posts as slim bars / leave them out'),
     (cmdLabel('C'), 'Copy selected text'),
-    (backLabel, 'Back to the library'),
+    ('$backLabel  $forwardLabel  mouse ◀ ▶', 'Back / forward (search results, jumps, documents); Back from the first place goes to the library'),
     (cmdLabel('/'), 'This list'),
   ];
 
@@ -235,15 +243,31 @@ class _ViewerScreenState extends State<ViewerScreen> {
 
   Widget _toolbar(int total) {
     final theme = Theme.of(context);
+    final back = s.navBack.lastOrNull, fwd = s.navForward.lastOrNull;
+    const gap = SizedBox(width: 4);
+    Widget sep() => const Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: SizedBox(height: 24, child: VerticalDivider(width: 1)));
     return Material(
       color: theme.colorScheme.surface,
       child: SizedBox(
-        height: 52,
+        height: 56,
         child: Row(children: [
-          const SizedBox(width: 6),
-          IconButton(tooltip: withKey('Back to the library', backLabel), onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back)),
+          const SizedBox(width: 10),
+          IconButton(tooltip: 'Library', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.home_outlined)),
+          gap,
+          IconButton(
+            tooltip: withKey(back == null ? 'Back to the library' : 'Back to ${s.describe(back)}', backLabel),
+            onPressed: _back,
+            icon: const Icon(Icons.arrow_back),
+          ),
+          gap,
+          IconButton(
+            tooltip: withKey(fwd == null ? 'Forward' : 'Forward to ${s.describe(fwd)}', forwardLabel),
+            onPressed: fwd == null ? null : _forward,
+            icon: const Icon(Icons.arrow_forward),
+          ),
+          sep(),
           ToggleIconButton(on: _sidebar, icon: Icons.view_sidebar_outlined, tooltip: withKey('Sidebar', cmdLabel('S', alt: true)), onPressed: () => setState(() => _sidebar = !_sidebar)),
-          const SizedBox(width: 6),
+          const SizedBox(width: 10),
           Flexible(
             child: Text(
               [s.meta.owner ?? 'Google+', if (s.doc != null) s.doc!.title].join('  ·  '),
@@ -257,13 +281,21 @@ class _ViewerScreenState extends State<ViewerScreen> {
             const SizedBox(width: 12),
           ],
           IconButton(tooltip: withKey('Previous page', '←'), onPressed: () => _step(-1), icon: const Icon(Icons.keyboard_arrow_up)),
-          Tooltip(message: withKey('Go to page', cmdLabel('G')), child: _PageField(current: s.currentPage, total: total, focus: _pageFocus, onSubmit: (p) => _goTo(p))),
+          gap,
+          Tooltip(
+            message: withKey('Go to page', cmdLabel('G')),
+            child: _PageField(current: s.currentPage, total: total, focus: _pageFocus, onSubmit: (p) {
+              s.recordJump();
+              _goTo(p);
+            }),
+          ),
+          gap,
           IconButton(tooltip: withKey('Next page', '→'), onPressed: () => _step(1), icon: const Icon(Icons.keyboard_arrow_down)),
-          const SizedBox(width: 8),
+          sep(),
           // Two buttons, the current view highlighted: no guessing what a click does.
           SegmentedButton<bool>(
             showSelectedIcon: false,
-            style: const ButtonStyle(visualDensity: VisualDensity.compact, padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6))),
+            style: const ButtonStyle(visualDensity: VisualDensity.compact, padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8))),
             segments: [
               ButtonSegment(value: false, tooltip: withKey('One page', cmdLabel('1')), icon: const Icon(Icons.crop_portrait, size: 18)),
               ButtonSegment(value: true, tooltip: withKey('Two pages side by side', cmdLabel('2')), icon: const Icon(Icons.auto_stories_outlined, size: 18)),
@@ -271,46 +303,86 @@ class _ViewerScreenState extends State<ViewerScreen> {
             selected: {s.dualPage},
             onSelectionChanged: (v) => _setDual(v.first),
           ),
+          sep(),
           IconButton(tooltip: withKey('Zoom out', cmdLabel('−')), onPressed: () => s.setZoom(_scale / 1.15), icon: const Icon(Icons.remove)),
           SizedBox(
             width: 72,
             child: Tooltip(
               message: s.fitWidth ? 'Fitting the page width — click to keep this zoom' : withKey('Click to fit the page width', cmdLabel('0')),
               child: TextButton(
-              style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
-              onPressed: () => s.setZoom(_scale, fit: !s.fitWidth),
-              child: Text(s.fitWidth ? 'Fit' : '${(_scale * 100).round()}%', maxLines: 1, softWrap: false, overflow: TextOverflow.visible),
+                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
+                onPressed: () => s.setZoom(_scale, fit: !s.fitWidth),
+                child: Text(s.fitWidth ? 'Fit' : '${(_scale * 100).round()}%', maxLines: 1, softWrap: false, overflow: TextOverflow.visible),
               ),
             ),
           ),
           IconButton(tooltip: withKey('Zoom in', cmdLabel('+')), onPressed: () => s.setZoom(_scale * 1.15), icon: const Icon(Icons.add)),
-          const SizedBox(width: 8),
+          sep(),
           ToggleIconButton(
             on: s.showHidden,
             icon: Icons.visibility_off_outlined,
             tooltip: withKey('Show hidden posts as slim bars', cmdLabel('H', shift: true)),
             onPressed: () => s.setShowHidden(!s.showHidden),
           ),
+          gap,
           ToggleIconButton(
             on: s.options.showComments,
             icon: Icons.chat_outlined,
             tooltip: withKey('Show comments', cmdLabel('C', shift: true)),
             onPressed: () => s.setShowComments(!s.options.showComments),
           ),
+          sep(),
           IconButton(tooltip: withKey('Search by content or person', cmdLabel('F')), onPressed: () => _openSearch(), icon: const Icon(Icons.manage_search)),
+          gap,
           IconButton(tooltip: withKey('Statistics', cmdLabel('I')), onPressed: _stats, icon: const Icon(Icons.insights_outlined)),
+          sep(),
           IconButton(tooltip: withKey('View options', cmdLabel(',')), onPressed: _options, icon: const Icon(Icons.tune)),
+          gap,
           IconButton(tooltip: withKey('Print', cmdLabel('P')), onPressed: _print, icon: const Icon(Icons.print_outlined)),
+          gap,
           IconButton(tooltip: withKey('Keyboard shortcuts', cmdLabel('/')), onPressed: _help, icon: const Icon(Icons.keyboard_outlined)),
-          const SizedBox(width: 4),
+          const SizedBox(width: 12),
           Tooltip(
             message: withKey('Export PDF', cmdLabel('E')),
             child: FilledButton.tonalIcon(onPressed: _export, icon: const Icon(Icons.picture_as_pdf_outlined, size: 18), label: const Text('Export PDF')),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
         ]),
       ),
     );
+  }
+
+  // ---- Back / Forward --------------------------------------------------------
+
+  /// Back: the last place left by a jump; with none left, the library.
+  void _back() {
+    final e = s.takeBack(s.here);
+    if (e == null) {
+      Navigator.of(context).maybePop();
+      return;
+    }
+    _show(e);
+  }
+
+  void _forward() {
+    final e = s.takeForward(s.here);
+    if (e != null) _show(e);
+  }
+
+  Future<void> _show(NavEntry e) async {
+    switch (e) {
+      case PageEntry p:
+        await s.showPage(p);
+      case SearchEntry q:
+        await _pushSearch(SearchScreen(session: s, restore: q));
+    }
+  }
+
+  /// Opens a search screen; when it closes with a place to go (Back or
+  /// Forward from inside it), goes there.
+  Future<void> _pushSearch(SearchScreen screen) async {
+    final next = await Navigator.of(context).push<NavEntry>(MaterialPageRoute(builder: (_) => screen));
+    if (next != null && mounted) await _show(next);
   }
 
   Widget _sidebarPanel() {
@@ -351,7 +423,11 @@ class _ViewerScreenState extends State<ViewerScreen> {
           leading: Icon(_iconFor(f), size: 20),
           title: Text(f.title, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text(f.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-          onTap: () => s.openDoc(i),
+          onTap: () {
+            if (i == s.docIndex) return;
+            s.recordJump();
+            s.openDoc(i);
+          },
         );
       },
     );
@@ -384,7 +460,10 @@ class _ViewerScreenState extends State<ViewerScreen> {
           contentPadding: EdgeInsets.only(left: 16 + e.level * 18.0, right: 16),
           title: Text(e.label, style: e.level == 0 ? const TextStyle(fontWeight: FontWeight.w600) : null),
           trailing: Text('${e.page + 1}', style: Theme.of(context).textTheme.bodySmall),
-          onTap: () => _goTo(e.page),
+          onTap: () {
+            s.recordJump();
+            _goTo(e.page);
+          },
         );
       },
     );

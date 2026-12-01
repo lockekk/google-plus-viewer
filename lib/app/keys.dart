@@ -3,6 +3,7 @@
 
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -18,8 +19,34 @@ Map<ShortcutActivator, VoidCallback> backKeys(VoidCallback f) => {
       if (!_mac) const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): f,
     };
 
+/// Forward: ⌘] on macOS; Ctrl+] and Alt+→ on Linux and Windows.
+Map<ShortcutActivator, VoidCallback> forwardKeys(VoidCallback f) => {
+      cmd(LogicalKeyboardKey.bracketRight): f,
+      if (!_mac) const SingleActivator(LogicalKeyboardKey.arrowRight, alt: true): f,
+    };
+
 /// "⌘[" or "Alt+←".
 String get backLabel => _mac ? '⌘[' : 'Alt+←';
+
+/// "⌘]" or "Alt+→".
+String get forwardLabel => _mac ? '⌘]' : 'Alt+→';
+
+/// Calls [back] / [forward] for the mouse's back and forward side buttons.
+class MouseNavButtons extends StatelessWidget {
+  const MouseNavButtons({super.key, required this.back, required this.forward, required this.child});
+  final VoidCallback back;
+  final VoidCallback forward;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (e) {
+          if (e.buttons & kBackMouseButton != 0) back();
+          if (e.buttons & kForwardMouseButton != 0) forward();
+        },
+        child: child,
+      );
+}
 
 /// Zoom in and out: the = / + key (with or without Shift) and the keypad.
 Map<ShortcutActivator, VoidCallback> zoomKeys(VoidCallback zoomIn, VoidCallback zoomOut) => {

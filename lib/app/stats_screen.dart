@@ -195,7 +195,7 @@ class _StatsScreenState extends State<StatsScreen> {
         const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop(),
         cmd(LogicalKeyboardKey.slash): () => showShortcutHelp(context, 'Statistics', _keys),
       },
-      child: Focus(autofocus: true, child: Scaffold(
+      child: MouseNavButtons(back: () => Navigator.of(context).maybePop(), forward: () {}, child: Focus(autofocus: true, child: Scaffold(
       backgroundColor: const Color(0xfff3f5f7),
       appBar: AppBar(
         title: Text('Statistics · ${s.meta.owner ?? 'Google+'}'),
@@ -289,7 +289,7 @@ class _StatsScreenState extends State<StatsScreen> {
                 );
               },
             ),
-    )),
+    ))),
     );
   }
 

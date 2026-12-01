@@ -11,6 +11,11 @@
 //   png <path>       save the whole statistics page as a PNG
 //   search [text]    open the search screen (and search for text)
 //   dual [off]       two pages side by side (or one)
+//   nav [forward]    viewer Back (or Forward)
+//   result <n>       open the n-th result row in the search screen
+//   snav [forward]   search screen Back (or Forward)
+//   unfold           search screen: unfold all
+//   sscroll <px>     scroll the search results
 
 import 'dart:async';
 import 'dart:io';

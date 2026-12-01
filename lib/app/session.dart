@@ -18,6 +18,33 @@ import '../viewer/blocks.dart';
 import '../viewer/paginator.dart';
 import '../viewer/style.dart';
 
+/// A place Back and Forward can return to.
+sealed class NavEntry {
+  const NavEntry();
+}
+
+/// A page of a document in the viewer.
+class PageEntry extends NavEntry {
+  const PageEntry(this.doc, this.page);
+  final int doc;
+  final int page;
+}
+
+/// The search screen as it was: query, results, folding and scroll.
+class SearchEntry extends NavEntry {
+  const SearchEntry({required this.text, required this.by, this.from, this.to, required this.order, required this.ran, this.unfolded = const {}, this.scroll = 0});
+  final String text;
+  final SearchBy by;
+  final DateTime? from;
+  final DateTime? to;
+  final SearchOrder order;
+
+  /// Whether results were showing (else only the form is restored).
+  final bool ran;
+  final Set<String> unfolded;
+  final double scroll;
+}
+
 class ArchiveSession extends ChangeNotifier {
   ArchiveSession({required this.meta, required this.scan, required this.library})
       : media = LibraryMediaStore(library.filesDirOf(meta.id));
@@ -39,6 +66,12 @@ class ArchiveSession extends ChangeNotifier {
 
   /// Past searches, newest first.
   List<SearchQuery> searchHistory = [];
+
+  /// Back and Forward, like a browser: places left by a jump (opening search,
+  /// clicking a result or a name, switching documents, the outline, go to
+  /// page). Scrolling and paging aren't recorded.
+  final List<NavEntry> navBack = [];
+  final List<NavEntry> navForward = [];
   bool showHidden = true;
   double zoom = 1.25;
   bool fitWidth = true;
@@ -197,6 +230,56 @@ class ArchiveSession extends ChangeNotifier {
 
   bool isHidden(String id) => hidden.contains(id);
 
+  /// Where the viewer is now.
+  PageEntry get here => PageEntry(docIndex, currentPage);
+
+  /// Records [e] (default: the current page) before a jump, and drops the
+  /// forward history, as a browser does when a link is followed.
+  void recordJump([NavEntry? e]) {
+    e ??= here;
+    final last = navBack.lastOrNull;
+    final same = e is PageEntry && last is PageEntry && last.doc == e.doc && last.page == e.page;
+    if (!same) navBack.add(e);
+    if (navBack.length > 200) navBack.removeAt(0);
+    navForward.clear();
+    notifyListeners();
+  }
+
+  /// Steps back: returns the place to show and remembers [current] for
+  /// Forward. Null when there is nothing to go back to.
+  NavEntry? takeBack(NavEntry current) {
+    if (navBack.isEmpty) return null;
+    navForward.add(current);
+    final e = navBack.removeLast();
+    notifyListeners();
+    return e;
+  }
+
+  /// Steps forward, remembering [current] for Back.
+  NavEntry? takeForward(NavEntry current) {
+    if (navForward.isEmpty) return null;
+    navBack.add(current);
+    final e = navForward.removeLast();
+    notifyListeners();
+    return e;
+  }
+
+  /// Shows a recorded page.
+  Future<void> showPage(PageEntry e) async {
+    if (e.doc != docIndex) {
+      await openDoc(e.doc, page: e.page);
+    } else {
+      pendingPage = e.page;
+      notifyListeners();
+    }
+  }
+
+  /// A short description for Back/Forward tooltips.
+  String describe(NavEntry e) => switch (e) {
+        PageEntry p => 'page ${p.page + 1} of ${p.doc < plan.files.length ? plan.files[p.doc].title : 'a document'}',
+        SearchEntry q => q.text.isEmpty ? 'search' : 'search “${q.text}”',
+      };
+
   bool isDeleted(String archivePath) => deletedMedia.contains(archivePath);
 
   /// Runs a search and puts it at the top of the history (once).
@@ -278,8 +361,10 @@ class ArchiveSession extends ChangeNotifier {
     }).toList();
   }
 
-  /// Finds the document and page of an item, opening it.
-  Future<void> jumpToItem(String id) async {
+  /// Finds the document and page of an item, opening it. Records the
+  /// current page for Back unless [record] is false.
+  Future<void> jumpToItem(String id, {bool record = true}) async {
+    if (record) recordJump();
     for (var i = 0; i < plan.files.length; i++) {
       if (plan.files[i].items.any((x) => x.id == id)) {
         if (i == docIndex && pagination != null) {

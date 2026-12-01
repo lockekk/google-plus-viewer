@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../core/model.dart';
 import '../core/search.dart';
 import '../viewer/media_tiles.dart' show openUrl;
+import 'dev_harness.dart';
 import 'keys.dart';
 import 'session.dart';
 
@@ -24,9 +25,12 @@ String _when(DateTime t) {
 }
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key, required this.session, this.initial, this.person = false});
+  const SearchScreen({super.key, required this.session, this.initial, this.person = false, this.restore});
   final ArchiveSession session;
   final String? initial;
+
+  /// Reopens a search as it was (Back or Forward).
+  final SearchEntry? restore;
 
   /// Start in person mode (clicking a name in the viewer).
   final bool person;
@@ -38,9 +42,10 @@ class _SearchScreenState extends State<SearchScreen> {
   ArchiveSession get s => widget.session;
   late final _text = TextEditingController(text: widget.initial ?? '');
   // Esc leaves the screen even while typing (the text field would keep it).
+  final _resultsScroll = ScrollController();
   late final _focus = FocusNode(onKeyEvent: (_, e) {
     if (e is KeyDownEvent && e.logicalKey == LogicalKeyboardKey.escape) {
-      Navigator.of(context).maybePop();
+      _navBack();
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
@@ -91,7 +96,31 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   void initState() {
     super.initState();
-    if (_text.text.trim().isNotEmpty) {
+    final h = DevHarness.instance.handlers;
+    h['result'] = (a) {
+      final g = groups[(int.tryParse(a) ?? 1) - 1];
+      _open(g.lead);
+    };
+    h['snav'] = (a) => a == 'forward' ? _navForward() : _navBack();
+    h['unfold'] = (_) => _unfoldAll();
+    h['sscroll'] = (a) => _resultsScroll.jumpTo(double.tryParse(a) ?? 0);
+    final r = widget.restore;
+    if (r != null) {
+      _text.text = r.text;
+      by = r.by;
+      order = r.order;
+      range = r.from == null && r.to == null ? null : DateTimeRange(start: r.from ?? bounds.$1, end: r.to ?? bounds.$2);
+      if (r.ran && r.text.trim().isNotEmpty) {
+        final q = SearchQuery(text: r.text, by: r.by, from: r.from, to: r.to, order: r.order);
+        _setHits(runSearch(s.scan.items, q));
+        current = q;
+        unfolded.addAll(r.unfolded);
+        // Back where the list was scrolled to.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_resultsScroll.hasClients) _resultsScroll.jumpTo(r.scroll.clamp(0, _resultsScroll.position.maxScrollExtent));
+        });
+      }
+    } else if (_text.text.trim().isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _run());
     } else if (s.searchHistory.isNotEmpty) {
       _show(s.searchHistory.first);
@@ -102,6 +131,7 @@ class _SearchScreenState extends State<SearchScreen> {
   void dispose() {
     _text.dispose();
     _focus.dispose();
+    _resultsScroll.dispose();
     super.dispose();
   }
 
@@ -141,9 +171,34 @@ class _SearchScreenState extends State<SearchScreen> {
     if (r != null) setState(() => range = r);
   }
 
+  /// This screen as it is now, for Back and Forward.
+  SearchEntry _snapshot() => SearchEntry(
+        text: current?.text ?? _text.text,
+        by: current?.by ?? by,
+        from: current?.from ?? range?.start,
+        to: current?.to ?? range?.end,
+        order: current?.order ?? order,
+        ran: current != null,
+        unfolded: Set.of(unfolded),
+        scroll: _resultsScroll.hasClients ? _resultsScroll.offset : 0,
+      );
+
   void _open(SearchHit h) {
+    // Back from the post returns here, results and all.
+    s.recordJump(_snapshot());
     Navigator.of(context).pop();
-    s.jumpToItem(h.item.id);
+    s.jumpToItem(h.item.id, record: false);
+  }
+
+  /// Back: to where search was opened from (or the place before that).
+  void _navBack() {
+    final e = s.takeBack(_snapshot());
+    Navigator.of(context).pop(e);
+  }
+
+  void _navForward() {
+    final e = s.takeForward(_snapshot());
+    if (e != null) Navigator.of(context).pop(e);
   }
 
   void _foldAll() => setState(unfolded.clear);
@@ -159,7 +214,8 @@ class _SearchScreenState extends State<SearchScreen> {
     (cmdLabel(']', alt: true), 'Unfold all'),
     (cmdLabel('[', alt: true), 'Fold all'),
     (cmdLabel('C'), 'Copy selected text'),
-    ('Esc  $backLabel', 'Back to the viewer'),
+    ('Esc  $backLabel  mouse ◀', 'Back to where search was opened'),
+    ('$forwardLabel  mouse ▶', 'Forward (to the result you came back from)'),
     (cmdLabel('/'), 'This list'),
   ];
 
@@ -175,13 +231,30 @@ class _SearchScreenState extends State<SearchScreen> {
         cmd(LogicalKeyboardKey.keyD, shift: true): _clearRange,
         cmd(LogicalKeyboardKey.bracketRight, alt: true): _unfoldAll,
         cmd(LogicalKeyboardKey.bracketLeft, alt: true): _foldAll,
-        ...backKeys(() => Navigator.of(context).maybePop()),
-        const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop(),
+        ...backKeys(_navBack),
+        ...forwardKeys(_navForward),
+        const SingleActivator(LogicalKeyboardKey.escape): _navBack,
         cmd(LogicalKeyboardKey.slash): () => showShortcutHelp(context, 'Search', _keys),
       },
-      child: Focus(child: Scaffold(
+      child: MouseNavButtons(back: _navBack, forward: _navForward, child: Focus(child: Scaffold(
       appBar: AppBar(
-        title: Text('Search · ${s.meta.owner ?? 'Google+'}'),
+        automaticallyImplyLeading: false,
+        titleSpacing: 8,
+        title: Row(children: [
+          IconButton(
+            tooltip: withKey(s.navBack.isEmpty ? 'Back to the viewer' : 'Back to ${s.describe(s.navBack.last)}', backLabel),
+            onPressed: _navBack,
+            icon: const Icon(Icons.arrow_back),
+          ),
+          const SizedBox(width: 4),
+          IconButton(
+            tooltip: withKey(s.navForward.isEmpty ? 'Forward' : 'Forward to ${s.describe(s.navForward.last)}', forwardLabel),
+            onPressed: s.navForward.isEmpty ? null : _navForward,
+            icon: const Icon(Icons.arrow_forward),
+          ),
+          const SizedBox(width: 12),
+          Flexible(child: Text('Search · ${s.meta.owner ?? 'Google+'}', overflow: TextOverflow.ellipsis)),
+        ]),
         actions: [
           if (_anyFoldable) ...[
             Tooltip(
@@ -239,7 +312,7 @@ class _SearchScreenState extends State<SearchScreen> {
           ]),
         ),
       ]),
-    )),
+    ))),
     );
   }
 
@@ -427,6 +500,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     }
                   }
                   return ListView.separated(
+                    controller: _resultsScroll,
                     itemCount: rows.length,
                     separatorBuilder: (_, _) => const Divider(height: 1),
                     itemBuilder: (_, i) => _row(rows[i].$1, rows[i].$2, rows[i].$3, q, words, t),
