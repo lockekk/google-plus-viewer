@@ -62,7 +62,7 @@ Architecture: $arch
 Installed-Size: $size
 Depends: $depends
 Maintainer: Locke Huang
-Homepage: https://github.com/lockekk/googleplug2pdf
+Homepage: https://github.com/lockekk/google-plus-viewer
 Description: Google+ Archive Viewer
  Read, search, print and export a Google Takeout export of Google+:
  paged viewer with photos, GIFs and videos, statistics, search by
