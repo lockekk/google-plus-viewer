@@ -421,14 +421,15 @@ class _ViewerScreenState extends State<ViewerScreen> {
             gap,
             IconButton(tooltip: withKey(tr.print, cmdLabel('P')), onPressed: _print, icon: const Icon(Icons.print_outlined)),
           ],
-          gap,
-          const PreferencesButton(),
           const SizedBox(width: 12),
           Tooltip(
             message: withKey(tr.exportPdf, cmdLabel('E')),
             child: FilledButton.tonalIcon(onPressed: _export, icon: const Icon(Icons.picture_as_pdf_outlined, size: 18), label: Text(tr.exportPdf)),
           ),
-          const SizedBox(width: 14),
+          // Preferences, rightmost on every screen.
+          const SizedBox(width: 6),
+          const PreferencesButton(),
+          const SizedBox(width: 10),
         ]),
       ),
     );

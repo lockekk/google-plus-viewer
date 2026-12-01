@@ -220,9 +220,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   Text(tr.homeTagline, style: t.bodyLarge?.copyWith(color: cs.onSurfaceVariant)),
                 ]),
               ),
-              _languageMenu(),
-              const PreferencesButton(),
-              const SizedBox(width: 10),
               Tooltip(
                 message: withKey(tr.homeImportFolderTip, cmdLabel('O', shift: true)),
                 child: OutlinedButton.icon(onPressed: _pickFolder, icon: const Icon(Icons.folder_open_outlined), label: Text(tr.homeImportFolder)),
@@ -232,6 +229,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 message: withKey(tr.homeImportZipsTip, cmdLabel('O')),
                 child: FilledButton.icon(onPressed: _pickZips, icon: const Icon(Icons.add), label: Text(tr.homeImportZips)),
               ),
+              // Language, theme and the rest are in Preferences.
+              const SizedBox(width: 6),
+              const PreferencesButton(),
             ]),
             const SizedBox(height: 28),
             if (archives.isEmpty)
@@ -297,18 +297,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-
-  /// The language menu (简体中文 by default).
-  Widget _languageMenu() => PopupMenuButton<String>(
-        tooltip: tr.language,
-        initialValue: languageCode,
-        onSelected: (c) => App.setLanguage(c),
-        itemBuilder: (_) => [for (final e in languages.entries) CheckedPopupMenuItem(value: e.key, checked: e.key == languageCode, child: Text(e.value))],
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.translate, size: 18), const SizedBox(width: 6), Text(languages[languageCode]!)]),
-        ),
-      );
 
   Widget _card(ArchiveMeta m) {
     final t = Theme.of(context).textTheme;
