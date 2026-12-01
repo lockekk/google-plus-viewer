@@ -29,7 +29,7 @@ fi
 bundle="build/linux/x64/release/bundle"
 [[ -x "$bundle/googleplug2pdf" ]] || { echo "No build at $bundle" >&2; exit 1; }
 
-if ! ldconfig -p | grep -q 'libmpv\.so\.[12]'; then
+if ! { command -v ldconfig >/dev/null && ldconfig -p || /sbin/ldconfig -p; } 2>/dev/null | grep -q 'libmpv\.so\.[12]'; then
   echo "Warning: libmpv is not installed here (sudo apt install libmpv2); the AppImage still needs it on the PC that runs it." >&2
 fi
 
@@ -60,7 +60,16 @@ cat > "$appdir/AppRun" <<'EOF'
 #!/bin/sh
 # Starts Google+ Archive Viewer from inside the AppImage.
 HERE="$(dirname "$(readlink -f "$0")")"
-if ! ldconfig -p 2>/dev/null | grep -q 'libmpv\.so\.[12]'; then
+# ldconfig is in /sbin, which isn't on a normal user's PATH on Debian.
+LDCONFIG="$(command -v ldconfig || ls /sbin/ldconfig /usr/sbin/ldconfig 2>/dev/null | head -n1)"
+have_mpv() {
+  if [ -n "$LDCONFIG" ]; then
+    "$LDCONFIG" -p 2>/dev/null | grep -q 'libmpv\.so\.[12]'
+  else
+    ls /usr/lib/libmpv.so.[12]* /usr/lib/*/libmpv.so.[12]* /usr/lib64/libmpv.so.[12]* >/dev/null 2>&1
+  fi
+}
+if ! have_mpv; then
   msg="Google+ Archive Viewer needs libmpv for video playback.
 
 Install it, then start the app again:
