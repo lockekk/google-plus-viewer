@@ -165,9 +165,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
         const SingleActivator(LogicalKeyboardKey.end): () => _goTo(1 << 30),
         cmd(LogicalKeyboardKey.arrowUp): () => _goTo(0),
         cmd(LogicalKeyboardKey.arrowDown): () => _goTo(1 << 30),
-        cmd(LogicalKeyboardKey.equal): () => s.setZoom(_scale * 1.15),
-        cmd(LogicalKeyboardKey.equal, shift: true): () => s.setZoom(_scale * 1.15),
-        cmd(LogicalKeyboardKey.minus): () => s.setZoom(_scale / 1.15),
+        ...zoomKeys(() => s.setZoom(_scale * 1.15), () => s.setZoom(_scale / 1.15)),
         cmd(LogicalKeyboardKey.digit0): () => s.setZoom(_scale, fit: true),
         cmd(LogicalKeyboardKey.digit1): () => _setDual(false),
         cmd(LogicalKeyboardKey.digit2): () => _setDual(true),
@@ -180,7 +178,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
         cmd(LogicalKeyboardKey.keyS, alt: true): () => setState(() => _sidebar = !_sidebar),
         cmd(LogicalKeyboardKey.keyC, shift: true): () => s.setShowComments(!s.options.showComments),
         cmd(LogicalKeyboardKey.keyH, shift: true): () => s.setShowHidden(!s.showHidden),
-        cmd(LogicalKeyboardKey.bracketLeft): () => Navigator.of(context).maybePop(),
+        ...backKeys(() => Navigator.of(context).maybePop()),
         cmd(LogicalKeyboardKey.slash): _help,
       },
         child: Focus(
@@ -220,7 +218,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
     (cmdLabel('C', shift: true), 'Show / hide comments'),
     (cmdLabel('H', shift: true), 'Show hidden posts as slim bars / leave them out'),
     (cmdLabel('C'), 'Copy selected text'),
-    (cmdLabel('['), 'Back to the library'),
+    (backLabel, 'Back to the library'),
     (cmdLabel('/'), 'This list'),
   ];
 
@@ -243,7 +241,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
         height: 52,
         child: Row(children: [
           const SizedBox(width: 6),
-          IconButton(tooltip: withKey('Back to the library', cmdLabel('[')), onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back)),
+          IconButton(tooltip: withKey('Back to the library', backLabel), onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back)),
           ToggleIconButton(on: _sidebar, icon: Icons.view_sidebar_outlined, tooltip: withKey('Sidebar', cmdLabel('S', alt: true)), onPressed: () => setState(() => _sidebar = !_sidebar)),
           const SizedBox(width: 6),
           Flexible(

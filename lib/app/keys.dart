@@ -12,6 +12,26 @@ final bool _mac = Platform.isMacOS;
 SingleActivator cmd(LogicalKeyboardKey key, {bool shift = false, bool alt = false}) =>
     SingleActivator(key, meta: _mac, control: !_mac, shift: shift, alt: alt);
 
+/// Back: ⌘[ on macOS; Ctrl+[ and Alt+← (the usual one) on Linux and Windows.
+Map<ShortcutActivator, VoidCallback> backKeys(VoidCallback f) => {
+      cmd(LogicalKeyboardKey.bracketLeft): f,
+      if (!_mac) const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): f,
+    };
+
+/// "⌘[" or "Alt+←".
+String get backLabel => _mac ? '⌘[' : 'Alt+←';
+
+/// Zoom in and out: the = / + key (with or without Shift) and the keypad.
+Map<ShortcutActivator, VoidCallback> zoomKeys(VoidCallback zoomIn, VoidCallback zoomOut) => {
+      cmd(LogicalKeyboardKey.equal): zoomIn,
+      cmd(LogicalKeyboardKey.equal, shift: true): zoomIn,
+      cmd(LogicalKeyboardKey.add): zoomIn,
+      cmd(LogicalKeyboardKey.add, shift: true): zoomIn,
+      cmd(LogicalKeyboardKey.numpadAdd): zoomIn,
+      cmd(LogicalKeyboardKey.minus): zoomOut,
+      cmd(LogicalKeyboardKey.numpadSubtract): zoomOut,
+    };
+
 /// How a [cmd] shortcut is written: "⌥⇧⌘P" or "Ctrl+Alt+Shift+P".
 String cmdLabel(String key, {bool shift = false, bool alt = false}) =>
     _mac ? '${alt ? '⌥' : ''}${shift ? '⇧' : ''}⌘$key' : 'Ctrl+${alt ? 'Alt+' : ''}${shift ? 'Shift+' : ''}$key';

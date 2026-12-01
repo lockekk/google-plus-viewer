@@ -180,7 +180,7 @@ class _StatsScreenState extends State<StatsScreen> {
   static final _keys = <KeyHelp>[
     ('${cmdLabel('E')}  ${cmdLabel('S')}', 'Save the whole page as a PNG image'),
     (cmdLabel('C'), 'Copy selected text'),
-    ('Esc  ${cmdLabel('[')}', 'Back to the viewer'),
+    ('Esc  $backLabel', 'Back to the viewer'),
     (cmdLabel('/'), 'This list'),
   ];
 
@@ -191,7 +191,7 @@ class _StatsScreenState extends State<StatsScreen> {
       bindings: {
         cmd(LogicalKeyboardKey.keyE): () => _saving ? null : _exportPng(),
         cmd(LogicalKeyboardKey.keyS): () => _saving ? null : _exportPng(),
-        cmd(LogicalKeyboardKey.bracketLeft): () => Navigator.of(context).maybePop(),
+        ...backKeys(() => Navigator.of(context).maybePop()),
         const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop(),
         cmd(LogicalKeyboardKey.slash): () => showShortcutHelp(context, 'Statistics', _keys),
       },

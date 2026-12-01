@@ -93,7 +93,7 @@ class _LightboxState extends State<Lightbox> {
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.pop(context),
-        cmd(LogicalKeyboardKey.bracketLeft): () => Navigator.pop(context),
+        ...backKeys(() => Navigator.pop(context)),
         const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _go(-1),
         const SingleActivator(LogicalKeyboardKey.arrowRight): () => _go(1),
         const SingleActivator(LogicalKeyboardKey.home): () => _go(-_media.length),

@@ -152,7 +152,7 @@ class _SearchScreenState extends State<SearchScreen> {
     (cmdLabel(']', alt: true), 'Unfold all'),
     (cmdLabel('[', alt: true), 'Fold all'),
     (cmdLabel('C'), 'Copy selected text'),
-    ('Esc  ${cmdLabel('[')}', 'Back to the viewer'),
+    ('Esc  $backLabel', 'Back to the viewer'),
     (cmdLabel('/'), 'This list'),
   ];
 
@@ -168,7 +168,7 @@ class _SearchScreenState extends State<SearchScreen> {
         cmd(LogicalKeyboardKey.keyD, shift: true): _clearRange,
         cmd(LogicalKeyboardKey.bracketRight, alt: true): _unfoldAll,
         cmd(LogicalKeyboardKey.bracketLeft, alt: true): _foldAll,
-        cmd(LogicalKeyboardKey.bracketLeft): () => Navigator.of(context).maybePop(),
+        ...backKeys(() => Navigator.of(context).maybePop()),
         const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop(),
         cmd(LogicalKeyboardKey.slash): () => showShortcutHelp(context, 'Search', _keys),
       },
