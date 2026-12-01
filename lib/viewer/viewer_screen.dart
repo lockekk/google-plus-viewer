@@ -210,10 +210,11 @@ class _ViewerScreenState extends State<ViewerScreen> {
           const SizedBox(width: 8),
           IconButton(tooltip: 'Zoom out', onPressed: () => s.setZoom(_scale / 1.15), icon: const Icon(Icons.remove)),
           SizedBox(
-            width: 58,
+            width: 72,
             child: TextButton(
+              style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
               onPressed: () => s.setZoom(_scale, fit: !s.fitWidth),
-              child: Text(s.fitWidth ? 'Fit' : '${(_scale * 100).round()}%'),
+              child: Text(s.fitWidth ? 'Fit' : '${(_scale * 100).round()}%', maxLines: 1, softWrap: false, overflow: TextOverflow.visible),
             ),
           ),
           IconButton(tooltip: 'Zoom in', onPressed: () => s.setZoom(_scale * 1.15), icon: const Icon(Icons.add)),
