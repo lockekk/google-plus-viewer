@@ -9,8 +9,17 @@ class MainFlutterWindow: NSWindow {
     self.setFrame(windowFrame, display: true)
     self.title = "Google+ Archive Viewer"
     self.minSize = NSSize(width: 900, height: 600)
-    // Restore the size and place the user left the window at.
-    self.setFrameAutosaveName("ViewerWindow")
+    // Developer aid: GP2P_WINDOW=1600x1000 opens at that content size (for
+    // screenshots) and leaves the saved size alone. Otherwise restore the
+    // size and place the user left the window at.
+    let dev = ProcessInfo.processInfo.environment["GP2P_WINDOW"]?.split(separator: "x").compactMap { Double($0) }
+    if let d = dev, d.count == 2 {
+      self.isRestorable = false
+      self.setContentSize(NSSize(width: d[0], height: d[1]))
+      self.center()
+    } else {
+      self.setFrameAutosaveName("ViewerWindow")
+    }
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 

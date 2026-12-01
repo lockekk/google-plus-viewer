@@ -20,6 +20,8 @@ import 'keys.dart';
 import 'session.dart';
 import '../l10n/l10n.dart';
 import '../main.dart' show App;
+import 'preferences.dart';
+import 'settings.dart';
 
 /// Made at top level so the task carries only these strings to the isolate
 /// (a closure made in a widget method would carry the widget's state).
@@ -52,15 +54,35 @@ class _HomeScreenState extends State<HomeScreen> {
     library = LibraryStore(root);
     await library!.cleanUp();
     await _refresh();
+    _offerPlace();
     DevHarness.instance.handlers['import'] = (a) => _import(a.split('|'));
     DevHarness.instance.handlers['lang'] = (a) => App.setLanguage(a);
+    DevHarness.instance.handlers['theme'] = (a) => AppSettings.instance.setThemeMode(ThemeMode.values.firstWhere((m) => m.name == a, orElse: () => ThemeMode.system));
+    DevHarness.instance.handlers['prefs'] = (a) {
+      final c = DevHarness.instance.navigator.currentContext!;
+      if (a == 'close') return Navigator.of(c).maybePop();
+      showPreferences(c);
+    };
     // Developer aid: GP2P_OPEN=1 opens the newest archive at launch.
-    if (Platform.environment['GP2P_OPEN'] == '1' && archives.isNotEmpty && mounted) await _open(archives.first);
+    if (Platform.environment['GP2P_OPEN'] == '1' && archives.isNotEmpty && mounted) {
+      await _open(archives.first);
+      return;
+    }
+    // Preference: reopen the archive read last.
+    final settings = AppSettings.instance;
+    final last = archives.where((a) => a.id == settings.lastArchive).firstOrNull;
+    if (settings.openLast && last != null && mounted) await _open(last);
   }
 
   Future<void> _refresh() async {
     final l = await library!.list();
     if (mounted) setState(() => archives = l);
+  }
+
+  /// Tells Preferences where the library is, and lets it move it.
+  void _offerPlace() {
+    LibraryPlace.root = library?.root;
+    LibraryPlace.change = _changeLocation;
   }
 
   Future<void> _changeLocation() async {
@@ -69,6 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('libraryRoot', d);
     library = LibraryStore(d);
+    _offerPlace();
     await _refresh();
   }
 
@@ -102,7 +125,14 @@ class _HomeScreenState extends State<HomeScreen> {
       final session = ArchiveSession(meta: m, scan: scan, library: library!);
       await session.load();
       if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ViewerScreen(session: session)));
+      await AppSettings.instance.setLastArchive(m.id);
+      // The library can't move while an archive is open from it.
+      LibraryPlace.change = null;
+      try {
+        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ViewerScreen(session: session)));
+      } finally {
+        _offerPlace();
+      }
       session.dispose();
     } on Object catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr.couldNotOpen(e))));
@@ -160,6 +190,7 @@ class _HomeScreenState extends State<HomeScreen> {
       (cmdLabel('O'), tr.homeImportZips),
       (cmdLabel('O', shift: true), tr.homeImportFolderKey),
       (cmdLabel('1'), tr.homeOpenFirst),
+      (cmdLabel(','), tr.prefsTitle),
       (cmdLabel('/'), tr.keysThisList),
     ];
     return CallbackShortcuts(
@@ -190,6 +221,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ]),
               ),
               _languageMenu(),
+              const PreferencesButton(),
               const SizedBox(width: 10),
               Tooltip(
                 message: withKey(tr.homeImportFolderTip, cmdLabel('O', shift: true)),
@@ -238,7 +270,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Text(tr.homeDropToImport, style: t.headlineSmall?.copyWith(color: cs.primary)),
               ),
             ),
-          if (opening) const Positioned.fill(child: ColoredBox(color: Color(0x55ffffff), child: Center(child: CircularProgressIndicator()))),
+          if (opening) Positioned.fill(child: ColoredBox(color: cs.surface.withValues(alpha: 0.35), child: const Center(child: CircularProgressIndicator()))),
         ]),
       ),
     )),

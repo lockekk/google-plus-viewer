@@ -10,6 +10,7 @@ import '../core/rich.dart';
 import 'media_tiles.dart';
 import 'style.dart';
 import '../l10n/l10n.dart';
+import '../app/settings.dart';
 
 /// What a block needs while it is on screen.
 abstract class ViewerScope {
@@ -129,11 +130,12 @@ class VText extends VBlock {
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
-/// Post text longer than this many lines is folded (when folding is on)...
-const foldOver = 20;
+/// Post text longer than this many lines is folded (when folding is on),
+/// a preference (20 by default)...
+int get foldOver => AppSettings.instance.foldOver;
 
-/// ...to its first this many lines, with "Show more" under it.
-const foldTo = 10;
+/// ...to its first half, with "Show more" under it.
+int get foldTo => foldOver ~/ 2;
 
 class BlockBuilder {
   BlockBuilder(this.st, this.o, {required this.hidden, required this.showHidden, this.folded});

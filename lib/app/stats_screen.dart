@@ -15,6 +15,7 @@ import 'import_screen.dart' show revealFile;
 import 'keys.dart';
 import 'session.dart';
 import '../l10n/l10n.dart';
+import 'preferences.dart';
 
 const _palette = [
   Color(0xff1a66d6),
@@ -42,6 +43,17 @@ String _rsvpLabel(String status) => switch (status.toLowerCase()) {
       'invited' => tr.rsvpInvited,
       _ => status,
     };
+
+// Colours that follow the theme. The screen sets [_dark] each build; the
+// chart painters read these while painting.
+bool _dark = false;
+Color get _bg => _dark ? const Color(0xff17191c) : _bg;
+Color get _cardBg => _dark ? const Color(0xff24272b) : Colors.white;
+Color get _muted => _dark ? const Color(0xffaab2bb) : _muted;
+Color get _faint => _dark ? const Color(0xff828b95) : _faint;
+Color get _line => _dark ? const Color(0xff33373c) : _line;
+Color get _heatLow => _dark ? const Color(0xff1d3557) : const Color(0xffc6dafc);
+Color get _heatHigh => _dark ? const Color(0xff8ab4f8) : const Color(0xff0b3d91);
 
 /// A chart key in the app's language: post types and audience buckets are
 /// counted under their stored English names.
@@ -191,11 +203,13 @@ class _StatsScreenState extends State<StatsScreen> {
     ('${cmdLabel('E')}  ${cmdLabel('S')}', tr.savePngKey),
     (cmdLabel('C'), tr.vkCopy),
     ('Esc  $backLabel', tr.backToViewer),
+    (cmdLabel(','), tr.prefsTitle),
     (cmdLabel('/'), tr.keysThisList),
   ];
 
   @override
   Widget build(BuildContext context) {
+    _dark = Theme.of(context).brightness == Brightness.dark;
     final t = Theme.of(context).textTheme;
     return CallbackShortcuts(
       bindings: {
@@ -206,7 +220,7 @@ class _StatsScreenState extends State<StatsScreen> {
         cmd(LogicalKeyboardKey.slash): () => showShortcutHelp(context, tr.statistics, _keys),
       },
       child: MouseNavButtons(back: () => Navigator.of(context).maybePop(), forward: () {}, child: Focus(autofocus: true, child: Scaffold(
-      backgroundColor: const Color(0xfff3f5f7),
+      backgroundColor: _bg,
       appBar: AppBar(
         title: Text(tr.statsTitle(s.meta.owner ?? 'Google+')),
         actions: [
@@ -262,6 +276,7 @@ class _StatsScreenState extends State<StatsScreen> {
               label: Text(tr.saveImage),
             ),
           ),
+          const PreferencesButton(),
           const SizedBox(width: 12),
         ],
       ),
@@ -280,7 +295,7 @@ class _StatsScreenState extends State<StatsScreen> {
                     child: RepaintBoundary(
                       key: _content,
                       child: ColoredBox(
-                        color: const Color(0xfff3f5f7),
+                        color: _bg,
                         child: Padding(
                           padding: const EdgeInsets.all(20),
                           child: Column(
@@ -421,7 +436,7 @@ class _StatsScreenState extends State<StatsScreen> {
             height: 96,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: _cardBg,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
@@ -432,9 +447,9 @@ class _StatsScreenState extends State<StatsScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   strutStyle: const StrutStyle(fontSize: 12, height: 1.3, forceStrutHeight: true),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: Color(0xff59636e),
+                    color: _muted,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -456,9 +471,9 @@ class _StatsScreenState extends State<StatsScreen> {
                   Text(
                     k.$3!,
                     strutStyle: const StrutStyle(fontSize: 11, height: 1.3, forceStrutHeight: true),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: Color(0xff8c959f),
+                      color: _faint,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -485,7 +500,7 @@ class _StatsScreenState extends State<StatsScreen> {
     double? height,
     bool actionsBelow = false,
   }) => Material(
-    color: Colors.white,
+    color: _cardBg,
     borderRadius: BorderRadius.circular(12),
     child: Padding(
       padding: const EdgeInsets.all(16),
@@ -508,9 +523,9 @@ class _StatsScreenState extends State<StatsScreen> {
                     if (sub != null)
                       Text(
                         sub,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xff8c959f),
+                          color: _faint,
                         ),
                       ),
                   ],
@@ -1010,7 +1025,7 @@ class _StatsScreenState extends State<StatsScreen> {
                                 ),
                                 decoration: BoxDecoration(
                                   color: grid[d][h] == 0
-                                      ? const Color(0xffeef1f4)
+                                      ? _line
                                       : _palette[0],
                                   shape: BoxShape.circle,
                                 ),
@@ -1183,9 +1198,9 @@ class _StatsScreenState extends State<StatsScreen> {
                         ),
                         Text(
                           '${top[i].value}  ${(100 * top[i].value / math.max(1, total)).round()}%',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xff59636e),
+                            color: _muted,
                           ),
                         ),
                       ],
@@ -1711,7 +1726,7 @@ class _StatsScreenState extends State<StatsScreen> {
           const SizedBox(height: 6),
           Text(
             tr.avgCharsByYear,
-            style: TextStyle(fontSize: 11, color: Color(0xff8c959f)),
+            style: TextStyle(fontSize: 11, color: _faint),
           ),
           const SizedBox(height: 14),
           SizedBox(
@@ -1764,7 +1779,7 @@ class _StatsScreenState extends State<StatsScreen> {
           const SizedBox(height: 6),
           Text(
             tr.postLengths,
-            style: TextStyle(fontSize: 11, color: Color(0xff8c959f)),
+            style: TextStyle(fontSize: 11, color: _faint),
           ),
         ],
       ),
@@ -1868,16 +1883,16 @@ class _StatsScreenState extends State<StatsScreen> {
                 maxY: 80,
                 borderData: FlBorderData(
                   show: true,
-                  border: Border.all(color: const Color(0xffeef1f4)),
+                  border: Border.all(color: _line),
                 ),
                 gridData: FlGridData(
                   show: true,
                   horizontalInterval: 30,
                   verticalInterval: 30,
                   getDrawingHorizontalLine: (_) =>
-                      const FlLine(color: Color(0xffeef1f4), strokeWidth: 1),
+                      FlLine(color: _line, strokeWidth: 1),
                   getDrawingVerticalLine: (_) =>
-                      const FlLine(color: Color(0xffeef1f4), strokeWidth: 1),
+                      FlLine(color: _line, strokeWidth: 1),
                 ),
                 titlesData: const FlTitlesData(show: false),
                 scatterTouchData: ScatterTouchData(
@@ -2018,7 +2033,8 @@ class _StatsScreenState extends State<StatsScreen> {
 }
 
 class _HeatPainter extends CustomPainter {
-  _HeatPainter(this.start, this.values, this.maxV, this.cell);
+  _HeatPainter(this.start, this.values, this.maxV, this.cell) : dark = _dark;
+  final bool dark;
   final DateTime start;
   final Map<int, int> values;
   final int maxV;
@@ -2034,7 +2050,7 @@ class _HeatPainter extends CustomPainter {
       final tp = TextPainter(
         text: TextSpan(
           text: labels[r],
-          style: const TextStyle(fontSize: 9, color: Color(0xff8c959f)),
+          style: TextStyle(fontSize: 9, color: _faint),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -2046,8 +2062,8 @@ class _HeatPainter extends CustomPainter {
       final col = idx ~/ 7, row = idx % 7;
       final f = e.value == 0 ? 0.0 : 0.2 + 0.8 * math.sqrt(e.value / maxV);
       p.color = e.value == 0
-          ? const Color(0xffeef1f4)
-          : Color.lerp(const Color(0xffc6dafc), const Color(0xff0b3d91), f)!;
+          ? _line
+          : Color.lerp(_heatLow, _heatHigh, f)!;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromLTWH(
@@ -2066,7 +2082,7 @@ class _HeatPainter extends CustomPainter {
         final tp = TextPainter(
           text: TextSpan(
             text: _mon(day.month),
-            style: const TextStyle(fontSize: 9, color: Color(0xff8c959f)),
+            style: TextStyle(fontSize: 9, color: _faint),
           ),
           textDirection: TextDirection.ltr,
         )..layout();
@@ -2077,5 +2093,5 @@ class _HeatPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_HeatPainter old) =>
-      old.values != values || old.cell != cell;
+      old.values != values || old.cell != cell || old.dark != dark;
 }

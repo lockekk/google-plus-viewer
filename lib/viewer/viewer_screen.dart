@@ -19,6 +19,8 @@ import 'page_sheet.dart';
 import 'paginator.dart' show Pagination;
 import 'style.dart';
 import '../l10n/l10n.dart';
+import '../app/preferences.dart';
+import '../app/settings.dart';
 
 class ViewerScreen extends StatefulWidget {
   const ViewerScreen({super.key, required this.session});
@@ -60,6 +62,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
       _sidebar = false;
     }
     _scroll.addListener(_onScroll);
+    AppSettings.instance.addListener(_settingsChanged);
     final h = DevHarness.instance.handlers;
     h['page'] = (a) => _goTo((int.tryParse(a) ?? 1) - 1);
     h['doc'] = (a) => s.openDoc((int.tryParse(a) ?? 1) - 1);
@@ -107,10 +110,19 @@ class _ViewerScreenState extends State<ViewerScreen> {
   @override
   void dispose() {
     s.removeListener(_changed);
+    AppSettings.instance.removeListener(_settingsChanged);
     _scroll.dispose();
     _search.dispose();
     _pageFocus.dispose();
     super.dispose();
+  }
+
+  /// The fold length is a preference: lay the pages out again when it changes.
+  late int _foldOver = foldOver;
+  void _settingsChanged() {
+    if (_foldOver == foldOver) return;
+    _foldOver = foldOver;
+    s.relayout();
   }
 
   void _changed() {
@@ -201,7 +213,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
         cmd(LogicalKeyboardKey.keyP): _print,
         cmd(LogicalKeyboardKey.keyE): _export,
         cmd(LogicalKeyboardKey.keyI): _stats,
-        cmd(LogicalKeyboardKey.comma): _options,
+        cmd(LogicalKeyboardKey.comma, shift: true): _options,
         cmd(LogicalKeyboardKey.keyS, alt: true): () => setState(() => _sidebar = !_sidebar),
         cmd(LogicalKeyboardKey.keyC, shift: true): () => s.setShowComments(!s.options.showComments),
         cmd(LogicalKeyboardKey.keyH, shift: true): () => s.setShowHidden(!s.showHidden),
@@ -216,7 +228,8 @@ class _ViewerScreenState extends State<ViewerScreen> {
           child: Focus(
           autofocus: true,
           child: Scaffold(
-            backgroundColor: const Color(0xffe9ecef),
+            // The desk the white pages lie on.
+            backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xff1b1d20) : const Color(0xffe9ecef),
             body: Column(children: [
               _toolbar(total),
               const Divider(height: 1),
@@ -246,7 +259,8 @@ class _ViewerScreenState extends State<ViewerScreen> {
     (cmdLabel('I'), tr.statistics),
     (cmdLabel('P'), tr.print),
     (cmdLabel('E'), tr.exportPdf),
-    (cmdLabel(','), tr.viewOptions),
+    (cmdLabel(',', shift: true), tr.viewOptions),
+    (cmdLabel(','), tr.prefsTitle),
     (cmdLabel('S', alt: true), tr.vkSidebar),
     (cmdLabel('C', shift: true), tr.vkComments),
     (cmdLabel('H', shift: true), tr.vkHidden),
@@ -398,15 +412,17 @@ class _ViewerScreenState extends State<ViewerScreen> {
               icon: const Icon(Icons.more_horiz),
               onSelected: (f) => f(),
               itemBuilder: (_) => [
-                _menuItem(Icons.tune, tr.viewOptionsMenu, cmdLabel(','), _options),
+                _menuItem(Icons.tune, tr.viewOptionsMenu, cmdLabel(',', shift: true), _options),
                 _menuItem(Icons.print_outlined, tr.printMenu, cmdLabel('P'), _print),
               ],
             )
           else ...[
-            IconButton(tooltip: withKey(tr.viewOptions, cmdLabel(',')), onPressed: _options, icon: const Icon(Icons.tune)),
+            IconButton(tooltip: withKey(tr.viewOptions, cmdLabel(',', shift: true)), onPressed: _options, icon: const Icon(Icons.tune)),
             gap,
             IconButton(tooltip: withKey(tr.print, cmdLabel('P')), onPressed: _print, icon: const Icon(Icons.print_outlined)),
           ],
+          gap,
+          const PreferencesButton(),
           const SizedBox(width: 12),
           Tooltip(
             message: withKey(tr.exportPdf, cmdLabel('E')),

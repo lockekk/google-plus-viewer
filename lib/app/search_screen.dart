@@ -11,6 +11,7 @@ import 'dev_harness.dart';
 import 'keys.dart';
 import 'session.dart';
 import '../l10n/l10n.dart';
+import 'preferences.dart';
 
 String _ymd(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
@@ -234,6 +235,7 @@ class _SearchScreenState extends State<SearchScreen> {
     (cmdLabel('C'), tr.vkCopy),
     ('Esc  $backLabel  ${tr.mouse} ◀', tr.skBack),
     ('$forwardLabel  ${tr.mouse} ▶', tr.skForward),
+    (cmdLabel(','), tr.prefsTitle),
     (cmdLabel('/'), tr.keysThisList),
   ];
 
@@ -274,6 +276,7 @@ class _SearchScreenState extends State<SearchScreen> {
           Flexible(child: Text(tr.searchTitle(s.meta.owner ?? 'Google+'), overflow: TextOverflow.ellipsis)),
         ]),
         actions: [
+          const PreferencesButton(),
           const SizedBox(width: 12),
         ],
       ),
@@ -611,7 +614,7 @@ class _SearchScreenState extends State<SearchScreen> {
         break;
       }
       if (best > i) spans.add(TextSpan(text: text.substring(i, best)));
-      spans.add(TextSpan(text: text.substring(best, best + len), style: const TextStyle(backgroundColor: Color(0xfffff176), fontWeight: FontWeight.w600)));
+      spans.add(TextSpan(text: text.substring(best, best + len), style: const TextStyle(backgroundColor: Color(0xfffff176), color: Color(0xff1d1d22), fontWeight: FontWeight.w600)));
       i = best + len;
     }
     return TextSpan(style: style, children: spans);

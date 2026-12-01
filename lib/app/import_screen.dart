@@ -231,7 +231,7 @@ class _ImportScreenState extends State<ImportScreen> {
       ],
       Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: enough ? const Color(0xffe8f0fe) : const Color(0xfffce8e6), borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: enough ? Theme.of(context).colorScheme.primaryContainer : Theme.of(context).colorScheme.errorContainer, borderRadius: BorderRadius.circular(12)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(tr.impCopiesEverything, style: t.bodyMedium),
           const SizedBox(height: 8),

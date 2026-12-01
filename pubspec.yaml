@@ -52,6 +52,7 @@ dependencies:
   desktop_drop: ^0.8.4
   flutter_localizations:
     sdk: flutter
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:

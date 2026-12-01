@@ -93,6 +93,7 @@
       }
     }
   },
+  "changeWhenClosed": "Close the archive first to move the library",
   "charactersWritten": "Characters written",
   "charsWords": "{chars} characters · about {words} words",
   "@charsWords": {
@@ -326,6 +327,15 @@
       }
     }
   },
+  "foldNote": "A folded post shows its first half and “Show more”. The fold switch on the viewer's toolbar ({key}) opens them all.",
+  "@foldNote": {
+    "placeholders": {
+      "key": {
+        "type": "Object"
+      }
+    }
+  },
+  "foldOverLabel": "Fold posts longer than",
   "followViewOptions": "Text, comments, people and audience follow the view options.",
   "forward": "Forward",
   "forwardTo": "Forward to {place}",
@@ -629,6 +639,7 @@
     }
   },
   "library": "Library",
+  "libraryFolder": "Library folder",
   "line": "Line",
   "linksOpt": "Links to the original Google+ pages",
   "longestSilence": "Longest silence",
@@ -695,6 +706,14 @@
     "placeholders": {
       "n": {
         "type": "int"
+      }
+    }
+  },
+  "nLines": "{n} lines",
+  "@nLines": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
       }
     }
   },
@@ -804,6 +823,7 @@
   "openFolder": "Open folder",
   "openInBrowser": "Open in your browser (Google+ itself closed in 2019)",
   "openInViewer": "Open in the viewer",
+  "openLast": "Open the last archive when the app starts",
   "orderComments": "Most comments",
   "orderNewest": "Newest first",
   "orderOldest": "Oldest first",
@@ -824,6 +844,7 @@
   "pResharedSub": "Who reshared your posts most",
   "pageContent": "Page content",
   "pages": "Pages",
+  "pagesStayWhite": "Auto follows your system. Archive pages stay white, like paper, in every theme.",
   "paper": "Paper",
   "paperLetter": "US Letter",
   "partOf": " (part {i} of {n})",
@@ -1007,6 +1028,7 @@
       }
     }
   },
+  "prefsTitle": "Preferences",
   "preparing": "Preparing",
   "preparingPrint": "Preparing to print",
   "prevPage": "Previous page",
@@ -1207,7 +1229,9 @@
     }
   },
   "searchesListed": "Your searches will be listed here.",
+  "secAbout": "About",
   "secActivity": "Activity",
+  "secAppearance": "Appearance",
   "secBookmarks": "+1s on websites",
   "secCircles": "Circles",
   "secCollections": "Collections",
@@ -1215,6 +1239,8 @@
   "secEvents": "Events",
   "secPhotos": "Photos not in posts",
   "secPosts": "Posts",
+  "secReading": "Reading",
+  "secStorage": "Storage",
   "sections": "Sections",
   "sharedWebsites": "Shared websites",
   "sharedWith": "Shared with",
@@ -1236,6 +1262,14 @@
         "type": "Object"
       },
       "year": {
+        "type": "Object"
+      }
+    }
+  },
+  "shortcutsHint": "Press {key} on any screen to see its keyboard shortcuts.",
+  "@shortcutsHint": {
+    "placeholders": {
+      "key": {
         "type": "Object"
       }
     }
@@ -1272,6 +1306,7 @@
   "skRange": "Choose a time range",
   "skTypeBox": "Type in the search box",
   "someone": "someone",
+  "sourceCode": "Source code",
   "splitAudience": "Audience",
   "splitBy": "Split by  ",
   "splitByLabel": "Split by",
@@ -1292,6 +1327,10 @@
   },
   "tableOfContents": "Table of contents",
   "textSize": "Text size",
+  "theme": "Theme",
+  "themeDark": "Dark",
+  "themeLight": "Light",
+  "themeSystem": "Auto",
   "thenBy": "   then by  ",
   "thenByLabel": "Then by",
   "timeAsPosted": "Time where it was posted",
@@ -1331,6 +1370,14 @@
   "undo": "Undo",
   "unfoldAll": "Unfold all",
   "untitled": "Untitled",
+  "versionLabel": "Version {v}",
+  "@versionLabel": {
+    "placeholders": {
+      "v": {
+        "type": "Object"
+      }
+    }
+  },
   "video": "Video",
   "videoLower": "video",
   "videoSize": "Video · {size}",

@@ -38,6 +38,7 @@ abstract class Strings {
   String cardImported(Object size, Object date);
   String cardSummary(Object years, Object posts, Object items);
   String categories(Object list);
+  String get changeWhenClosed;
   String get charactersWritten;
   String charsWords(Object chars, Object words);
   String get checkinsPollsLinks;
@@ -109,6 +110,8 @@ abstract class Strings {
   String get foldAll;
   String foldBack(Object n);
   String foldLong(Object n);
+  String foldNote(Object key);
+  String get foldOverLabel;
   String get followViewOptions;
   String get forward;
   String forwardTo(Object place);
@@ -196,6 +199,7 @@ abstract class Strings {
   String leaveOutHidden(Object n);
   String leftOutByOptions(Object what);
   String get library;
+  String get libraryFolder;
   String get line;
   String get linksOpt;
   String get longestSilence;
@@ -220,6 +224,7 @@ abstract class Strings {
   String get myCommentsElsewhere;
   String nDays(int n);
   String nFiles(int n);
+  String nLines(Object n);
   String nNotes(int n);
   String nPages(int n);
   String nPeople(int n);
@@ -260,6 +265,7 @@ abstract class Strings {
   String get openFolder;
   String get openInBrowser;
   String get openInViewer;
+  String get openLast;
   String get orderComments;
   String get orderNewest;
   String get orderOldest;
@@ -280,6 +286,7 @@ abstract class Strings {
   String get pResharedSub;
   String get pageContent;
   String get pages;
+  String get pagesStayWhite;
   String get paper;
   String get paperLetter;
   String partOf(Object i, Object n);
@@ -333,6 +340,7 @@ abstract class Strings {
   String get postTypesByYear;
   String postsAndCommentsOn(Object date);
   String postsInCommunity(Object n);
+  String get prefsTitle;
   String get preparing;
   String get preparingPrint;
   String get prevPage;
@@ -402,7 +410,9 @@ abstract class Strings {
   String searchPersonTip(Object name);
   String searchTitle(Object owner);
   String get searchesListed;
+  String get secAbout;
   String get secActivity;
+  String get secAppearance;
   String get secBookmarks;
   String get secCircles;
   String get secCollections;
@@ -410,11 +420,14 @@ abstract class Strings {
   String get secEvents;
   String get secPhotos;
   String get secPosts;
+  String get secReading;
+  String get secStorage;
   String get sections;
   String get sharedWebsites;
   String get sharedWith;
   String sharedWithX(Object who);
   String shortDate(Object month, Object day, Object year);
+  String shortcutsHint(Object key);
   String get show;
   String showAgain(Object when);
   String get showComments;
@@ -433,6 +446,7 @@ abstract class Strings {
   String get skRange;
   String get skTypeBox;
   String get someone;
+  String get sourceCode;
   String get splitAudience;
   String get splitBy;
   String get splitByLabel;
@@ -446,6 +460,10 @@ abstract class Strings {
   String statsTitle(Object owner);
   String get tableOfContents;
   String get textSize;
+  String get theme;
+  String get themeDark;
+  String get themeLight;
+  String get themeSystem;
   String get thenBy;
   String get thenByLabel;
   String get timeAsPosted;
@@ -478,6 +496,7 @@ abstract class Strings {
   String get undo;
   String get unfoldAll;
   String get untitled;
+  String versionLabel(Object v);
   String get video;
   String get videoLower;
   String videoSize(Object size);
@@ -583,6 +602,8 @@ class StringsEn implements Strings {
   String cardSummary(Object years, Object posts, Object items) => years.toString() + '  ·  ' + posts.toString() + ' posts  ·  ' + items.toString() + ' items';
   @override
   String categories(Object list) => 'Categories:  ' + list.toString();
+  @override
+  String get changeWhenClosed => 'Close the archive first to move the library';
   @override
   String get charactersWritten => 'Characters written';
   @override
@@ -725,6 +746,10 @@ class StringsEn implements Strings {
   String foldBack(Object n) => 'Fold this post back to its first ' + n.toString() + ' lines';
   @override
   String foldLong(Object n) => 'Fold long posts (over ' + n.toString() + ' lines)';
+  @override
+  String foldNote(Object key) => 'A folded post shows its first half and “Show more”. The fold switch on the viewer\'s toolbar (' + key.toString() + ') opens them all.';
+  @override
+  String get foldOverLabel => 'Fold posts longer than';
   @override
   String get followViewOptions => 'Text, comments, people and audience follow the view options.';
   @override
@@ -900,6 +925,8 @@ class StringsEn implements Strings {
   @override
   String get library => 'Library';
   @override
+  String get libraryFolder => 'Library folder';
+  @override
   String get line => 'Line';
   @override
   String get linksOpt => 'Links to the original Google+ pages';
@@ -947,6 +974,8 @@ class StringsEn implements Strings {
   String nDays(int n) => (n == 1 ? '1 day' : n.toString() + ' days');
   @override
   String nFiles(int n) => (n == 1 ? '1 file' : n.toString() + ' files');
+  @override
+  String nLines(Object n) => n.toString() + ' lines';
   @override
   String nNotes(int n) => (n == 1 ? '1 note' : n.toString() + ' notes');
   @override
@@ -1028,6 +1057,8 @@ class StringsEn implements Strings {
   @override
   String get openInViewer => 'Open in the viewer';
   @override
+  String get openLast => 'Open the last archive when the app starts';
+  @override
   String get orderComments => 'Most comments';
   @override
   String get orderNewest => 'Newest first';
@@ -1067,6 +1098,8 @@ class StringsEn implements Strings {
   String get pageContent => 'Page content';
   @override
   String get pages => 'Pages';
+  @override
+  String get pagesStayWhite => 'Auto follows your system. Archive pages stay white, like paper, in every theme.';
   @override
   String get paper => 'Paper';
   @override
@@ -1173,6 +1206,8 @@ class StringsEn implements Strings {
   String postsAndCommentsOn(Object date) => 'posts and comments · ' + date.toString();
   @override
   String postsInCommunity(Object n) => 'Posts in this community (' + n.toString() + ' links)';
+  @override
+  String get prefsTitle => 'Preferences';
   @override
   String get preparing => 'Preparing';
   @override
@@ -1312,7 +1347,11 @@ class StringsEn implements Strings {
   @override
   String get searchesListed => 'Your searches will be listed here.';
   @override
+  String get secAbout => 'About';
+  @override
   String get secActivity => 'Activity';
+  @override
+  String get secAppearance => 'Appearance';
   @override
   String get secBookmarks => '+1s on websites';
   @override
@@ -1328,6 +1367,10 @@ class StringsEn implements Strings {
   @override
   String get secPosts => 'Posts';
   @override
+  String get secReading => 'Reading';
+  @override
+  String get secStorage => 'Storage';
+  @override
   String get sections => 'Sections';
   @override
   String get sharedWebsites => 'Shared websites';
@@ -1337,6 +1380,8 @@ class StringsEn implements Strings {
   String sharedWithX(Object who) => 'Shared with ' + who.toString();
   @override
   String shortDate(Object month, Object day, Object year) => month.toString() + ' ' + day.toString() + ', ' + year.toString();
+  @override
+  String shortcutsHint(Object key) => 'Press ' + key.toString() + ' on any screen to see its keyboard shortcuts.';
   @override
   String get show => 'Show';
   @override
@@ -1374,6 +1419,8 @@ class StringsEn implements Strings {
   @override
   String get someone => 'someone';
   @override
+  String get sourceCode => 'Source code';
+  @override
   String get splitAudience => 'Audience';
   @override
   String get splitBy => 'Split by  ';
@@ -1399,6 +1446,14 @@ class StringsEn implements Strings {
   String get tableOfContents => 'Table of contents';
   @override
   String get textSize => 'Text size';
+  @override
+  String get theme => 'Theme';
+  @override
+  String get themeDark => 'Dark';
+  @override
+  String get themeLight => 'Light';
+  @override
+  String get themeSystem => 'Auto';
   @override
   String get thenBy => '   then by  ';
   @override
@@ -1463,6 +1518,8 @@ class StringsEn implements Strings {
   String get unfoldAll => 'Unfold all';
   @override
   String get untitled => 'Untitled';
+  @override
+  String versionLabel(Object v) => 'Version ' + v.toString();
   @override
   String get video => 'Video';
   @override
@@ -1599,6 +1656,8 @@ class StringsZh implements Strings {
   String cardSummary(Object years, Object posts, Object items) => years.toString() + '  ·  ' + posts.toString() + ' 篇帖子  ·  ' + items.toString() + ' 项';
   @override
   String categories(Object list) => '类别：' + list.toString();
+  @override
+  String get changeWhenClosed => '请先关闭存档，再更改资料库位置';
   @override
   String get charactersWritten => '写了多少字';
   @override
@@ -1741,6 +1800,10 @@ class StringsZh implements Strings {
   String foldBack(Object n) => '把此帖子折叠回前 ' + n.toString() + ' 行';
   @override
   String foldLong(Object n) => '折叠长帖子（超过 ' + n.toString() + ' 行）';
+  @override
+  String foldNote(Object key) => '折叠后的帖子只显示前一半，并带有“显示更多”。查看器工具栏上的折叠开关（' + key.toString() + '）可全部展开。';
+  @override
+  String get foldOverLabel => '折叠超过以下长度的帖子';
   @override
   String get followViewOptions => '文字、评论、人名和分享对象按显示选项设置。';
   @override
@@ -1916,6 +1979,8 @@ class StringsZh implements Strings {
   @override
   String get library => '资料库';
   @override
+  String get libraryFolder => '资料库文件夹';
+  @override
   String get line => '折线图';
   @override
   String get linksOpt => '原 Google+ 页面的链接';
@@ -1963,6 +2028,8 @@ class StringsZh implements Strings {
   String nDays(int n) => n.toString() + ' 天';
   @override
   String nFiles(int n) => n.toString() + ' 个文件';
+  @override
+  String nLines(Object n) => n.toString() + ' 行';
   @override
   String nNotes(int n) => n.toString() + ' 条备注';
   @override
@@ -2044,6 +2111,8 @@ class StringsZh implements Strings {
   @override
   String get openInViewer => '在查看器中打开';
   @override
+  String get openLast => '启动时打开上次阅读的存档';
+  @override
   String get orderComments => '评论最多';
   @override
   String get orderNewest => '最新的在前';
@@ -2083,6 +2152,8 @@ class StringsZh implements Strings {
   String get pageContent => '页面内容';
   @override
   String get pages => '页面';
+  @override
+  String get pagesStayWhite => '“自动”跟随系统设置。无论哪种主题，存档页面都保持白色，像纸一样。';
   @override
   String get paper => '纸张';
   @override
@@ -2189,6 +2260,8 @@ class StringsZh implements Strings {
   String postsAndCommentsOn(Object date) => '帖子和评论 · ' + date.toString();
   @override
   String postsInCommunity(Object n) => '此社群中的帖子（' + n.toString() + ' 个链接）';
+  @override
+  String get prefsTitle => '偏好设置';
   @override
   String get preparing => '正在准备';
   @override
@@ -2328,7 +2401,11 @@ class StringsZh implements Strings {
   @override
   String get searchesListed => '你的搜索会显示在这里。';
   @override
+  String get secAbout => '关于';
+  @override
   String get secActivity => '动态';
+  @override
+  String get secAppearance => '外观';
   @override
   String get secBookmarks => '网站上的 +1';
   @override
@@ -2344,6 +2421,10 @@ class StringsZh implements Strings {
   @override
   String get secPosts => '帖子';
   @override
+  String get secReading => '阅读';
+  @override
+  String get secStorage => '存储';
+  @override
   String get sections => '分类';
   @override
   String get sharedWebsites => '分享过的网站';
@@ -2353,6 +2434,8 @@ class StringsZh implements Strings {
   String sharedWithX(Object who) => '分享给 ' + who.toString();
   @override
   String shortDate(Object month, Object day, Object year) => year.toString() + '年' + month.toString() + day.toString() + '日';
+  @override
+  String shortcutsHint(Object key) => '在任意页面按 ' + key.toString() + ' 可查看该页面的快捷键。';
   @override
   String get show => '显示';
   @override
@@ -2390,6 +2473,8 @@ class StringsZh implements Strings {
   @override
   String get someone => '他人';
   @override
+  String get sourceCode => '源代码';
+  @override
   String get splitAudience => '分享对象';
   @override
   String get splitBy => '先按  ';
@@ -2415,6 +2500,14 @@ class StringsZh implements Strings {
   String get tableOfContents => '目录';
   @override
   String get textSize => '文字大小';
+  @override
+  String get theme => '主题';
+  @override
+  String get themeDark => '深色';
+  @override
+  String get themeLight => '浅色';
+  @override
+  String get themeSystem => '自动';
   @override
   String get thenBy => '   再按  ';
   @override
@@ -2479,6 +2572,8 @@ class StringsZh implements Strings {
   String get unfoldAll => '全部展开';
   @override
   String get untitled => '未命名';
+  @override
+  String versionLabel(Object v) => '版本 ' + v.toString();
   @override
   String get video => '视频';
   @override
@@ -2615,6 +2710,8 @@ class StringsZhTw implements Strings {
   String cardSummary(Object years, Object posts, Object items) => years.toString() + '  ·  ' + posts.toString() + ' 則貼文  ·  ' + items.toString() + ' 項';
   @override
   String categories(Object list) => '類別：' + list.toString();
+  @override
+  String get changeWhenClosed => '請先關閉封存檔，再變更資料庫位置';
   @override
   String get charactersWritten => '寫了多少字';
   @override
@@ -2757,6 +2854,10 @@ class StringsZhTw implements Strings {
   String foldBack(Object n) => '把此貼文摺疊回前 ' + n.toString() + ' 行';
   @override
   String foldLong(Object n) => '摺疊長貼文（超過 ' + n.toString() + ' 行）';
+  @override
+  String foldNote(Object key) => '摺疊後的貼文只顯示前一半，並附有「顯示更多」。檢視器工具列上的摺疊開關（' + key.toString() + '）可全部展開。';
+  @override
+  String get foldOverLabel => '摺疊超過以下長度的貼文';
   @override
   String get followViewOptions => '文字、留言、人名和分享對象依顯示選項設定。';
   @override
@@ -2932,6 +3033,8 @@ class StringsZhTw implements Strings {
   @override
   String get library => '資料庫';
   @override
+  String get libraryFolder => '資料庫資料夾';
+  @override
   String get line => '折線圖';
   @override
   String get linksOpt => '原 Google+ 頁面的連結';
@@ -2979,6 +3082,8 @@ class StringsZhTw implements Strings {
   String nDays(int n) => n.toString() + ' 天';
   @override
   String nFiles(int n) => n.toString() + ' 個檔案';
+  @override
+  String nLines(Object n) => n.toString() + ' 行';
   @override
   String nNotes(int n) => n.toString() + ' 則備註';
   @override
@@ -3060,6 +3165,8 @@ class StringsZhTw implements Strings {
   @override
   String get openInViewer => '在檢視器中開啟';
   @override
+  String get openLast => '啟動時開啟上次閱讀的封存檔';
+  @override
   String get orderComments => '留言最多';
   @override
   String get orderNewest => '最新的在前';
@@ -3099,6 +3206,8 @@ class StringsZhTw implements Strings {
   String get pageContent => '頁面內容';
   @override
   String get pages => '頁面';
+  @override
+  String get pagesStayWhite => '「自動」跟隨系統設定。無論哪種主題，封存檔頁面都保持白色，像紙一樣。';
   @override
   String get paper => '紙張';
   @override
@@ -3205,6 +3314,8 @@ class StringsZhTw implements Strings {
   String postsAndCommentsOn(Object date) => '貼文和留言 · ' + date.toString();
   @override
   String postsInCommunity(Object n) => '此社群中的貼文（' + n.toString() + ' 個連結）';
+  @override
+  String get prefsTitle => '偏好設定';
   @override
   String get preparing => '正在準備';
   @override
@@ -3344,7 +3455,11 @@ class StringsZhTw implements Strings {
   @override
   String get searchesListed => '你的搜尋會顯示在這裡。';
   @override
+  String get secAbout => '關於';
+  @override
   String get secActivity => '活動紀錄';
+  @override
+  String get secAppearance => '外觀';
   @override
   String get secBookmarks => '網站上的 +1';
   @override
@@ -3360,6 +3475,10 @@ class StringsZhTw implements Strings {
   @override
   String get secPosts => '貼文';
   @override
+  String get secReading => '閱讀';
+  @override
+  String get secStorage => '儲存空間';
+  @override
   String get sections => '分類';
   @override
   String get sharedWebsites => '分享過的網站';
@@ -3369,6 +3488,8 @@ class StringsZhTw implements Strings {
   String sharedWithX(Object who) => '分享給 ' + who.toString();
   @override
   String shortDate(Object month, Object day, Object year) => year.toString() + '年' + month.toString() + day.toString() + '日';
+  @override
+  String shortcutsHint(Object key) => '在任何頁面按 ' + key.toString() + ' 可查看該頁面的快速鍵。';
   @override
   String get show => '顯示';
   @override
@@ -3406,6 +3527,8 @@ class StringsZhTw implements Strings {
   @override
   String get someone => '他人';
   @override
+  String get sourceCode => '原始碼';
+  @override
   String get splitAudience => '分享對象';
   @override
   String get splitBy => '先依  ';
@@ -3431,6 +3554,14 @@ class StringsZhTw implements Strings {
   String get tableOfContents => '目錄';
   @override
   String get textSize => '文字大小';
+  @override
+  String get theme => '主題';
+  @override
+  String get themeDark => '深色';
+  @override
+  String get themeLight => '淺色';
+  @override
+  String get themeSystem => '自動';
   @override
   String get thenBy => '   再依  ';
   @override
@@ -3495,6 +3626,8 @@ class StringsZhTw implements Strings {
   String get unfoldAll => '全部展開';
   @override
   String get untitled => '未命名';
+  @override
+  String versionLabel(Object v) => '版本 ' + v.toString();
   @override
   String get video => '影片';
   @override
