@@ -22,7 +22,7 @@ It recognizes files by their content, not by English folder names, so Takeouts e
 
 ## Build
 
-Requires Flutter 3.38 or later.
+Requires Flutter 3.47 or later.
 
 ```sh
 flutter pub get
@@ -30,7 +30,18 @@ flutter run -d macos        # macOS is the primary target today
 flutter build macos
 ```
 
-Linux (AppImage) and Windows builds are planned; the code is cross-platform. Video playback uses [media_kit](https://github.com/media-kit/media-kit), which needs `libmpv` on Linux.
+### Linux
+
+Tested on Ubuntu 26.04 (x86_64). Install the desktop toolchain and libmpv, then build:
+
+```sh
+sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev
+flutter build linux        # build/linux/x64/release/bundle/googleplug2pdf
+```
+
+The library is kept in `~/.local/share/com.lockekk.googleplug2pdf/Library`. Printing uses the GTK print dialog, and video uses [media_kit](https://github.com/media-kit/media-kit) with `libmpv`. The first build downloads PDFium for the printing plugin, so it needs internet access.
+
+Windows builds are planned; the code is cross-platform.
 
 ### Command-line export
 

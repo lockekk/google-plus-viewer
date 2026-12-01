@@ -232,9 +232,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     if (v == 'show') revealInFiles(library!.dirOf(m.id));
                     if (v == 'delete') _delete(m);
                   },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'show', child: Text('Show in Finder')),
-                    PopupMenuItem(value: 'delete', child: Text('Remove from library…')),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: 'show', child: Text(Platform.isMacOS ? 'Show in Finder' : Platform.isWindows ? 'Show in Explorer' : 'Show in file manager')),
+                    const PopupMenuItem(value: 'delete', child: Text('Remove from library…')),
                   ],
                 ),
               ]),

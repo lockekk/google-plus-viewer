@@ -66,6 +66,35 @@ Future<Uint8List> _build(_Job j) async {
   return r.bytes;
 }
 
+// Isolate entry points live in their own functions: a closure passed to
+// Isolate.run carries every variable captured by any closure in the same
+// scope, so starting it next to UI callbacks would try to send the widget tree.
+Future<Uint8List> _buildInIsolate(_Job job) => Isolate.run(() => _build(job));
+
+class _ExportArgs {
+  _ExportArgs(this.plan, this.optionsJson, this.filesDir, this.owner, this.cjk, this.fonts, this.outDir, this.copyMedia, this.send);
+  final Plan plan;
+  final Map<String, Object?> optionsJson;
+  final String filesDir;
+  final String? owner;
+  final bool cjk;
+  final Map<String, Uint8List> fonts;
+  final String outDir;
+  final bool copyMedia;
+  final SendPort send;
+}
+
+Future<List<ExportedFile>> _exportInIsolate(_ExportArgs a) => Isolate.run(() async {
+      final o = ConvertOptions.fromJson(a.optionsJson);
+      final exporter = Exporter(options: o, fonts: FontKit.load(a.fonts, cjkFirst: a.cjk), store: LibraryMediaStore(a.filesDir), owner: a.owner);
+      final r = await exporter.run(a.plan, a.outDir, onProgress: (i, n, f, m) => a.send.send([i, n, f, m]));
+      if (a.copyMedia) {
+        a.send.send([a.plan.files.length - 1, a.plan.files.length, 1.0, 'Copying videos and GIFs']);
+        await copyLibraryMedia(a.plan, a.filesDir, a.outDir);
+      }
+      return r;
+    });
+
 /// Builds a PDF of [items] and opens the system print dialog.
 Future<void> printItems(BuildContext context, ArchiveSession s, List<Item> items, {required String title}) async {
   final fonts = await loadFontBytes();
@@ -94,8 +123,7 @@ Future<void> printItems(BuildContext context, ArchiveSession s, List<Item> items
   );
   Uint8List bytes;
   try {
-    final job = _Job(items, (s.options.copy()..maxFileMB = 0).toJson(), s.media.filesDir, s.meta.owner, s.scan.cjkRatio > 0.3, title, fonts, port.sendPort);
-    bytes = await Isolate.run(() => _build(job));
+    bytes = await _buildInIsolate(_Job(items, (s.options.copy()..maxFileMB = 0).toJson(), s.media.filesDir, s.meta.owner, s.scan.cjkRatio > 0.3, title, fonts, port.sendPort));
   } finally {
     port.close();
     nav.pop();
@@ -122,25 +150,8 @@ Future<List<ExportedFile>> runExport(ExportJob job, void Function(int, int, doub
     onProgress((l[0] as num).toInt(), (l[1] as num).toInt(), (l[2] as num).toDouble(), l[3] as String);
   });
   final s = job.session;
-  final optionsJson = job.options.toJson();
-  final filesDir = s.media.filesDir;
-  final owner = s.meta.owner;
-  final cjk = s.scan.cjkRatio > 0.3;
-  final plan = job.plan;
-  final outDir = job.outDir;
-  final copyMedia = job.copyMedia;
-  final send = port.sendPort;
   try {
-    return await Isolate.run(() async {
-      final o = ConvertOptions.fromJson(optionsJson);
-      final exporter = Exporter(options: o, fonts: FontKit.load(fonts, cjkFirst: cjk), store: LibraryMediaStore(filesDir), owner: owner);
-      final r = await exporter.run(plan, outDir, onProgress: (i, n, f, m) => send.send([i, n, f, m]));
-      if (copyMedia) {
-        send.send([plan.files.length - 1, plan.files.length, 1.0, 'Copying videos and GIFs']);
-        await copyLibraryMedia(plan, filesDir, outDir);
-      }
-      return r;
-    });
+    return await _exportInIsolate(_ExportArgs(job.plan, job.options.toJson(), s.media.filesDir, s.meta.owner, s.scan.cjkRatio > 0.3, fonts, job.outDir, job.copyMedia, port.sendPort));
   } finally {
     port.close();
   }
