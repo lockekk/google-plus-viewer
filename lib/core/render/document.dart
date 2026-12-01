@@ -502,7 +502,8 @@ class PdfBuilder {
         padding: const pw.EdgeInsets.all(10),
         decoration: pw.BoxDecoration(color: _C.card, borderRadius: pw.BorderRadius.circular(4), border: pw.Border.all(color: _C.rule, width: 0.6)),
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          plain(m.isLocal ? 'This file could not be read' : 'This photo is not in the archive', _small, fonts),
+          // A library file goes missing when the user deletes it in the viewer.
+          plain(m.isLocal ? 'Deleted' : 'This photo is not in the archive', _small, fonts),
           if ((m.ref ?? '').isNotEmpty) plain(Uri.decodeFull(m.ref!.split('/').last), _tiny, fonts, maxLines: 1),
         ]),
       );

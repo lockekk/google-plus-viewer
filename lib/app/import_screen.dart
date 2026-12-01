@@ -272,3 +272,15 @@ Future<void> revealInFiles(String path) async {
     await Process.run('xdg-open', [path]);
   }
 }
+
+/// Opens the folder holding [file], with the file selected where the system
+/// file manager supports it.
+Future<void> revealFile(String file) async {
+  if (Platform.isMacOS) {
+    await Process.run('open', ['-R', file]);
+  } else if (Platform.isWindows) {
+    await Process.run('explorer', ['/select,', file]);
+  } else {
+    await Process.run('xdg-open', [File(file).parent.path]);
+  }
+}

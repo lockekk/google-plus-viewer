@@ -177,6 +177,33 @@ class TitleBlock extends StatelessWidget {
       ]);
 }
 
+/// Stands where a photo or video was before the user deleted it; keeps the
+/// same size so the page layout doesn't move.
+class DeletedTile extends StatelessWidget {
+  const DeletedTile({super.key, required this.width, required this.height, required this.style});
+  final double width;
+  final double height;
+  final VStyle style;
+  @override
+  Widget build(BuildContext context) => Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(color: VStyle.card, borderRadius: BorderRadius.circular(4), border: Border.all(color: VStyle.rule, width: 0.6)),
+        alignment: Alignment.center,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.hide_image_outlined, size: 22, color: VStyle.faint),
+              const SizedBox(height: 4),
+              Text('Deleted', style: style.small),
+            ]),
+          ),
+        ),
+      );
+}
+
 /// A photo. Animated GIFs play, a click opens the full-size viewer.
 class MediaTile extends StatelessWidget {
   const MediaTile({super.key, required this.media, required this.siblings, required this.width, required this.height, required this.scope, this.cell = false});
@@ -212,6 +239,7 @@ class MediaTile extends StatelessWidget {
         ]),
       );
     }
+    if (scope.isDeleted(media.path!)) return DeletedTile(width: width, height: height, style: st);
     final dpr = MediaQuery.devicePixelRatioOf(context);
     // Decode near the shown size; round up so zooming in stays sharp.
     final target = ((width * scope.zoom * dpr) / 256).ceil() * 256;
@@ -292,6 +320,7 @@ class _VideoTileState extends State<VideoTile> {
   Widget build(BuildContext context) {
     final m = widget.media;
     final st = widget.scope.style;
+    if (m.isLocal && widget.scope.isDeleted(m.path!)) return DeletedTile(width: widget.width, height: widget.height, style: st);
     if (_controller != null) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(6),

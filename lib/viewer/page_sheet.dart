@@ -49,6 +49,9 @@ class _PageSheetState extends State<PageSheet> implements ViewerScope {
   @override
   void toggleHidden(String itemId) => widget.session.toggleHidden(itemId);
 
+  @override
+  bool isDeleted(String archivePath) => widget.session.isDeleted(archivePath);
+
   void _clear() {
     for (final r in _recognizers) {
       r.dispose();
@@ -93,8 +96,10 @@ class _PageSheetState extends State<PageSheet> implements ViewerScope {
               offset: Offset(0, -pc.offset),
               child: SizedBox(
                 width: b.width,
-                child: RichText(
-                  text: b.span(this),
+                // Text.rich (not RichText) so the SelectionArea around the
+                // pages can select and copy it.
+                child: Text.rich(
+                  b.span(this),
                   textScaler: TextScaler.noScaling,
                   maxLines: b.maxLines,
                   overflow: b.maxLines == null ? TextOverflow.clip : TextOverflow.ellipsis,

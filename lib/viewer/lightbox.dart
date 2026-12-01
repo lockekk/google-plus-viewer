@@ -9,10 +9,13 @@ import '../core/model.dart';
 
 /// Full-size photos and videos, one at a time, with zoom and arrows.
 class Lightbox extends StatefulWidget {
-  const Lightbox({super.key, required this.media, required this.initial, required this.pathOf});
+  const Lightbox({super.key, required this.media, required this.initial, required this.pathOf, this.onDelete});
   final List<Media> media;
   final int initial;
   final String Function(String archivePath) pathOf;
+
+  /// Deletes the file from the library; the viewer shows a placeholder.
+  final Future<void> Function(Media m)? onDelete;
   @override
   State<Lightbox> createState() => _LightboxState();
 }
@@ -20,6 +23,46 @@ class Lightbox extends StatefulWidget {
 class _LightboxState extends State<Lightbox> {
   late final _pc = PageController(initialPage: widget.initial);
   late int _i = widget.initial;
+  late final List<Media> _media = List.of(widget.media);
+  // Bumped after a delete so the PageView drops its old pages.
+  int _gen = 0;
+
+  Future<void> _delete() async {
+    final m = _media[_i];
+    final what = m.kind == MediaKind.image ? 'photo' : 'video';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Delete this $what?'),
+        content: Text('“${m.path!.split('/').last}” is deleted from your library and can’t be shown again. '
+            'Everywhere it appeared, in the viewer, in printing and in exported PDFs, a “Deleted” placeholder takes its place.\n\n'
+            'Your original Takeout zip is not changed; importing it again brings the $what back.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await widget.onDelete!(m);
+    if (!mounted) return;
+    if (_media.length == 1) {
+      Navigator.pop(context);
+      return;
+    }
+    setState(() {
+      _media.removeAt(_i);
+      _i = _i.clamp(0, _media.length - 1);
+      _gen++;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _pc.hasClients) _pc.jumpToPage(_i);
+    });
+  }
 
   @override
   void dispose() {
@@ -28,7 +71,7 @@ class _LightboxState extends State<Lightbox> {
   }
 
   void _go(int d) {
-    final n = (_i + d).clamp(0, widget.media.length - 1);
+    final n = (_i + d).clamp(0, _media.length - 1);
     _pc.animateToPage(n, duration: const Duration(milliseconds: 180), curve: Curves.easeOut);
   }
 
@@ -44,7 +87,7 @@ class _LightboxState extends State<Lightbox> {
 
   @override
   Widget build(BuildContext context) {
-    final m = widget.media[_i];
+    final m = _media[_i];
     final path = widget.pathOf(m.path!);
     return CallbackShortcuts(
       bindings: {
@@ -58,11 +101,12 @@ class _LightboxState extends State<Lightbox> {
           color: Colors.transparent,
           child: Stack(children: [
             PageView.builder(
+              key: ValueKey(_gen),
               controller: _pc,
-              itemCount: widget.media.length,
+              itemCount: _media.length,
               onPageChanged: (i) => setState(() => _i = i),
               itemBuilder: (_, i) {
-                final x = widget.media[i];
+                final x = _media[i];
                 final p = widget.pathOf(x.path!);
                 if (x.kind == MediaKind.video || x.kind == MediaKind.audio) return _Player(path: p);
                 return InteractiveViewer(
@@ -75,11 +119,13 @@ class _LightboxState extends State<Lightbox> {
               top: 12,
               right: 12,
               child: Row(children: [
+                if (widget.onDelete != null)
+                  IconButton(tooltip: 'Delete from library…', color: Colors.white, onPressed: _delete, icon: const Icon(Icons.delete_outline)),
                 IconButton(tooltip: 'Show in folder', color: Colors.white, onPressed: () => _reveal(path), icon: const Icon(Icons.folder_open_outlined)),
                 IconButton(tooltip: 'Close (Esc)', color: Colors.white, onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
               ]),
             ),
-            if (widget.media.length > 1) ...[
+            if (_media.length > 1) ...[
               Positioned(left: 8, top: 0, bottom: 0, child: Center(child: IconButton(color: Colors.white, iconSize: 36, onPressed: () => _go(-1), icon: const Icon(Icons.chevron_left)))),
               Positioned(right: 8, top: 0, bottom: 0, child: Center(child: IconButton(color: Colors.white, iconSize: 36, onPressed: () => _go(1), icon: const Icon(Icons.chevron_right)))),
             ],
@@ -91,7 +137,7 @@ class _LightboxState extends State<Lightbox> {
                 if (m.caption != null) Text(m.caption!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14)),
                 const SizedBox(height: 4),
                 Text(
-                  '${_i + 1} / ${widget.media.length}   ·   ${m.path!.split('/').last}${m.width != null ? '   ·   ${m.width} × ${m.height}' : ''}',
+                  '${_i + 1} / ${_media.length}   ·   ${m.path!.split('/').last}${m.width != null ? '   ·   ${m.width} × ${m.height}' : ''}',
                   style: const TextStyle(color: Colors.white60, fontSize: 12),
                 ),
               ]),

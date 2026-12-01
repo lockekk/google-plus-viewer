@@ -6,12 +6,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:path/path.dart' as p;
 
 import '../core/library.dart';
 import '../core/model.dart';
 import '../core/options.dart';
 import '../core/planner.dart';
+import '../core/search.dart';
 import '../viewer/blocks.dart';
 import '../viewer/paginator.dart';
 import '../viewer/style.dart';
@@ -31,6 +33,12 @@ class ArchiveSession extends ChangeNotifier {
     ..split2 = SplitBy.year
     ..maxFileMB = 0;
   Set<String> hidden = {};
+
+  /// Archive paths of photos and videos the user deleted from the library.
+  Set<String> deletedMedia = {};
+
+  /// Past searches, newest first.
+  List<SearchQuery> searchHistory = [];
   bool showHidden = true;
   double zoom = 1.25;
   bool fitWidth = true;
@@ -62,6 +70,11 @@ class ArchiveSession extends ChangeNotifier {
           options = ConvertOptions.fromJson((j['options'] as Map).cast<String, Object?>())..maxFileMB = 0;
         }
         hidden = ((j['hidden'] as List?) ?? const []).cast<String>().toSet();
+        deletedMedia = ((j['deletedMedia'] as List?) ?? const []).cast<String>().toSet();
+        searchHistory = [
+          for (final e in (j['searchHistory'] as List?) ?? const [])
+            if (e is Map) ?SearchQuery.fromJson(e.cast<String, Object?>()),
+        ];
         showHidden = j['showHidden'] != false;
         zoom = (j['zoom'] as num?)?.toDouble() ?? zoom;
         fitWidth = j['fitWidth'] != false;
@@ -95,6 +108,8 @@ class ArchiveSession extends ChangeNotifier {
     final j = {
       'options': options.toJson(),
       'hidden': hidden.toList(),
+      'deletedMedia': deletedMedia.toList(),
+      'searchHistory': searchHistory.map((q) => q.toJson()).toList(),
       'showHidden': showHidden,
       'zoom': zoom,
       'fitWidth': fitWidth,
@@ -177,8 +192,44 @@ class ArchiveSession extends ChangeNotifier {
 
   bool isHidden(String id) => hidden.contains(id);
 
+  bool isDeleted(String archivePath) => deletedMedia.contains(archivePath);
+
+  /// Runs a search and puts it at the top of the history (once).
+  List<SearchHit> search(SearchQuery q) {
+    searchHistory.removeWhere((h) => h.key == q.key);
+    searchHistory.insert(0, q);
+    if (searchHistory.length > 100) searchHistory.removeRange(100, searchHistory.length);
+    save();
+    return runSearch(scan.items, q);
+  }
+
+  void forgetSearch(SearchQuery q) {
+    searchHistory.remove(q);
+    save();
+  }
+
+  /// Deletes a photo or video from the library copy (never from the original
+  /// zip). Every place that showed it shows a placeholder instead, in the
+  /// viewer and in printed or exported PDFs.
+  Future<void> deleteMedia(String archivePath) async {
+    final f = File(media.pathOf(archivePath));
+    if (await f.exists()) await f.delete();
+    deletedMedia.add(archivePath);
+    PaintingBinding.instance.imageCache.clear();
+    _writeNow();
+    notifyListeners();
+  }
+
   Future<void> toggleHidden(String id) async {
     if (!hidden.remove(id)) hidden.add(id);
+    save();
+    await relayout();
+  }
+
+  /// Shows or hides the comments (responses) under posts and events, in the
+  /// viewer and in printing and export.
+  Future<void> setShowComments(bool v) async {
+    options.showComments = v;
     save();
     await relayout();
   }

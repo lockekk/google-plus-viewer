@@ -12,6 +12,56 @@ class RichRun {
   bool sameStyle(RichRun o) => bold == o.bold && italic == o.italic && strike == o.strike && underline == o.underline && url == o.url && mention == o.mention;
 }
 
+// Google+ formatting typed as text: *bold*, _italic_, -strikethrough-.
+// Takeout usually turned these into <b>, <i> and <del> already, but left them
+// as typed in some events, activity entries and posts. A marker opens at the
+// start of the text or after a space or opening punctuation, and closes before
+// the end, a space or punctuation; the text between can't start or end with
+// a space.
+final _plusMarkup = RegExp(
+  r'''(?<=^|[\s(\[{"'“‘（【「『《])([*_-])(?!\1)(?=\S)([^\n]*?[^\s])\1(?=$|[\s.,!?;:)\]}"'”’，。！？；：、）】」』》])''',
+);
+
+/// Turns typed Google+ markup in [root]'s text into <b>, <i> and <del>
+/// elements, leaving links and code alone. Used by the viewer and the PDF
+/// renderer so both show it the same way.
+void applyPlusMarkup(dom.Node root) {
+  for (final n in List.of(root.nodes)) {
+    if (n is dom.Element) {
+      if (const {'a', 'code', 'pre', 'script', 'style'}.contains(n.localName)) continue;
+      applyPlusMarkup(n);
+      continue;
+    }
+    if (n is! dom.Text) continue;
+    final text = n.text;
+    final matches = _plusMarkup.allMatches(text).where((m) {
+      final inner = m[2]!;
+      // Leave web addresses alone, and dashes around numbers or dates.
+      if (inner.contains('://') || inner.contains('www.')) return false;
+      if (m[1] == '-' && !RegExp(r'[^\d\s.,:/-]').hasMatch(inner)) return false;
+      if (m[1] == '_' && RegExp(r'^\w+$').hasMatch(inner) && inner.contains(RegExp(r'\d'))) return false;
+      return true;
+    }).toList();
+    if (matches.isEmpty) continue;
+    final parent = n.parentNode!;
+    var at = 0;
+    final out = <dom.Node>[];
+    for (final m in matches) {
+      if (m.start > at) out.add(dom.Text(text.substring(at, m.start)));
+      final el = dom.Element.tag(switch (m[1]) { '*' => 'b', '_' => 'i', _ => 'del' });
+      el.append(dom.Text(m[2]!));
+      applyPlusMarkup(el);
+      out.add(el);
+      at = m.end;
+    }
+    if (at < text.length) out.add(dom.Text(text.substring(at)));
+    for (final o in out) {
+      parent.insertBefore(o, n);
+    }
+    n.remove();
+  }
+}
+
 List<RichRun> parseRich(String html) {
   if (html.trim().isEmpty) return const [];
   final runs = <RichRun>[];
@@ -74,7 +124,9 @@ List<RichRun> parseRich(String html) {
     if (block && runs.isNotEmpty && !runs.last.text.endsWith('\n')) add(RichRun('\n'));
   }
 
-  for (final c in hp.parseFragment(html).nodes) {
+  final frag = hp.parseFragment(html);
+  applyPlusMarkup(frag);
+  for (final c in frag.nodes) {
     walk(c);
   }
   // Invisible characters Takeout left in (BOM, zero-width space).

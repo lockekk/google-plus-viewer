@@ -1,0 +1,423 @@
+// Search by content or by person, within a time range and in a chosen order.
+// Every search is kept in a history table; click one to see its results again.
+
+import 'package:flutter/material.dart';
+
+import '../core/model.dart';
+import '../core/search.dart';
+import 'session.dart';
+
+String _ymd(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+String _range(SearchQuery q) {
+  if (q.from == null && q.to == null) return 'Any time';
+  return '${q.from == null ? '…' : _ymd(q.from!)} – ${q.to == null ? '…' : _ymd(q.to!)}';
+}
+
+String _when(DateTime t) {
+  final now = DateTime.now();
+  final hm = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  return t.year == now.year && t.month == now.month && t.day == now.day ? 'Today $hm' : '${_ymd(t)} $hm';
+}
+
+class SearchScreen extends StatefulWidget {
+  const SearchScreen({super.key, required this.session, this.initial});
+  final ArchiveSession session;
+  final String? initial;
+  @override
+  State<SearchScreen> createState() => _SearchScreenState();
+}
+
+class _SearchScreenState extends State<SearchScreen> {
+  ArchiveSession get s => widget.session;
+  late final _text = TextEditingController(text: widget.initial ?? '');
+  final _focus = FocusNode();
+  SearchBy by = SearchBy.content;
+  DateTimeRange? range;
+  SearchOrder order = SearchOrder.newest;
+
+  SearchQuery? current;
+  List<SearchHit> hits = [];
+  List<HitGroup> groups = [];
+
+  /// Groups (by post key) whose other hits are shown.
+  final Set<String> unfolded = {};
+
+  void _setHits(List<SearchHit> h) {
+    hits = h;
+    groups = groupHits(h);
+    unfolded.clear();
+  }
+
+  bool get _anyFoldable => groups.any((g) => g.hits.length > 1);
+  late final List<String> people = peopleNames(s.scan.items);
+  late final (DateTime, DateTime) bounds = _bounds();
+
+  (DateTime, DateTime) _bounds() {
+    DateTime? lo, hi;
+    for (final i in s.scan.items) {
+      final d = i.date?.wall;
+      if (d == null) continue;
+      if (lo == null || d.isBefore(lo)) lo = d;
+      if (hi == null || d.isAfter(hi)) hi = d;
+    }
+    final now = DateTime.now();
+    return (lo ?? DateTime(now.year - 10), hi ?? now);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (_text.text.trim().isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _run());
+    } else if (s.searchHistory.isNotEmpty) {
+      _show(s.searchHistory.first);
+    }
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _run() {
+    if (_text.text.trim().isEmpty) return;
+    final q = SearchQuery(text: _text.text.trim(), by: by, from: range?.start, to: range?.end, order: order);
+    setState(() {
+      _setHits(s.search(q));
+      current = q;
+    });
+  }
+
+  /// Shows a search from the history without moving it in the table.
+  void _show(SearchQuery q) {
+    setState(() {
+      _text.text = q.text;
+      by = q.by;
+      order = q.order;
+      range = q.from == null && q.to == null ? null : DateTimeRange(start: q.from ?? bounds.$1, end: q.to ?? bounds.$2);
+      _setHits(runSearch(s.scan.items, q));
+      current = q;
+    });
+    s.save();
+  }
+
+  Future<void> _pickRange() async {
+    final first = DateTime(bounds.$1.year, bounds.$1.month, bounds.$1.day);
+    final last = DateTime(bounds.$2.year, bounds.$2.month, bounds.$2.day);
+    final r = await showDateRangePicker(
+      context: context,
+      firstDate: first,
+      lastDate: last,
+      initialDateRange: range,
+      initialEntryMode: DatePickerEntryMode.input,
+      helpText: 'Only posts from',
+    );
+    if (r != null) setState(() => range = r);
+  }
+
+  void _open(SearchHit h) {
+    Navigator.of(context).pop();
+    s.jumpToItem(h.item.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Search · ${s.meta.owner ?? 'Google+'}'),
+        actions: [
+          if (_anyFoldable) ...[
+            TextButton.icon(
+              onPressed: () => setState(() => unfolded.addAll(groups.where((g) => g.hits.length > 1).map((g) => g.key))),
+              icon: const Icon(Icons.unfold_more),
+              label: const Text('Unfold all'),
+            ),
+            TextButton.icon(onPressed: () => setState(unfolded.clear), icon: const Icon(Icons.unfold_less), label: const Text('Fold all')),
+          ],
+          const SizedBox(width: 12),
+        ],
+      ),
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+          child: Wrap(spacing: 12, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            SegmentedButton<SearchBy>(
+              segments: const [
+                ButtonSegment(value: SearchBy.content, icon: Icon(Icons.notes), label: Text('Content')),
+                ButtonSegment(value: SearchBy.person, icon: Icon(Icons.person_outline), label: Text('Person')),
+              ],
+              selected: {by},
+              onSelectionChanged: (v) => setState(() => by = v.first),
+            ),
+            SizedBox(width: 420, child: _field()),
+            OutlinedButton.icon(
+              onPressed: _pickRange,
+              icon: const Icon(Icons.date_range_outlined),
+              label: Text(range == null ? 'Any time' : '${_ymd(range!.start)} – ${_ymd(range!.end)}'),
+            ),
+            if (range != null) IconButton(tooltip: 'Any time', onPressed: () => setState(() => range = null), icon: const Icon(Icons.close)),
+            DropdownButton<SearchOrder>(
+              value: order,
+              items: [for (final o in SearchOrder.values) DropdownMenuItem(value: o, child: Text(o.label))],
+              onChanged: (o) => setState(() => order = o ?? order),
+            ),
+            FilledButton.icon(onPressed: _run, icon: const Icon(Icons.search), label: const Text('Search')),
+          ]),
+        ),
+        const Divider(height: 1),
+        Expanded(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SizedBox(width: 520, child: _history(t)),
+            const VerticalDivider(width: 1),
+            Expanded(child: _results(t)),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _field() {
+    final hint = by == SearchBy.person ? 'A name: posts they wrote, commented on, +1\'d, reshared or were shared with' : 'Words in posts, comments, links, places, captions…';
+    InputDecoration deco() => InputDecoration(prefixIcon: Icon(by == SearchBy.person ? Icons.person_search_outlined : Icons.search), hintText: hint, isDense: true, border: const OutlineInputBorder());
+    if (by == SearchBy.content) {
+      return TextField(controller: _text, focusNode: _focus, autofocus: true, decoration: deco(), onSubmitted: (_) => _run());
+    }
+    return RawAutocomplete<String>(
+      textEditingController: _text,
+      focusNode: _focus,
+      optionsBuilder: (v) {
+        final q = v.text.trim().toLowerCase();
+        if (q.isEmpty) return const [];
+        return people.where((n) => n.toLowerCase().contains(q)).take(12);
+      },
+      onSelected: (_) => _run(),
+      fieldViewBuilder: (_, c, f, submit) => TextField(controller: c, focusNode: f, autofocus: true, decoration: deco(), onSubmitted: (_) => _run()),
+      optionsViewBuilder: (_, onSelected, options) => Align(
+        alignment: Alignment.topLeft,
+        child: Material(
+          elevation: 4,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420, maxHeight: 360),
+            child: ListView(shrinkWrap: true, padding: EdgeInsets.zero, children: [
+              for (final o in options) ListTile(dense: true, leading: const Icon(Icons.person_outline, size: 18), title: Text(o), onTap: () => onSelected(o)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _history(TextTheme t) {
+    final list = s.searchHistory;
+    const head = TextStyle(fontWeight: FontWeight.w600, fontSize: 12);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+        child: Row(children: [
+          Text('Search history', style: t.titleSmall),
+          const Spacer(),
+          if (list.isNotEmpty)
+            TextButton(
+              onPressed: () => setState(() {
+                for (final q in List.of(list)) {
+                  s.forgetSearch(q);
+                }
+              }),
+              child: const Text('Clear'),
+            ),
+        ]),
+      ),
+      Container(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: const Row(children: [
+          Expanded(flex: 5, child: Text('Search', style: head)),
+          Expanded(flex: 4, child: Text('Time range', style: head)),
+          Expanded(flex: 3, child: Text('Order', style: head)),
+          SizedBox(width: 56, child: Text('Results', style: head, textAlign: TextAlign.right)),
+          SizedBox(width: 32),
+        ]),
+      ),
+      Expanded(
+        child: list.isEmpty
+            ? Center(child: Text('Your searches will be listed here.', style: t.bodySmall))
+            : ListView.builder(
+                itemCount: list.length,
+                itemBuilder: (_, i) {
+                  final q = list[i];
+                  final sel = current?.key == q.key;
+                  return Material(
+                    color: sel ? Theme.of(context).colorScheme.secondaryContainer : Colors.transparent,
+                    child: InkWell(
+                      onTap: () => _show(q),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 6, 0, 6),
+                        child: Row(children: [
+                          Expanded(
+                            flex: 5,
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Row(children: [
+                                Icon(q.by == SearchBy.person ? Icons.person_outline : Icons.notes, size: 14),
+                                const SizedBox(width: 4),
+                                Flexible(child: Text(q.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
+                              ]),
+                              Text(_when(q.at), style: t.bodySmall),
+                            ]),
+                          ),
+                          Expanded(flex: 4, child: Text(_range(q), style: t.bodySmall)),
+                          Expanded(flex: 3, child: Text(q.order.label, style: t.bodySmall)),
+                          SizedBox(width: 56, child: Text(q.count?.toString() ?? '', textAlign: TextAlign.right)),
+                          SizedBox(
+                            width: 32,
+                            child: IconButton(
+                              tooltip: 'Remove from history',
+                              visualDensity: VisualDensity.compact,
+                              iconSize: 16,
+                              onPressed: () => setState(() => s.forgetSearch(q)),
+                              icon: const Icon(Icons.close),
+                            ),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  );
+                },
+              ),
+      ),
+    ]);
+  }
+
+  Widget _results(TextTheme t) {
+    final q = current;
+    if (q == null) return Center(child: Text('Search by words, or switch to Person to find everything someone was part of.', style: t.bodyMedium));
+    const head = TextStyle(fontWeight: FontWeight.w600, fontSize: 12);
+    final words = q.by == SearchBy.content ? q.text.toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList() : <String>[];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        child: Text(
+          '${hits.length} result${hits.length == 1 ? '' : 's'}${groups.length == hits.length ? '' : ' in ${groups.length} posts'} · ${q.by.label.toLowerCase()} “${q.text}” · ${_range(q)} · ${q.order.label}',
+          style: t.titleSmall,
+        ),
+      ),
+      Container(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        padding: const EdgeInsets.fromLTRB(8, 6, 16, 6),
+        child: Row(children: [
+          const SizedBox(width: 28),
+          const SizedBox(width: 96, child: Text('Date', style: head)),
+          const SizedBox(width: 150, child: Text('Where', style: head)),
+          SizedBox(width: 170, child: Text(q.by == SearchBy.person ? 'Involvement' : 'By', style: head)),
+          const Expanded(child: Text('Text', style: head)),
+          const SizedBox(width: 48, child: Align(alignment: Alignment.centerRight, child: Tooltip(message: 'Comments', child: Icon(Icons.chat_bubble_outline, size: 14)))),
+          const SizedBox(width: 48, child: Text('+1', style: head, textAlign: TextAlign.right)),
+        ]),
+      ),
+      Expanded(
+        child: hits.isEmpty
+            ? Center(child: Text('Nothing found.', style: t.bodyMedium))
+            : SelectionArea(
+                child: Builder(builder: (_) {
+                  // One row per post; its other hits follow, indented, when unfolded.
+                  final rows = <(SearchHit, HitGroup, bool)>[];
+                  for (final g in groups) {
+                    final lead = g.lead;
+                    rows.add((lead, g, true));
+                    if (unfolded.contains(g.key)) {
+                      for (final h in g.hits) {
+                        if (!identical(h, lead)) rows.add((h, g, false));
+                      }
+                    }
+                  }
+                  return ListView.separated(
+                    itemCount: rows.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    itemBuilder: (_, i) => _row(rows[i].$1, rows[i].$2, rows[i].$3, q, words, t),
+                  );
+                }),
+              ),
+      ),
+    ]);
+  }
+
+  Widget _row(SearchHit h, HitGroup g, bool lead, SearchQuery q, List<String> words, TextTheme t) {
+    final it = h.item;
+    final d = it.date?.wall;
+    final by = q.by == SearchBy.person ? h.roles.join(', ') : _author(it);
+    final more = g.hits.length - 1;
+    final open = unfolded.contains(g.key);
+    Widget toggle = const SizedBox(width: 28);
+    if (lead && more > 0) {
+      toggle = SizedBox(
+        width: 28,
+        child: IconButton(
+          tooltip: open ? 'Fold' : 'Unfold $more more about this post',
+          padding: EdgeInsets.zero,
+          visualDensity: VisualDensity.compact,
+          iconSize: 18,
+          onPressed: () => setState(() => open ? unfolded.remove(g.key) : unfolded.add(g.key)),
+          icon: Icon(open ? Icons.indeterminate_check_box_outlined : Icons.add_box_outlined),
+        ),
+      );
+    }
+    return Material(
+      color: lead ? Colors.transparent : Theme.of(context).colorScheme.surfaceContainerLow,
+      child: InkWell(
+        onTap: () => _open(h),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(lead ? 8 : 36, 8, 16, 8),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            toggle,
+            SizedBox(width: 96, child: Text(d == null ? '' : _ymd(d), style: t.bodySmall)),
+            SizedBox(
+              width: 150,
+              child: Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: '${it.section.label} · ${it.type}'),
+                  if (lead && more > 0) TextSpan(text: '\n+$more more', style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
+                ]),
+                style: t.bodySmall,
+                maxLines: 3,
+              ),
+            ),
+            SizedBox(width: 170, child: Text(by, style: t.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis)),
+            Expanded(child: Text.rich(_highlight(h.snippet, words, t.bodyMedium!), maxLines: 3, overflow: TextOverflow.ellipsis)),
+            SizedBox(width: 48, child: Text(h.comments == 0 ? '' : '${h.comments}', style: t.bodySmall, textAlign: TextAlign.right)),
+            SizedBox(width: 48, child: Text(h.plusOnes == 0 ? '' : '${h.plusOnes}', style: t.bodySmall, textAlign: TextAlign.right)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  String _author(Item it) => switch (it) { PostItem p => p.author.name, EventItem e => e.creator?.name ?? '', _ => '' };
+
+  TextSpan _highlight(String text, List<String> words, TextStyle style) {
+    if (words.isEmpty) return TextSpan(text: text, style: style);
+    final lower = text.toLowerCase();
+    final spans = <TextSpan>[];
+    var i = 0;
+    while (i < text.length) {
+      var best = -1, len = 0;
+      for (final w in words) {
+        final j = lower.indexOf(w, i);
+        if (j >= 0 && (best < 0 || j < best)) {
+          best = j;
+          len = w.length;
+        }
+      }
+      if (best < 0) {
+        spans.add(TextSpan(text: text.substring(i)));
+        break;
+      }
+      if (best > i) spans.add(TextSpan(text: text.substring(i, best)));
+      spans.add(TextSpan(text: text.substring(best, best + len), style: const TextStyle(backgroundColor: Color(0xfffff176), fontWeight: FontWeight.w600)));
+      i = best + len;
+    }
+    return TextSpan(style: style, children: spans);
+  }
+}

@@ -8,6 +8,8 @@
 //   stats            open statistics
 //   back             close the top screen
 //   scroll <px>      scroll the statistics page
+//   png <path>       save the whole statistics page as a PNG
+//   search [text]    open the search screen (and search for text)
 
 import 'dart:async';
 import 'dart:io';

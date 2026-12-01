@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../app/dev_harness.dart';
 import '../app/export_dialog.dart';
 import '../app/pdf_jobs.dart';
+import '../app/search_screen.dart';
 import '../app/session.dart';
 import '../app/stats_screen.dart';
 import '../core/model.dart';
@@ -46,6 +47,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
     h['page'] = (a) => _goTo((int.tryParse(a) ?? 1) - 1);
     h['doc'] = (a) => s.openDoc((int.tryParse(a) ?? 1) - 1);
     h['stats'] = (_) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StatsScreen(session: s)));
+    h['search'] = (a) => _openSearch(a.isEmpty ? null : a);
     h['zoom'] = (a) => s.setZoom(double.tryParse(a) ?? 1, fit: a == 'fit');
     h['find'] = (a) async {
       final it = s.scan.items.firstWhere((i) => i.searchText.contains(a));
@@ -108,14 +110,16 @@ class _ViewerScreenState extends State<ViewerScreen> {
   }
 
   void _openMedia(Media m, List<Media> siblings) {
-    final local = siblings.where((x) => x.isLocal).toList();
+    final local = siblings.where((x) => x.isLocal && !s.isDeleted(x.path!)).toList();
     final i = local.indexOf(m);
     Navigator.of(context).push(PageRouteBuilder(
       opaque: false,
       barrierColor: Colors.black87,
-      pageBuilder: (_, _, _) => Lightbox(media: local, initial: i < 0 ? 0 : i, pathOf: s.media.pathOf),
+      pageBuilder: (_, _, _) => Lightbox(media: local, initial: i < 0 ? 0 : i, pathOf: s.media.pathOf, onDelete: (x) => s.deleteMedia(x.path!)),
     ));
   }
+
+  void _openSearch([String? text]) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SearchScreen(session: s, initial: text)));
 
   void _runSearch(String q) {
     final t = q.trim().toLowerCase();
@@ -219,6 +223,14 @@ class _ViewerScreenState extends State<ViewerScreen> {
             onPressed: () => s.setShowHidden(!s.showHidden),
             icon: Icon(s.showHidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
           ),
+          IconButton(
+            tooltip: s.options.showComments ? 'Comments are shown — click to hide them' : 'Comments are hidden — click to show them',
+            onPressed: () => s.setShowComments(!s.options.showComments),
+            isSelected: s.options.showComments,
+            icon: const Icon(Icons.speaker_notes_off_outlined),
+            selectedIcon: const Icon(Icons.chat_outlined),
+          ),
+          IconButton(tooltip: 'Search by content or person', onPressed: () => _openSearch(), icon: const Icon(Icons.manage_search)),
           IconButton(
             tooltip: 'Statistics',
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StatsScreen(session: s))),
@@ -328,11 +340,14 @@ class _ViewerScreenState extends State<ViewerScreen> {
           },
         ),
       ),
-      if (_search.text.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Align(alignment: Alignment.centerLeft, child: Text('${_results.length == 500 ? '500+' : _results.length} results', style: Theme.of(context).textTheme.bodySmall)),
-        ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(children: [
+          if (_search.text.isNotEmpty) Text('${_results.length == 500 ? '500+' : _results.length} results', style: Theme.of(context).textTheme.bodySmall),
+          const Spacer(),
+          TextButton(onPressed: () => _openSearch(_search.text.trim().isEmpty ? null : _search.text.trim()), child: const Text('Advanced search…')),
+        ]),
+      ),
       Expanded(
         child: ListView.builder(
           itemCount: _results.length,
@@ -360,7 +375,9 @@ class _ViewerScreenState extends State<ViewerScreen> {
         return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const CircularProgressIndicator(), const SizedBox(height: 12), Text('Laying out pages… ${(s.progress * 100).round()}%')]));
       }
       final scale = _scale;
-      return Scrollbar(
+      // Drag over any text on the pages to select it; Cmd/Ctrl+C copies it.
+      return SelectionArea(
+        child: Scrollbar(
         controller: _scroll,
         child: ListView.builder(
           controller: _scroll,
@@ -387,6 +404,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
             ),
           ),
         ),
+      ),
       );
     });
   }

@@ -19,6 +19,7 @@ abstract class ViewerScope {
   void openMedia(Media m, List<Media> siblings);
   bool isHidden(String itemId);
   void toggleHidden(String itemId);
+  bool isDeleted(String archivePath);
   double get zoom;
 }
 

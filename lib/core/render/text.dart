@@ -8,6 +8,8 @@ import 'package:html/parser.dart' as hp;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../rich.dart' show applyPlusMarkup;
+
 /// The fonts used to draw text, plus the set of characters they cover.
 class FontKit {
   FontKit._(this.base, this.bold, this.italic, this.boldItalic, this.fallback, this._coverage);
@@ -174,6 +176,7 @@ class _Run {
 List<TextBlock> htmlToBlocks(String html, TextStyleSet s, FontKit fonts, {int maxChars = 700, int maxLines = 14}) {
   if (html.trim().isEmpty) return const [];
   final frag = hp.parseFragment(html);
+  applyPlusMarkup(frag);
   final runs = <_Run>[];
 
   void add(String text, pw.TextStyle style, String? url) {

@@ -1,11 +1,16 @@
+import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
+import 'package:file_selector/file_selector.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../core/model.dart';
 import '../core/stats.dart';
 import 'dev_harness.dart';
+import 'import_screen.dart' show revealFile;
 import 'session.dart';
 
 const _palette = [
@@ -68,12 +73,15 @@ class _StatsScreenState extends State<StatsScreen> {
 
   ArchiveSession get s => widget.session;
   final _scroll = ScrollController();
+  final _content = GlobalKey();
+  bool _saving = false;
 
   @override
   void initState() {
     super.initState();
     DevHarness.instance.handlers['scroll'] = (a) =>
         _scroll.jumpTo(double.tryParse(a) ?? 0);
+    DevHarness.instance.handlers['png'] = _savePng;
     _compute();
     allYears = st.years;
     if (allYears.isNotEmpty)
@@ -95,6 +103,58 @@ class _StatsScreenState extends State<StatsScreen> {
   }
 
   void _refilter() => setState(_compute);
+
+  @override
+  void dispose() {
+    final h = DevHarness.instance.handlers;
+    if (h['png'] == _savePng) h.remove('png');
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Asks where to save, then saves the whole statistics page as a PNG.
+  Future<void> _exportPng() async {
+    final years = range == null ? '' : ' ${range!.start.round()}-${range!.end.round()}';
+    final loc = await getSaveLocation(
+      suggestedName: 'Statistics · ${s.meta.owner ?? 'Google+'}$years.png',
+      acceptedTypeGroups: const [XTypeGroup(label: 'PNG image', extensions: ['png'])],
+      confirmButtonText: 'Export',
+    );
+    if (loc == null || !mounted) return;
+    var path = loc.path;
+    if (!path.toLowerCase().endsWith('.png')) path = '$path.png';
+    await _savePng(path);
+  }
+
+  /// Saves the whole page, not just the visible part, as wide as the screen
+  /// shows it (in real pixels, so it is sharp on Retina displays).
+  Future<void> _savePng(String path) async {
+    if (!mounted) return;
+    setState(() => _saving = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    try {
+      await WidgetsBinding.instance.endOfFrame;
+      final ro = _content.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final size = ro.size;
+      // GPUs cap one image side at 16384 px.
+      final ratio = math.min(dpr, 16384 / math.max(size.width, size.height));
+      final img = await ro.toImage(pixelRatio: ratio);
+      final png = await img.toByteData(format: ui.ImageByteFormat.png);
+      final w = img.width, h = img.height;
+      img.dispose();
+      await File(path).writeAsBytes(png!.buffer.asUint8List());
+      messenger.showSnackBar(SnackBar(
+        content: Text('Saved a $w × $h PNG to $path'),
+        duration: const Duration(seconds: 8),
+        action: SnackBarAction(label: 'Open folder', onPressed: () => revealFile(path)),
+      ));
+    } on Object catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Could not save the image: $e')));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   void _jump(Item it) {
     Navigator.of(context).pop();
@@ -161,7 +221,13 @@ class _StatsScreenState extends State<StatsScreen> {
               _refilter();
             },
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 6),
+          IconButton(
+            tooltip: 'Export as PNG image',
+            onPressed: _saving ? null : _exportPng,
+            icon: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.image_outlined),
+          ),
+          const SizedBox(width: 12),
         ],
       ),
       body: st.posts == 0 && st.commentsElsewhere == 0
@@ -170,16 +236,32 @@ class _StatsScreenState extends State<StatsScreen> {
               builder: (context, c) {
                 final cols = c.maxWidth > 1300 ? 3 : (c.maxWidth > 860 ? 2 : 1);
                 final cards = _cards();
-                return ListView(
-                  controller: _scroll,
-                  padding: const EdgeInsets.all(20),
-                  children: [
-                    _kpis(),
-                    const SizedBox(height: 16),
-                    _timeline(),
-                    const SizedBox(height: 16),
-                    _grid(cards, cols),
-                  ],
+                // One scroll child (not a lazy list) so the whole page is laid
+                // out and painted, and can be saved as one image. Text can be
+                // selected and copied.
+                return SelectionArea(
+                  child: SingleChildScrollView(
+                    controller: _scroll,
+                    child: RepaintBoundary(
+                      key: _content,
+                      child: ColoredBox(
+                        color: const Color(0xfff3f5f7),
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _kpis(),
+                              const SizedBox(height: 16),
+                              _timeline(),
+                              const SizedBox(height: 16),
+                              _grid(cards, cols),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 );
               },
             ),
