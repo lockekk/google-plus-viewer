@@ -37,7 +37,14 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   ArchiveSession get s => widget.session;
   late final _text = TextEditingController(text: widget.initial ?? '');
-  final _focus = FocusNode();
+  // Esc leaves the screen even while typing (the text field would keep it).
+  late final _focus = FocusNode(onKeyEvent: (_, e) {
+    if (e is KeyDownEvent && e.logicalKey == LogicalKeyboardKey.escape) {
+      Navigator.of(context).maybePop();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  });
   late SearchBy by = widget.person ? SearchBy.person : SearchBy.content;
   DateTimeRange? range;
   SearchOrder order = SearchOrder.newest;
