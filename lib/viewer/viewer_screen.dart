@@ -241,7 +241,11 @@ class _ViewerScreenState extends State<ViewerScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _goTo(p));
   }
 
-  Widget _toolbar(int total) {
+  Widget _toolbar(int total) => LayoutBuilder(builder: (context, c) => _toolbarRow(total, compact: c.maxWidth < 1500));
+
+  /// [compact]: a narrow window, where View options, Print and Keyboard
+  /// shortcuts move into a "More" menu so the title keeps its room.
+  Widget _toolbarRow(int total, {required bool compact}) {
     final theme = Theme.of(context);
     final back = s.navBack.lastOrNull, fwd = s.navForward.lastOrNull;
     const gap = SizedBox(width: 4);
@@ -336,11 +340,24 @@ class _ViewerScreenState extends State<ViewerScreen> {
           gap,
           IconButton(tooltip: withKey('Statistics', cmdLabel('I')), onPressed: _stats, icon: const Icon(Icons.insights_outlined)),
           sep(),
-          IconButton(tooltip: withKey('View options', cmdLabel(',')), onPressed: _options, icon: const Icon(Icons.tune)),
-          gap,
-          IconButton(tooltip: withKey('Print', cmdLabel('P')), onPressed: _print, icon: const Icon(Icons.print_outlined)),
-          gap,
-          IconButton(tooltip: withKey('Keyboard shortcuts', cmdLabel('/')), onPressed: _help, icon: const Icon(Icons.keyboard_outlined)),
+          if (compact)
+            PopupMenuButton<VoidCallback>(
+              tooltip: 'More',
+              icon: const Icon(Icons.more_horiz),
+              onSelected: (f) => f(),
+              itemBuilder: (_) => [
+                _menuItem(Icons.tune, 'View options…', cmdLabel(','), _options),
+                _menuItem(Icons.print_outlined, 'Print…', cmdLabel('P'), _print),
+                _menuItem(Icons.keyboard_outlined, 'Keyboard shortcuts', cmdLabel('/'), _help),
+              ],
+            )
+          else ...[
+            IconButton(tooltip: withKey('View options', cmdLabel(',')), onPressed: _options, icon: const Icon(Icons.tune)),
+            gap,
+            IconButton(tooltip: withKey('Print', cmdLabel('P')), onPressed: _print, icon: const Icon(Icons.print_outlined)),
+            gap,
+            IconButton(tooltip: withKey('Keyboard shortcuts', cmdLabel('/')), onPressed: _help, icon: const Icon(Icons.keyboard_outlined)),
+          ],
           const SizedBox(width: 12),
           Tooltip(
             message: withKey('Export PDF', cmdLabel('E')),
@@ -351,6 +368,17 @@ class _ViewerScreenState extends State<ViewerScreen> {
       ),
     );
   }
+
+  PopupMenuItem<VoidCallback> _menuItem(IconData icon, String label, String key, VoidCallback f) => PopupMenuItem(
+        value: f,
+        child: Row(children: [
+          Icon(icon, size: 20),
+          const SizedBox(width: 12),
+          Expanded(child: Text(label)),
+          const SizedBox(width: 24),
+          Text(key, style: Theme.of(context).textTheme.bodySmall),
+        ]),
+      );
 
   // ---- Back / Forward --------------------------------------------------------
 

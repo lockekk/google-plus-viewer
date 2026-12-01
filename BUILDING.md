@@ -1,0 +1,80 @@
+# Building Google+ Archive Viewer
+
+Requires Flutter 3.47 or later.
+
+```sh
+flutter pub get
+flutter run -d macos        # or -d linux, -d windows
+```
+
+Release builds and packages start from `flutter clean`: incremental release builds can keep a stale, tree-shaken icon font, which leaves newly used icons blank.
+
+## macOS
+
+```sh
+flutter build macos         # build/macos/Build/Products/Release/googleplug2pdf.app
+```
+
+The library is kept in `~/Library/Application Support/com.lockekk.googleplug2pdf/Library`.
+
+## Linux
+
+Tested on Ubuntu 26.04 (x86_64). Install the desktop toolchain and libmpv, then build:
+
+```sh
+sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev
+flutter build linux         # build/linux/x64/release/bundle/googleplug2pdf
+```
+
+The library is kept in `~/.local/share/com.lockekk.googleplug2pdf/Library`. Printing uses the GTK print dialog, and video uses [media_kit](https://github.com/media-kit/media-kit) with libmpv. The first build downloads PDFium for the printing plugin, so it needs internet access.
+
+Packages, written to `dist/` (each starts with a clean build; `--no-build` packages the existing build):
+
+```sh
+linux/packaging/build_deb.sh        # googleplug2pdf_<version>_amd64.deb
+linux/packaging/build_appimage.sh   # Google+_Archive_Viewer-<version>-x86_64.AppImage
+```
+
+- **.deb**: installs to `/opt/googleplug2pdf` with a `googleplug2pdf` command, a menu entry and an icon. Its dependencies (GTK, libmpv, …) come from `dpkg-shlibdeps`, so apt installs them.
+- **AppImage**: the Flutter bundle and an `AppRun`, packed by [appimagetool](https://github.com/AppImage/appimagetool) (downloaded once into `~/.cache/googleplug2pdf-tools`), the same way as score-cut's `scripts/create_appimage.sh`. It uses the system's libmpv; when that's missing, it says which package to install. A bundled libmpv mixed its codec libraries with the system's and aborted when a video started. It runs on distributions at least as new as the one it was built on.
+
+## Windows
+
+Needs Flutter with Windows desktop support (Visual Studio 2022 with "Desktop development with C++"). In PowerShell:
+
+```powershell
+flutter build windows                                            # build\windows\x64\runner\Release\googleplug2pdf.exe
+powershell -ExecutionPolicy Bypass -File windows\packaging\build_windows.ps1
+```
+
+The script writes a portable zip to `dist\`, with the Visual C++ runtime included, and an installer when [Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed (`winget install JRSoftware.InnoSetup`). The library is kept in `%APPDATA%\com.lockekk\Google+ Archive Viewer\Library`. Paths longer than 260 characters are supported, and file names Windows can't store (trailing dots or spaces, `CON`, `:` and similar) are renamed when importing.
+
+## Command-line export
+
+```sh
+dart run bin/gplus2pdf.dart takeout-….zip                 # preview the plan, write nothing
+dart run bin/gplus2pdf.dart --split section,year --yes takeout-….zip
+```
+
+Run with `--help` for all options.
+
+## Development
+
+```sh
+flutter test     # unit tests use small synthetic files, never a real export
+dart analyze
+```
+
+Never commit a Takeout archive or generated PDFs; `.gitignore` excludes `*.zip`, `*.pdf` and `dist/`.
+
+Code layout:
+
+- `lib/core/`: pure Dart, with no Flutter: zip reader, sources, parsers, model, planner, search, statistics, library, and the PDF renderer (`render/`).
+- `lib/viewer/`: the native paged viewer, which measures blocks, packs them into pages, and draws media tiles.
+- `lib/app/`: screens, the session state (including Back/Forward history) and keyboard shortcuts.
+- `linux/packaging/`, `windows/packaging/`: package scripts.
+- `tool/`: developer tools (`search_check.dart` runs a search against a library).
+
+### Dev harness
+
+With `GP2P_DEV_DIR=<dir>` set, the app reads one command at a time from `<dir>/cmd` and can save screenshots of itself, so layouts can be checked from scripts; see `lib/app/dev_harness.dart` for the commands. `GP2P_OPEN=1` opens the newest archive at launch, and `GP2P_LIBRARY=<dir>` uses another library folder (for example a copy to test deleting on).

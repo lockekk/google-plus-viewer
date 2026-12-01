@@ -1,91 +1,42 @@
-# Google+ Archive Viewer (googleplug2pdf)
+# Google+ Archive Viewer
 
-A desktop app that turns a **Google Takeout export of Google+** into something you can actually read again: a fast, paged, PDF-like viewer where photos stay sharp, GIFs animate and videos play in place, plus search, statistics, printing and PDF export.
+Read your old Google+ again.
 
-Google+ closed in 2019. Its Takeout export is thousands of dated HTML files with broken photo links. This app reads them without changing them and lays everything out cleanly.
+Google+ closed in 2019. If you saved your posts with Google Takeout, what you have is a zip of thousands of HTML files with broken photo links, impossible to browse. This desktop app opens that zip and turns it into something you can read, search and keep: your posts, photos, videos, comments, events and communities, laid out as clean pages like a book.
 
-## What it does
+It runs on macOS, Linux and Windows, entirely on your computer. Nothing is uploaded.
 
-- **Import** one or more Takeout `.zip` files (or an extracted folder). It shows what's inside first (posts per year, photos, events, how much disk space the copy needs) and copies nothing until you confirm. Your zip files are only ever read.
-- **Library**: imported archives are kept on disk and open instantly next time. Your hidden posts and view settings are remembered.
-- **Viewer**: paged sheets like a PDF, with zoom, page numbers, go-to-page, an outline of years and months, and search across everything. Videos and audio play on the page, GIFs animate, and clicking a photo opens it full size.
-- **Hide any post** with one click. Hidden posts become a slim bar (or disappear entirely) and are left out of printing and export.
-- **Statistics**: activity over time with peak days and events marked, a calendar heatmap, a weekday × hour punch card, streaks and silences, busiest days, peak detection with what each peak was about, post types and audiences over the years, engagement per post, top posts, the people you interacted with (and how that changed year by year), words and hashtags, shared websites, writing length, photos and videos per year, check-in places, events and RSVPs, circles and communities. Click a chart to jump to those posts.
-- **Print** a document or a page range through the system print dialog.
-- **Export PDF**: one file, or split by section, year, month, post type or audience, with size-limited parts for big archives. Options for paper size, photo quality (original JPEG bytes are embedded unchanged), cover, table of contents, and copying videos and GIFs next to the PDFs.
+## What you can do with it
+
+- **Read your whole Google+ history** as paged sheets, one or two pages side by side. Photos are sharp, GIFs move, videos and audio play right on the page, and a click opens a photo full size.
+- **Find anything.** Search by words (posts, comments, links, places, captions, hashtags) or by person: everything someone wrote, commented on, +1'd, reshared or was invited to. Narrow it to a time range, sort it, and fold the hits about one post into a single row. Every search is kept in a history table. Click any name or hashtag in your posts to search for it.
+- **Go back and forth** like in a browser: open a search result, then press Back (or your mouse's back button) to return to the results exactly as you left them.
+- **See your story in numbers.** Activity over the years with peak days explained, a calendar heatmap, when in the week you posted, streaks and silences, your top posts, the people you talked with most and how that changed, words and hashtags, places, events, circles and communities. Click a chart to jump to those posts, or save the whole page as an image.
+- **Keep it tidy.** Hide posts you'd rather not see, show or hide comments, and delete a photo or video you don't want kept; a placeholder takes its place.
+- **Print or make PDFs**: one document or everything, split by year, month, section, post type or audience, with a cover and table of contents. Original photo quality is kept, and videos and GIFs can be copied next to the PDFs.
+- **Copy text** from any page.
 
 ## What it understands
 
-Posts (text, photos, albums, videos, links, reshares, polls, check-ins, community and collection cards), comments, +1s, reshares, audiences (public, circles, communities, collections, people), events (guests, RSVPs, the event's own posts and photos), activity logs (your comments on other people's posts, +1s, poll votes), communities, collections, circles, +1'd websites, and photos that no post shows.
+Posts (text, photos, albums, videos, links, reshares, polls, check-ins, community and collection cards), comments, +1s, reshares, who a post was shared with, events (guests, RSVPs, their posts and photos), your activity log (comments and +1s on other people's posts, poll votes), communities, collections, circles, +1'd websites, and photos that no post shows.
 
-It recognizes files by their content, not by English folder names, so Takeouts exported in other languages work. HTML and JSON post formats are both read. Photos whose links Takeout broke are found by their file ID. Exports split into several zips are merged, and duplicates are removed.
+It works with Takeouts in any language, reads both the HTML and JSON formats, finds photos whose links Takeout broke, merges exports split into several zips, and shows Google+'s own formatting (`*bold*`, `_italic_`, `-strike-`).
 
-## Build
+## Getting started
 
-Requires Flutter 3.47 or later.
+1. Get your Google+ export (a `takeout-….zip`). Takeouts made before April 2019 have it; Google no longer offers Google+ exports.
+2. Install the app for your system (see [BUILDING.md](BUILDING.md) to build it):
+   - **macOS**: open the app.
+   - **Linux**: install the `.deb`, or run the `.AppImage` (it needs `libmpv2`: `sudo apt install libmpv2`).
+   - **Windows**: run the installer, or unzip the portable version.
+3. Click **Import zip files…** (or drop the zip on the window). The app shows what's inside and how much space the copy needs, and copies nothing until you confirm. Your zip is only ever read, never changed.
+4. Open the archive and start reading. Next time it opens instantly, where you left off.
 
-```sh
-flutter pub get
-flutter run -d macos        # or -d linux, -d windows
-flutter build macos
-```
-
-### Linux
-
-Tested on Ubuntu 26.04 (x86_64). Install the desktop toolchain and libmpv, then build:
-
-```sh
-sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev
-flutter build linux        # build/linux/x64/release/bundle/googleplug2pdf
-```
-
-The library is kept in `~/.local/share/com.lockekk.googleplug2pdf/Library`. Printing uses the GTK print dialog, and video uses [media_kit](https://github.com/media-kit/media-kit) with `libmpv`. The first build downloads PDFium for the printing plugin, so it needs internet access.
-
-Packages, written to `dist/` (each starts with a clean build):
-
-```sh
-linux/packaging/build_deb.sh        # googleplug2pdf_<version>_amd64.deb: /opt/googleplug2pdf, menu entry, apt pulls in GTK and libmpv
-linux/packaging/build_appimage.sh   # Google+_Archive_Viewer-<version>-x86_64.AppImage
-```
-
-The AppImage script downloads [appimagetool](https://github.com/AppImage/appimagetool) once into `~/.cache/googleplug2pdf-tools`. The AppImage uses the system's libmpv (`sudo apt install libmpv2`); if it's missing, the AppImage says which package to install. It runs on distributions at least as new as the one it was built on.
-
-### Windows
-
-Needs Flutter with Windows desktop support (Visual Studio 2022 with "Desktop development with C++"). In PowerShell:
-
-```powershell
-flutter build windows                                            # build\windows\x64\runner\Release\googleplug2pdf.exe
-powershell -ExecutionPolicy Bypass -File windows\packaging\build_windows.ps1
-```
-
-The script writes a portable zip to `dist\` (with the Visual C++ runtime included) and, if [Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed, an installer. The library is kept in `%APPDATA%\com.lockekk\Google+ Archive Viewer\Library`. Paths longer than 260 characters are supported, and file names Windows can't store (trailing dots, `CON`, `:` and similar) are renamed when importing.
-
-### Command-line export
-
-```sh
-dart run bin/gplus2pdf.dart takeout-….zip                 # preview the plan, write nothing
-dart run bin/gplus2pdf.dart --split section,year --yes takeout-….zip
-```
-
-Run with `--help` for all options.
+Press **⌘/** (Ctrl+/ on Linux and Windows) on any screen to see its keyboard shortcuts.
 
 ## Privacy
 
-Everything runs locally. The app never uploads anything, and it never downloads anything unless you turn on "fetch online images". Never commit your Takeout archive or generated PDFs to a repository; `.gitignore` excludes `*.zip` and `*.pdf`.
-
-## Development
-
-```sh
-flutter test     # unit tests use small synthetic files, never a real export
-dart analyze
-```
-
-Code layout:
-
-- `lib/core/`: pure Dart, with no Flutter. It covers the zip reader, sources, parsers, model, planner, statistics, library, and the PDF renderer (`render/`).
-- `lib/viewer/`: the native paged viewer, which measures blocks, packs them into pages, and draws media tiles.
-- `lib/app/`: screens and the session state.
+Everything stays on your computer. The app never uploads anything, and it only downloads if you turn on "fetch online images" for photos that were never in the export.
 
 ## License
 
