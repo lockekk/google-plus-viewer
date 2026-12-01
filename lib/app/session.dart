@@ -361,6 +361,9 @@ class ArchiveSession extends ChangeNotifier {
     }).toList();
   }
 
+  /// Whether the viewer shows [id] with the current View options.
+  bool isShown(String id) => plan.files.any((f) => f.items.any((x) => x.id == id));
+
   /// Finds the document and page of an item, opening it. Records the
   /// current page for Back unless [record] is false.
   Future<void> jumpToItem(String id, {bool record = true}) async {

@@ -169,6 +169,12 @@ class _StatsScreenState extends State<StatsScreen> {
   }
 
   void _jump(Item it) {
+    if (!s.isShown(it.id)) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('The viewer leaves out ${it.section.label} · ${it.type} with the current View options. Turn it on there to open this.')));
+      return;
+    }
     Navigator.of(context).pop();
     s.jumpToItem(it.id);
   }

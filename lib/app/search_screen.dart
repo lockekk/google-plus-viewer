@@ -73,6 +73,10 @@ class _SearchScreenState extends State<SearchScreen> {
   late final List<String> people = peopleNames(s.scan.items);
   late final Map<String, String> profiles = profileUrls(s.scan.items);
 
+  /// Items the viewer shows with the current View options (others can't be
+  /// opened from here).
+  late final Set<String> shown = {for (final f in s.plan.files) for (final i in f.items) i.id};
+
   /// Profile links for a person search: the exact name, else up to three
   /// names that contain the query.
   List<MapEntry<String, String>> _profilesFor(String q) {
@@ -186,6 +190,16 @@ class _SearchScreenState extends State<SearchScreen> {
       );
 
   void _open(SearchHit h) {
+    if (!shown.contains(h.item.id)) {
+      // Leaving would land nowhere: the viewer leaves this out right now.
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text('The viewer leaves out ${h.item.section.label} · ${h.item.type} with the current View options. Turn it on there to open this.'),
+          duration: const Duration(seconds: 6),
+        ));
+      return;
+    }
     // Back from the post returns here, results and all.
     s.recordJump(_snapshot());
     Navigator.of(context).pop();
@@ -537,6 +551,11 @@ class _SearchScreenState extends State<SearchScreen> {
                 width: 210,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${it.section.label} · ${it.type}', style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  if (!shown.contains(it.id))
+                    Tooltip(
+                      message: 'Turned off in View options, so it can’t be opened in the viewer',
+                      child: Text('Not in the viewer', style: t.bodySmall!.copyWith(color: cs.error, fontStyle: FontStyle.italic)),
+                    ),
                   if (by.isNotEmpty) Text(by, style: t.bodySmall!.copyWith(color: cs.onSurfaceVariant), maxLines: 2, overflow: TextOverflow.ellipsis),
                   if (lead && more > 0)
                     Padding(
