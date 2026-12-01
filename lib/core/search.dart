@@ -155,12 +155,35 @@ List<String> personRoles(Item it, String needle) {
   return roles;
 }
 
-String _snippet(String text, String needle, {int around = 70}) {
+/// About [width] characters of [text] around the search words: the window
+/// that holds the most of them, starting a little before the first.
+String _snippet(String text, List<String> words, {int width = 160}) {
   if (text.isEmpty) return '';
-  final i = needle.isEmpty ? -1 : text.toLowerCase().indexOf(needle);
-  if (i < 0) return text.length <= around * 2 ? text : '${text.substring(0, around * 2)}…';
-  final start = (i - around).clamp(0, text.length);
-  final end = (i + needle.length + around).clamp(0, text.length);
+  final lower = text.toLowerCase();
+  final hits = <int>[];
+  for (final w in words) {
+    if (w.isEmpty) continue;
+    for (var i = lower.indexOf(w); i >= 0 && hits.length < 400; i = lower.indexOf(w, i + w.length)) {
+      hits.add(i);
+    }
+  }
+  if (hits.isEmpty) return text.length <= width ? text : '${text.substring(0, width)}…';
+  hits.sort();
+  // The start whose window [start, start+width) covers the most distinct words.
+  var best = hits.first, bestScore = -1;
+  for (final h in hits) {
+    final end = h + width;
+    final score = words.where((w) {
+      final j = lower.indexOf(w, h);
+      return j >= 0 && j + w.length <= end;
+    }).length;
+    if (score > bestScore) {
+      best = h;
+      bestScore = score;
+    }
+  }
+  final start = (best - 24).clamp(0, text.length);
+  final end = (start + width).clamp(0, text.length);
   return '${start > 0 ? '…' : ''}${text.substring(start, end)}${end < text.length ? '…' : ''}';
 }
 
@@ -296,13 +319,13 @@ List<SearchHit> runSearch(List<Item> items, SearchQuery q) {
     if (q.by == SearchBy.person) {
       final roles = personRoles(it, text);
       if (roles.isEmpty) continue;
-      hits.add(SearchHit(it, roles, _snippet(it.searchText.replaceAll(RegExp(r'\s+'), ' ').trim(), ''), roles.length));
+      hits.add(SearchHit(it, roles, _snippet(it.searchText.replaceAll(RegExp(r'\s+'), ' ').trim(), const []), roles.length));
     } else {
       final body = contentText(it);
       final lower = body.toLowerCase();
       if (!words.every(lower.contains)) continue;
       final n = words.fold(0, (s, w) => s + _count(lower, w));
-      hits.add(SearchHit(it, const [], _snippet(body, words.first), n));
+      hits.add(SearchHit(it, const [], _snippet(body, words), n));
     }
   }
   // Items without a date go last either way.

@@ -43,6 +43,7 @@ class _SearchScreenState extends State<SearchScreen> {
   late final _text = TextEditingController(text: widget.initial ?? '');
   // Esc leaves the screen even while typing (the text field would keep it).
   final _resultsScroll = ScrollController();
+  bool _historyOpen = true;
   late final _focus = FocusNode(onKeyEvent: (_, e) {
     if (e is KeyDownEvent && e.logicalKey == LogicalKeyboardKey.escape) {
       _navBack();
@@ -68,6 +69,7 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   bool get _anyFoldable => groups.any((g) => g.hits.length > 1);
+  bool get _allUnfolded => groups.where((g) => g.hits.length > 1).every((g) => unfolded.contains(g.key));
   late final List<String> people = peopleNames(s.scan.items);
   late final Map<String, String> profiles = profileUrls(s.scan.items);
 
@@ -256,16 +258,6 @@ class _SearchScreenState extends State<SearchScreen> {
           Flexible(child: Text('Search · ${s.meta.owner ?? 'Google+'}', overflow: TextOverflow.ellipsis)),
         ]),
         actions: [
-          if (_anyFoldable) ...[
-            Tooltip(
-              message: withKey('Show every result under each post', cmdLabel(']', alt: true)),
-              child: TextButton.icon(onPressed: _unfoldAll, icon: const Icon(Icons.unfold_more), label: const Text('Unfold all')),
-            ),
-            Tooltip(
-              message: withKey('One row per post', cmdLabel('[', alt: true)),
-              child: TextButton.icon(onPressed: _foldAll, icon: const Icon(Icons.unfold_less), label: const Text('Fold all')),
-            ),
-          ],
           IconButton(tooltip: withKey('Keyboard shortcuts', cmdLabel('/')), onPressed: () => showShortcutHelp(context, 'Search', _keys), icon: const Icon(Icons.keyboard_outlined)),
           const SizedBox(width: 12),
         ],
@@ -292,12 +284,18 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
             ),
             if (range != null) IconButton(tooltip: withKey('Any time', cmdLabel('D', shift: true)), onPressed: _clearRange, icon: const Icon(Icons.close)),
-            Tooltip(
-              message: 'Order of the results',
-              child: DropdownButton<SearchOrder>(
-                value: order,
-                items: [for (final o in SearchOrder.values) DropdownMenuItem(value: o, child: Text(o.label))],
-                onChanged: (o) => setState(() => order = o ?? order),
+            PopupMenuButton<SearchOrder>(
+              tooltip: 'Order of the results',
+              initialValue: order,
+              onSelected: (o) => setState(() => order = o),
+              itemBuilder: (_) => [for (final o in SearchOrder.values) CheckedPopupMenuItem(value: o, checked: o == order, child: Text(o.label))],
+              // Looks like the "Any time" button next to it; the menu takes the click.
+              child: IgnorePointer(
+                child: OutlinedButton.icon(
+                  onPressed: () {},
+                  icon: const Icon(Icons.sort),
+                  label: Row(mainAxisSize: MainAxisSize.min, children: [Text(order.label), const Icon(Icons.arrow_drop_down, size: 20)]),
+                ),
               ),
             ),
             Tooltip(message: withKey('Search', 'Return'), child: FilledButton.icon(onPressed: _run, icon: const Icon(Icons.search), label: const Text('Search'))),
@@ -306,8 +304,10 @@ class _SearchScreenState extends State<SearchScreen> {
         const Divider(height: 1),
         Expanded(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SizedBox(width: 520, child: _history(t)),
-            const VerticalDivider(width: 1),
+            if (_historyOpen) ...[
+              SizedBox(width: 300, child: _history(t)),
+              const VerticalDivider(width: 1),
+            ],
             Expanded(child: _results(t)),
           ]),
         ),
@@ -353,10 +353,10 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _history(TextTheme t) {
     final list = s.searchHistory;
-    const head = TextStyle(fontWeight: FontWeight.w600, fontSize: 12);
+    final cs = Theme.of(context).colorScheme;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+        padding: const EdgeInsets.fromLTRB(16, 8, 4, 4),
         child: Row(children: [
           Text('Search history', style: t.titleSmall),
           const Spacer(),
@@ -372,66 +372,56 @@ class _SearchScreenState extends State<SearchScreen> {
                 child: const Text('Clear'),
               ),
             ),
-        ]),
-      ),
-      Container(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        child: const Row(children: [
-          Expanded(flex: 5, child: Text('Search', style: head)),
-          Expanded(flex: 4, child: Text('Time range', style: head)),
-          Expanded(flex: 3, child: Text('Order', style: head)),
-          SizedBox(width: 56, child: Text('Results', style: head, textAlign: TextAlign.right)),
-          SizedBox(width: 32),
+          IconButton(tooltip: 'Hide the history', onPressed: () => setState(() => _historyOpen = false), icon: const Icon(Icons.chevron_left)),
         ]),
       ),
       Expanded(
         child: list.isEmpty
             ? Center(child: Text('Your searches will be listed here.', style: t.bodySmall))
             : ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
                 itemCount: list.length,
                 itemBuilder: (_, i) {
                   final q = list[i];
                   final sel = current?.key == q.key;
                   return Tooltip(
-                    message: 'Show these results again',
+                    message: 'Show these results again (searched ${_when(q.at)})',
                     waitDuration: const Duration(milliseconds: 900),
                     child: Material(
-                    color: sel ? Theme.of(context).colorScheme.secondaryContainer : Colors.transparent,
-                    child: InkWell(
-                      onTap: () => _show(q),
-                      mouseCursor: SystemMouseCursors.click,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 6, 0, 6),
-                        child: Row(children: [
-                          Expanded(
-                            flex: 5,
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Row(children: [
-                                Icon(q.by == SearchBy.person ? Icons.person_outline : Icons.notes, size: 14),
-                                const SizedBox(width: 4),
-                                Flexible(child: Text(q.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
+                      color: sel ? cs.secondaryContainer : Colors.transparent,
+                      borderRadius: BorderRadius.circular(8),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => _show(q),
+                        mouseCursor: SystemMouseCursors.click,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(10, 7, 0, 7),
+                          child: Row(children: [
+                            Icon(q.by == SearchBy.person ? Icons.person_outline : Icons.notes, size: 16, color: cs.onSurfaceVariant),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(q.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                Text(
+                                  [_range(q), q.order.label, if (q.count != null) '${q.count} results'].join(' · '),
+                                  style: t.bodySmall!.copyWith(color: cs.onSurfaceVariant),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ]),
-                              Text(_when(q.at), style: t.bodySmall),
-                            ]),
-                          ),
-                          Expanded(flex: 4, child: Text(_range(q), style: t.bodySmall)),
-                          Expanded(flex: 3, child: Text(q.order.label, style: t.bodySmall)),
-                          SizedBox(width: 56, child: Text(q.count?.toString() ?? '', textAlign: TextAlign.right)),
-                          SizedBox(
-                            width: 32,
-                            child: IconButton(
+                            ),
+                            IconButton(
                               tooltip: 'Remove from history',
                               visualDensity: VisualDensity.compact,
                               iconSize: 16,
                               onPressed: () => setState(() => s.forgetSearch(q)),
                               icon: const Icon(Icons.close),
                             ),
-                          ),
-                        ]),
+                          ]),
+                        ),
                       ),
                     ),
-                  ));
+                  );
                 },
               ),
       ),
@@ -445,11 +435,26 @@ class _SearchScreenState extends State<SearchScreen> {
     final words = q.by == SearchBy.content ? q.text.toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList() : <String>[];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-        child: Text(
-          '${hits.length} result${hits.length == 1 ? '' : 's'}${groups.length == hits.length ? '' : ' in ${groups.length} posts'} · ${q.by.label.toLowerCase()} “${q.text}” · ${_range(q)} · ${q.order.label}',
-          style: t.titleSmall,
-        ),
+        padding: EdgeInsets.fromLTRB(_historyOpen ? 16 : 4, 6, 12, 6),
+        child: Row(children: [
+          if (!_historyOpen) IconButton(tooltip: 'Show the search history', onPressed: () => setState(() => _historyOpen = true), icon: const Icon(Icons.history)),
+          Expanded(
+            child: Text(
+              '${hits.length} result${hits.length == 1 ? '' : 's'}${groups.length == hits.length ? '' : ' in ${groups.length} posts'} · ${q.by.label.toLowerCase()} “${q.text}” · ${_range(q)} · ${q.order.label}',
+              style: t.titleSmall,
+            ),
+          ),
+          if (_anyFoldable)
+            _allUnfolded
+                ? Tooltip(
+                    message: withKey('One row per post', cmdLabel('[', alt: true)),
+                    child: TextButton.icon(onPressed: _foldAll, icon: const Icon(Icons.unfold_less), label: const Text('Fold all')),
+                  )
+                : Tooltip(
+                    message: withKey('Show every result under its post', cmdLabel(']', alt: true)),
+                    child: TextButton.icon(onPressed: _unfoldAll, icon: const Icon(Icons.unfold_more), label: const Text('Unfold all')),
+                  ),
+        ]),
       ),
       if (q.by == SearchBy.person)
         for (final p in _profilesFor(q.text))
@@ -472,12 +477,10 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
       Container(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        padding: const EdgeInsets.fromLTRB(8, 6, 16, 6),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
         child: Row(children: [
-          const SizedBox(width: 28),
           const SizedBox(width: 96, child: Text('Date', style: head)),
-          const SizedBox(width: 150, child: Text('Where', style: head)),
-          SizedBox(width: 170, child: Text(q.by == SearchBy.person ? 'Involvement' : 'By', style: head)),
+          SizedBox(width: 210, child: Text(q.by == SearchBy.person ? 'Where · involvement' : 'Where · by', style: head)),
           const Expanded(child: Text('Text', style: head)),
           const SizedBox(width: 48, child: Align(alignment: Alignment.centerRight, child: Tooltip(message: 'Comments', child: Icon(Icons.chat_bubble_outline, size: 14)))),
           const SizedBox(width: 48, child: Text('+1', style: head, textAlign: TextAlign.right)),
@@ -517,52 +520,46 @@ class _SearchScreenState extends State<SearchScreen> {
     final by = q.by == SearchBy.person ? h.roles.join(', ') : _author(it);
     final more = g.hits.length - 1;
     final open = unfolded.contains(g.key);
-    Widget toggle = const SizedBox(width: 28);
-    if (lead && more > 0) {
-      toggle = SizedBox(
-        width: 28,
-        child: IconButton(
-          tooltip: open ? 'Fold' : 'Unfold $more more about this post',
-          padding: EdgeInsets.zero,
-          visualDensity: VisualDensity.compact,
-          iconSize: 18,
-          onPressed: () => setState(() => open ? unfolded.remove(g.key) : unfolded.add(g.key)),
-          icon: Icon(open ? Icons.indeterminate_check_box_outlined : Icons.add_box_outlined),
-        ),
-      );
-    }
+    final cs = Theme.of(context).colorScheme;
     return Tooltip(
       message: 'Open in the viewer',
       waitDuration: const Duration(milliseconds: 900),
       child: Material(
-      color: lead ? Colors.transparent : Theme.of(context).colorScheme.surfaceContainerLow,
-      child: InkWell(
-        onTap: () => _open(h),
-        mouseCursor: SystemMouseCursors.click,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(lead ? 8 : 36, 8, 16, 8),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            toggle,
-            SizedBox(width: 96, child: Text(d == null ? '' : _ymd(d), style: t.bodySmall)),
-            SizedBox(
-              width: 150,
-              child: Text.rich(
-                TextSpan(children: [
-                  TextSpan(text: '${it.section.label} · ${it.type}'),
-                  if (lead && more > 0) TextSpan(text: '\n+$more more', style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
+        color: lead ? Colors.transparent : cs.surfaceContainerLow,
+        child: InkWell(
+          onTap: () => _open(h),
+          mouseCursor: SystemMouseCursors.click,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(lead ? 16 : 40, 8, 16, 8),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(width: lead ? 96 : 72, child: Text(d == null ? '' : _ymd(d), style: t.bodySmall)),
+              SizedBox(
+                width: 210,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${it.section.label} · ${it.type}', style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  if (by.isNotEmpty) Text(by, style: t.bodySmall!.copyWith(color: cs.onSurfaceVariant), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  if (lead && more > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(4),
+                        onTap: () => setState(() => open ? unfolded.remove(g.key) : unfolded.add(g.key)),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(open ? Icons.expand_less : Icons.expand_more, size: 16, color: cs.primary),
+                          Text(open ? 'Fold' : '$more more about this post', style: t.bodySmall!.copyWith(color: cs.primary, fontWeight: FontWeight.w600)),
+                        ]),
+                      ),
+                    ),
                 ]),
-                style: t.bodySmall,
-                maxLines: 3,
               ),
-            ),
-            SizedBox(width: 170, child: Text(by, style: t.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis)),
-            Expanded(child: Text.rich(_highlight(h.snippet, words, t.bodyMedium!), maxLines: 3, overflow: TextOverflow.ellipsis)),
-            SizedBox(width: 48, child: Text(h.comments == 0 ? '' : '${h.comments}', style: t.bodySmall, textAlign: TextAlign.right)),
-            SizedBox(width: 48, child: Text(h.plusOnes == 0 ? '' : '${h.plusOnes}', style: t.bodySmall, textAlign: TextAlign.right)),
-          ]),
+              Expanded(child: Text.rich(_highlight(h.snippet, words, t.bodyMedium!), maxLines: 3, overflow: TextOverflow.ellipsis)),
+              SizedBox(width: 48, child: Text(h.comments == 0 ? '' : '${h.comments}', style: t.bodySmall, textAlign: TextAlign.right)),
+              SizedBox(width: 48, child: Text(h.plusOnes == 0 ? '' : '${h.plusOnes}', style: t.bodySmall, textAlign: TextAlign.right)),
+            ]),
+          ),
         ),
       ),
-    ));
+    );
   }
 
   String _author(Item it) => switch (it) { PostItem p => p.author.name, EventItem e => e.creator?.name ?? '', _ => '' };

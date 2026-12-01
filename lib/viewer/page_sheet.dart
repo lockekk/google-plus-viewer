@@ -50,7 +50,21 @@ class _PageSheetState extends State<PageSheet> implements ViewerScope {
   bool isHidden(String itemId) => widget.session.isHidden(itemId);
 
   @override
-  void toggleHidden(String itemId) => widget.session.toggleHidden(itemId);
+  void toggleHidden(String itemId) {
+    final s = widget.session;
+    final hiding = !s.isHidden(itemId);
+    s.toggleHidden(itemId);
+    if (!hiding) return;
+    // Hiding can make a post vanish (when hidden posts are left out): say so,
+    // and offer the way back.
+    final m = ScaffoldMessenger.of(context);
+    m.hideCurrentSnackBar();
+    m.showSnackBar(SnackBar(
+      content: Text(s.showHidden ? 'Post hidden: it shows as a slim bar and is left out of printing and export.' : 'Post hidden: it is left out of the viewer, printing and export.'),
+      duration: const Duration(seconds: 6),
+      action: SnackBarAction(label: 'Undo', onPressed: () => s.toggleHidden(itemId)),
+    ));
+  }
 
   @override
   bool isDeleted(String archivePath) => widget.session.isDeleted(archivePath);

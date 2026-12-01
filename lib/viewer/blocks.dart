@@ -169,7 +169,8 @@ class BlockBuilder {
   VText personLine(String prefix, Person p, TextStyle style, {String suffix = '', bool quote = false}) =>
       VText([RichRun(prefix), RichRun(p.name, person: p.name), if (suffix.isNotEmpty) RichRun(suffix)], style, w - (quote ? 14 : 0), indent: quote ? 14 : 0, quote: quote);
 
-  List<VBlock> opener(String label, int count) => [
+  /// A month or section heading with "44 posts" (or events, entries, items).
+  List<VBlock> opener(String label, int count, {String unit = 'items'}) => [
         VBox(56, (s) => Container(
               alignment: Alignment.bottomLeft,
               padding: const EdgeInsets.only(bottom: 8),
@@ -177,7 +178,7 @@ class BlockBuilder {
               decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: VStyle.ink, width: 1.2))),
               child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Expanded(child: Text(label, style: st.opener, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                Text('$count', style: st.small),
+                Text('$count ${count == 1 ? unit.replaceFirst(RegExp(r's$'), '') : unit}', style: st.small),
               ]),
             ), keepWithNext: true),
       ];

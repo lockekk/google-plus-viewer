@@ -154,7 +154,7 @@ Future<Pagination> paginate(
         outline.add(OutlineEntry('${d.year}', 0, pages.length - 1));
       }
       outline.add(OutlineEntry(c, isMonth ? 1 : 0, pages.length - 1));
-      place(b.opener(c, counts[c] ?? 0));
+      place(b.opener(c, counts[c] ?? 0, unit: switch (it.section) { Section.posts => 'posts', Section.events => 'events', Section.activity => 'entries', _ => 'items' }));
     } else if (onePerPage) {
       newPage();
     } else {

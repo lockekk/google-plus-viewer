@@ -234,18 +234,31 @@ class _ViewerScreenState extends State<ViewerScreen> {
   void _step(int d) => _goTo(s.currentPage + d * _perRow);
   void _stats() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StatsScreen(session: s)));
   void _export() => showDialog<void>(context: context, builder: (_) => ExportDialog(session: s));
+  /// Whether the sidebar was open before two-page view hid it.
+  bool? _sidebarBeforeDual;
+
   void _setDual(bool v) {
     if (v == s.dualPage) return;
     final p = s.currentPage;
+    // Two pages need the width: the sidebar steps aside, and comes back after.
+    setState(() {
+      if (v) {
+        _sidebarBeforeDual = _sidebar;
+        _sidebar = false;
+      } else if (_sidebarBeforeDual != null) {
+        _sidebar = _sidebarBeforeDual!;
+        _sidebarBeforeDual = null;
+      }
+    });
     s.setDualPage(v);
     WidgetsBinding.instance.addPostFrameCallback((_) => _goTo(p));
   }
 
-  Widget _toolbar(int total) => LayoutBuilder(builder: (context, c) => _toolbarRow(total, compact: c.maxWidth < 1500));
+  Widget _toolbar(int total) => LayoutBuilder(builder: (context, c) => _toolbarRow(total, compact: c.maxWidth < 1280, labels: c.maxWidth >= 1360));
 
   /// [compact]: a narrow window, where View options, Print and Keyboard
   /// shortcuts move into a "More" menu so the title keeps its room.
-  Widget _toolbarRow(int total, {required bool compact}) {
+  Widget _toolbarRow(int total, {required bool compact, required bool labels}) {
     final theme = Theme.of(context);
     final back = s.navBack.lastOrNull, fwd = s.navForward.lastOrNull;
     const gap = SizedBox(width: 4);
@@ -272,14 +285,13 @@ class _ViewerScreenState extends State<ViewerScreen> {
           sep(),
           ToggleIconButton(on: _sidebar, icon: Icons.view_sidebar_outlined, tooltip: withKey('Sidebar', cmdLabel('S', alt: true)), onPressed: () => setState(() => _sidebar = !_sidebar)),
           const SizedBox(width: 10),
-          Flexible(
-            child: Text(
-              [s.meta.owner ?? 'Google+', if (s.doc != null) s.doc!.title].join('  ·  '),
-              style: theme.textTheme.titleSmall,
-              overflow: TextOverflow.ellipsis,
+          // The document; the owner's name is on every page already.
+          Expanded(
+            child: Tooltip(
+              message: [s.meta.owner ?? 'Google+', if (s.doc != null) s.doc!.title].join('  ·  '),
+              child: Text(s.doc?.title ?? (s.meta.owner ?? 'Google+'), style: theme.textTheme.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
           ),
-          const Spacer(),
           if (s.paginating) ...[
             SizedBox(width: 90, child: LinearProgressIndicator(value: s.progress == 0 ? null : s.progress)),
             const SizedBox(width: 12),
@@ -288,7 +300,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
           gap,
           Tooltip(
             message: withKey('Go to page', cmdLabel('G')),
-            child: _PageField(current: s.currentPage, total: total, focus: _pageFocus, onSubmit: (p) {
+            child: _PageField(current: s.currentPage, total: total, pair: s.dualPage, focus: _pageFocus, onSubmit: (p) {
               s.recordJump();
               _goTo(p);
             }),
@@ -325,7 +337,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
           ToggleIconButton(
             on: s.showHidden,
             icon: Icons.visibility_off_outlined,
-            tooltip: withKey('Show hidden posts as slim bars', cmdLabel('H', shift: true)),
+            tooltip: withKey(s.showHidden ? 'Hidden posts are shown as slim bars' : 'Hidden posts are left out', cmdLabel('H', shift: true)),
             onPressed: () => s.setShowHidden(!s.showHidden),
           ),
           gap,
@@ -336,9 +348,15 @@ class _ViewerScreenState extends State<ViewerScreen> {
             onPressed: () => s.setShowComments(!s.options.showComments),
           ),
           sep(),
-          IconButton(tooltip: withKey('Search by content or person', cmdLabel('F')), onPressed: () => _openSearch(), icon: const Icon(Icons.manage_search)),
-          gap,
-          IconButton(tooltip: withKey('Statistics', cmdLabel('I')), onPressed: _stats, icon: const Icon(Icons.insights_outlined)),
+          if (labels) ...[
+            Tooltip(message: withKey('Search by content or person', cmdLabel('F')), child: TextButton.icon(onPressed: () => _openSearch(), icon: const Icon(Icons.manage_search), label: const Text('Search'))),
+            gap,
+            Tooltip(message: withKey('Statistics', cmdLabel('I')), child: TextButton.icon(onPressed: _stats, icon: const Icon(Icons.insights_outlined), label: const Text('Statistics'))),
+          ] else ...[
+            IconButton(tooltip: withKey('Search by content or person', cmdLabel('F')), onPressed: () => _openSearch(), icon: const Icon(Icons.manage_search)),
+            gap,
+            IconButton(tooltip: withKey('Statistics', cmdLabel('I')), onPressed: _stats, icon: const Icon(Icons.insights_outlined)),
+          ],
           sep(),
           if (compact)
             PopupMenuButton<VoidCallback>(
@@ -424,7 +442,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
             showSelectedIcon: false,
             style: const ButtonStyle(visualDensity: VisualDensity.compact, textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 12))),
             segments: const [
-              ButtonSegment(value: 0, label: Text('Files')),
+              ButtonSegment(value: 0, label: Text('Documents')),
               ButtonSegment(value: 1, label: Text('Outline')),
               ButtonSegment(value: 2, label: Text('Search')),
             ],
@@ -445,12 +463,18 @@ class _ViewerScreenState extends State<ViewerScreen> {
       itemBuilder: (_, i) {
         final f = files[i];
         final sel = i == s.docIndex;
+        final cs = Theme.of(context).colorScheme;
         return ListTile(
           dense: true,
           selected: sel,
+          selectedTileColor: cs.secondaryContainer,
+          selectedColor: cs.onSecondaryContainer,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
           leading: Icon(_iconFor(f), size: 20),
-          title: Text(f.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: Text(f.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+          title: Text(f.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: sel ? const TextStyle(fontWeight: FontWeight.w600) : null),
+          subtitle: Text(_shortRange(f), maxLines: 1, overflow: TextOverflow.ellipsis),
+          trailing: Text('${f.items.length}', style: Theme.of(context).textTheme.bodySmall),
           onTap: () {
             if (i == s.docIndex) return;
             s.recordJump();
@@ -459,6 +483,18 @@ class _ViewerScreenState extends State<ViewerScreen> {
         );
       },
     );
+  }
+
+  static const _mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  /// "Jul – Dec 2011" or "Jan 2012 – Mar 2013": the dates without the count,
+  /// which is shown on the right.
+  String _shortRange(dynamic f) {
+    final ds = [for (final i in (f.items as List<Item>)) if (i.date != null) i.date!.wall]..sort();
+    if (ds.isEmpty) return '';
+    final a = ds.first, b = ds.last;
+    if (a.year == b.year) return a.month == b.month ? '${_mon[a.month - 1]} ${a.year}' : '${_mon[a.month - 1]} – ${_mon[b.month - 1]} ${a.year}';
+    return '${_mon[a.month - 1]} ${a.year} – ${_mon[b.month - 1]} ${b.year}';
   }
 
   IconData _iconFor(dynamic f) {
@@ -594,7 +630,10 @@ class _ViewerScreenState extends State<ViewerScreen> {
 }
 
 class _PageField extends StatefulWidget {
-  const _PageField({required this.current, required this.total, required this.onSubmit, required this.focus});
+  const _PageField({required this.current, required this.total, required this.onSubmit, required this.focus, this.pair = false});
+
+  /// Two-page view: shows "39–40".
+  final bool pair;
   final FocusNode focus;
   final int current;
   final int total;
@@ -627,10 +666,13 @@ class _PageFieldState extends State<_PageField> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_f.hasFocus) _c.text = '${widget.current + 1}';
+    if (!_f.hasFocus) {
+      final a = widget.pair ? widget.current - widget.current % 2 : widget.current;
+      _c.text = widget.pair && a + 2 <= widget.total ? '${a + 1}–${a + 2}' : '${a + 1}';
+    }
     return Row(mainAxisSize: MainAxisSize.min, children: [
       SizedBox(
-        width: 52,
+        width: 66,
         child: TextField(
           controller: _c,
           focusNode: _f,
@@ -638,7 +680,7 @@ class _PageFieldState extends State<_PageField> {
           keyboardType: TextInputType.number,
           decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(vertical: 6)),
           onSubmitted: (v) {
-            final n = int.tryParse(v);
+            final n = int.tryParse(RegExp(r'\d+').firstMatch(v)?[0] ?? '');
             if (n != null) widget.onSubmit(n - 1);
             _f.unfocus();
           },
