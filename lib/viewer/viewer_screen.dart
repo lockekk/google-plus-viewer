@@ -849,7 +849,8 @@ class _OptionsDialogState extends State<_OptionsDialog> {
           Row(children: [
             const Text('Photo layout  '),
             DropdownButton<AlbumLayout>(value: o.albumLayout, items: [for (final v in AlbumLayout.values) DropdownMenuItem(value: v, child: Text(v.label))], onChanged: (v) => setState(() => o.albumLayout = v!)),
-            const SizedBox(width: 24),
+          ]),
+          Row(children: [
             const Text('Times  '),
             DropdownButton<TimeDisplay>(value: o.time, items: [for (final v in TimeDisplay.values) DropdownMenuItem(value: v, child: Text(v.label))], onChanged: (v) => setState(() => o.time = v!)),
           ]),
