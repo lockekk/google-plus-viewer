@@ -16,6 +16,7 @@
 //   snav [forward]   search screen Back (or Forward)
 //   unfold           search screen: unfold all
 //   sscroll <px>     scroll the search results
+//   import <a|b|c>  library: import these zips or folders together
 
 import 'dart:async';
 import 'dart:io';

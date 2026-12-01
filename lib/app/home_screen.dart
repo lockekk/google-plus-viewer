@@ -13,6 +13,7 @@ import '../core/model.dart';
 import '../core/model_json.dart';
 import '../viewer/viewer_screen.dart';
 import 'background.dart';
+import 'dev_harness.dart';
 import 'export_dialog.dart' show formatBytes;
 import 'import_screen.dart';
 import 'keys.dart';
@@ -44,6 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
     library = LibraryStore(root);
     await library!.cleanUp();
     await _refresh();
+    DevHarness.instance.handlers['import'] = (a) => _import(a.split('|'));
     // Developer aid: GP2P_OPEN=1 opens the newest archive at launch.
     if (Platform.environment['GP2P_OPEN'] == '1' && archives.isNotEmpty && mounted) await _open(archives.first);
   }
@@ -238,6 +240,27 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// "Imported" (from N zips): this archive is a copy in the library, so it
+  /// opens without the original zip files.
+  Widget _importedBadge(ArchiveMeta m) {
+    final cs = Theme.of(context).colorScheme;
+    final n = m.sources.length;
+    final d = m.importedAt;
+    final when = '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    return Tooltip(
+      message: 'Copied into your library on $when from ${n == 1 ? 'one zip' : '$n zips'}: it opens without the original files',
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(10)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.check_circle, size: 13, color: cs.onPrimaryContainer),
+          const SizedBox(width: 4),
+          Text(n > 1 ? 'Imported · $n parts' : 'Imported', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: cs.onPrimaryContainer)),
+        ]),
+      ),
+    );
+  }
+
   Widget _card(ArchiveMeta m) {
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
@@ -257,7 +280,13 @@ class _HomeScreenState extends State<HomeScreen> {
               Row(children: [
                 CircleAvatar(backgroundColor: cs.primary, child: Text((m.owner ?? 'G').characters.first.toUpperCase(), style: const TextStyle(color: Colors.white))),
                 const SizedBox(width: 12),
-                Expanded(child: Text(m.title, style: t.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(m.title, style: t.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    const SizedBox(height: 4),
+                    _importedBadge(m),
+                  ]),
+                ),
                 PopupMenuButton<String>(
                   tooltip: 'More',
                   onSelected: (v) {

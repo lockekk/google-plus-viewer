@@ -142,6 +142,31 @@ void main() {
     await dir.delete(recursive: true);
   });
 
+  test('a Takeout split into several zips imports as one archive', () async {
+    final dir = await Directory.systemTemp.createTemp('gp2p');
+    final post = postHtml.codeUnits.map((c) => c & 0xff).toList();
+    // Part 1: the post. Part 2: its photo, plus the same post again (overlapping parts).
+    final a = File('${dir.path}/takeout-20190101T000000Z-001.zip');
+    final b = File('${dir.path}/takeout-20190101T000000Z-002.zip');
+    await a.writeAsBytes(storedZip({'Takeout/Google+ Stream/Posts/20140730 - Hello.html': post}));
+    await b.writeAsBytes(storedZip({
+      'Takeout/Google+ Stream/Photos/Photos from posts/7-30-14/p2.png': [1, 2, 3],
+      'Takeout/Google+ Stream/Posts/20140730 - Hello.html': post,
+    }));
+    final src = await SourceSet.open([a.path, b.path]);
+    expect(src.sources, hasLength(2));
+    expect(src.files, hasLength(2), reason: 'the post in both parts counts once');
+    final scan = await Scanner(src).scan();
+    final posts = scan.items.whereType<PostItem>().toList();
+    expect(posts, hasLength(1));
+    // The photo in part 2 is found from the post in part 1.
+    final m = posts.single.media.where((m) => m.path != null).toList();
+    expect(m, isNotEmpty);
+    expect(await src.read(src.files[m.first.path]!), [1, 2, 3]);
+    await src.close();
+    await dir.delete(recursive: true);
+  });
+
   test('planner splits by year and by size', () {
     final r = MediaResolver({});
     final p1 = parsePostHtml(postHtml, 'a.html', r)!;
