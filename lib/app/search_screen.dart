@@ -128,9 +128,8 @@ class _SearchScreenState extends State<SearchScreen> {
       }
     } else if (_text.text.trim().isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _run());
-    } else if (s.searchHistory.isNotEmpty) {
-      _show(s.searchHistory.first);
     }
+    // Otherwise the box starts empty; past searches are in the history table.
   }
 
   @override
