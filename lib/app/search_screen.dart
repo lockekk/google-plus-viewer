@@ -271,7 +271,6 @@ class _SearchScreenState extends State<SearchScreen> {
           Flexible(child: Text('Search · ${s.meta.owner ?? 'Google+'}', overflow: TextOverflow.ellipsis)),
         ]),
         actions: [
-          IconButton(tooltip: withKey('Keyboard shortcuts', cmdLabel('/')), onPressed: () => showShortcutHelp(context, 'Search', _keys), icon: const Icon(Icons.keyboard_outlined)),
           const SizedBox(width: 12),
         ],
       ),

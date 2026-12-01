@@ -186,8 +186,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   Text('Read, search, print and export your Google Takeout export of Google+.', style: t.bodyLarge?.copyWith(color: cs.onSurfaceVariant)),
                 ]),
               ),
-              IconButton(tooltip: withKey('Keyboard shortcuts', cmdLabel('/')), onPressed: () => showShortcutHelp(context, 'Library', keys), icon: const Icon(Icons.keyboard_outlined)),
-              const SizedBox(width: 6),
               Tooltip(
                 message: withKey('Import an extracted Takeout folder', cmdLabel('O', shift: true)),
                 child: OutlinedButton.icon(onPressed: _pickFolder, icon: const Icon(Icons.folder_open_outlined), label: const Text('Import an unzipped folder…')),

@@ -260,11 +260,6 @@ class _StatsScreenState extends State<StatsScreen> {
             },
           ),
           const SizedBox(width: 6),
-          IconButton(
-            tooltip: withKey('Keyboard shortcuts', cmdLabel('/')),
-            onPressed: () => showShortcutHelp(context, 'Statistics', _keys),
-            icon: const Icon(Icons.keyboard_outlined),
-          ),
           Tooltip(
             message: withKey('Save the whole page as a PNG image', cmdLabel('E')),
             child: TextButton.icon(

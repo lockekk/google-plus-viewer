@@ -373,15 +373,12 @@ class _ViewerScreenState extends State<ViewerScreen> {
               itemBuilder: (_) => [
                 _menuItem(Icons.tune, 'View options…', cmdLabel(','), _options),
                 _menuItem(Icons.print_outlined, 'Print…', cmdLabel('P'), _print),
-                _menuItem(Icons.keyboard_outlined, 'Keyboard shortcuts', cmdLabel('/'), _help),
               ],
             )
           else ...[
             IconButton(tooltip: withKey('View options', cmdLabel(',')), onPressed: _options, icon: const Icon(Icons.tune)),
             gap,
             IconButton(tooltip: withKey('Print', cmdLabel('P')), onPressed: _print, icon: const Icon(Icons.print_outlined)),
-            gap,
-            IconButton(tooltip: withKey('Keyboard shortcuts', cmdLabel('/')), onPressed: _help, icon: const Icon(Icons.keyboard_outlined)),
           ],
           const SizedBox(width: 12),
           Tooltip(
