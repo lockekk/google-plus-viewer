@@ -178,7 +178,7 @@ class _ExportDialogState extends State<ExportDialog> {
                 dd('Then by', o.split2, SplitBy.values, (v) => v.label, (v) => o.split2 = v),
               ],
               Row(children: [
-                const SizedBox(width: 120, child: Text('Largest file')),
+                const SizedBox(width: 120, child: Text('Max file size')),
                 DropdownButton<int>(
                   value: o.maxFileMB,
                   items: const [
@@ -199,7 +199,7 @@ class _ExportDialogState extends State<ExportDialog> {
               dd('Animated GIFs', o.gifMode, GifMode.values, (v) => v.label, (v) => o.gifMode = v),
               sw('Cover page', o.coverPage, (v) => o.coverPage = v),
               sw('Table of contents', o.tableOfContents, (v) => o.tableOfContents = v),
-              sw('Copy videos, audio and GIFs into a "media" folder next to the PDFs', copyMedia, (v) => copyMedia = v),
+              sw('Copy videos and GIFs to a media folder', copyMedia, (v) => copyMedia = v),
               sw('Leave out hidden posts (${widget.session.hidden.length})', o.excludedIds.isNotEmpty || widget.session.hidden.isEmpty,
                   (v) => o.excludedIds = v ? Set.of(widget.session.hidden) : {}),
               const SizedBox(height: 4),
@@ -241,7 +241,18 @@ class _ExportDialogState extends State<ExportDialog> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        FilledButton(onPressed: outDir == null || pl.files.isEmpty ? null : _start, child: Text('Export ${pl.files.length} files')),
+        // With no folder yet, the button asks for one and then exports.
+        FilledButton(
+          onPressed: pl.files.isEmpty
+              ? null
+              : () async {
+                  if (outDir == null) await _chooseFolder();
+                  if (outDir != null) await _start();
+                },
+          child: Text(outDir == null
+              ? 'Choose folder and export…'
+              : 'Export ${pl.files.length} ${pl.files.length == 1 ? 'file' : 'files'}'),
+        ),
       ],
     );
   }

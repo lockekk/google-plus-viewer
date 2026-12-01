@@ -43,6 +43,16 @@ const _months = [
 ];
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+/// Takeout's RSVP headings as plain words: "42 going · 107 no reply".
+String _rsvpLabel(String status) => switch (status.toLowerCase()) {
+      'yes' => 'going',
+      'no' => 'not going',
+      'maybe' => 'maybe',
+      'not responded' => 'no reply',
+      'invited' => 'invited',
+      _ => status,
+    };
+
 String _ymd(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 String _num(num n) =>
@@ -221,9 +231,12 @@ class _StatsScreenState extends State<StatsScreen> {
               ),
             ),
           const SizedBox(width: 12),
+          // Both chips say what is counted, ticked when it is.
+          const Text('Count:'),
+          const SizedBox(width: 8),
           FilterChip(
-            tooltip: 'Count posts you hid in the viewer',
-            label: const Text('Include hidden posts'),
+            tooltip: 'Posts you hid in the viewer',
+            label: const Text('Hidden posts'),
             selected: includeHidden,
             onSelected: (v) {
               includeHidden = v;
@@ -232,11 +245,11 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
           const SizedBox(width: 6),
           FilterChip(
-            tooltip: 'Count only what you wrote yourself',
-            label: const Text('Leave out reshares'),
-            selected: excludeReshares,
+            tooltip: 'Posts you reshared from others (off: only what you wrote yourself)',
+            label: const Text('Reshares'),
+            selected: !excludeReshares,
             onSelected: (v) {
-              excludeReshares = v;
+              excludeReshares = !v;
               _refilter();
             },
           ),
@@ -246,10 +259,13 @@ class _StatsScreenState extends State<StatsScreen> {
             onPressed: () => showShortcutHelp(context, 'Statistics', _keys),
             icon: const Icon(Icons.keyboard_outlined),
           ),
-          IconButton(
-            tooltip: withKey('Save the whole page as a PNG image', cmdLabel('E')),
-            onPressed: _saving ? null : _exportPng,
-            icon: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.image_outlined),
+          Tooltip(
+            message: withKey('Save the whole page as a PNG image', cmdLabel('E')),
+            child: TextButton.icon(
+              onPressed: _saving ? null : _exportPng,
+              icon: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.image_outlined),
+              label: const Text('Save image'),
+            ),
           ),
           const SizedBox(width: 12),
         ],
@@ -371,7 +387,7 @@ class _StatsScreenState extends State<StatsScreen> {
       (
         'Busiest day',
         busy.isEmpty ? '–' : '${busy.first.value.value(Metric.activity)}',
-        busy.isEmpty ? null : _ymd(busy.first.key),
+        busy.isEmpty ? null : 'posts and comments · ${_ymd(busy.first.key)}',
       ),
       (
         'Busiest month',
@@ -386,7 +402,7 @@ class _StatsScreenState extends State<StatsScreen> {
         '${st.events}',
         st.rsvp.isEmpty
             ? null
-            : st.rsvp.entries.map((e) => '${e.key} ${e.value}').join(' · '),
+            : st.rsvp.entries.map((e) => '${e.value} ${_rsvpLabel(e.key)}').join(' · '),
       ),
       (
         'Check-ins · polls · links',
@@ -401,6 +417,7 @@ class _StatsScreenState extends State<StatsScreen> {
         for (final k in tiles)
           Container(
             width: 196,
+            height: 96,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -417,11 +434,17 @@ class _StatsScreenState extends State<StatsScreen> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  k.$2,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
+                // One line at any length: long values shrink instead of wrapping.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    k.$2,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 if (k.$3 != null)
@@ -696,7 +719,7 @@ class _StatsScreenState extends State<StatsScreen> {
       'Over time',
       chart,
       sub:
-          'Click a bar to open those posts. ${markPeaks ? 'Red: peaks. ' : ''}${markEvents ? 'Purple: Google+ events.' : ''}',
+          'Click a bar to open those posts.',
       height: 280,
       actions: [
         _dd(metric, Metric.values, (m) => m.label, (v) => metric = v),
@@ -715,14 +738,18 @@ class _StatsScreenState extends State<StatsScreen> {
         ),
         const SizedBox(width: 6),
         FilterChip(
-          tooltip: 'Mark days far above your usual activity in red',
+          tooltip: 'Mark your busiest days',
+          avatar: CircleAvatar(backgroundColor: _palette[3], radius: 5),
+          showCheckmark: false,
           label: const Text('Peaks'),
           selected: markPeaks,
           onSelected: (v) => setState(() => markPeaks = v),
         ),
         const SizedBox(width: 6),
         FilterChip(
-          tooltip: 'Mark months with Google+ events in purple',
+          tooltip: 'Mark periods with Google+ events you were invited to',
+          avatar: CircleAvatar(backgroundColor: _palette[4], radius: 5),
+          showCheckmark: false,
           label: const Text('Events'),
           selected: markEvents,
           onSelected: (v) => setState(() => markEvents = v),
@@ -802,7 +829,7 @@ class _StatsScreenState extends State<StatsScreen> {
                       ),
                     ),
                     subtitle: Text(
-                      '${p.zScore.toStringAsFixed(1)}σ above normal · ${p.topWords.join('  ')}',
+                      '${p.usual > 0 ? 'about ${(p.value / p.usual).round()}× your usual day' : '${p.value} posts and comments'} · ${p.topWords.join('  ')}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 12),
@@ -826,7 +853,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   ),
               ],
             ),
-      sub: 'Days far above your normal level (≥ 2.5 standard deviations), with what they were about',
+      sub: 'Your busiest days compared with a usual active day, with what they were about',
       actions: [
         _dd(peakMetric, Metric.values, (m) => m.label, (v) => peakMetric = v),
       ],

@@ -145,7 +145,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
   Future<void> _print() async {
     final pg = s.pagination;
     if (pg == null) return;
-    final choice = await showDialog<(int?, int?)>(context: context, builder: (_) => _PrintDialog(current: s.currentPage, total: pg.pages.length));
+    final choice = await showDialog<(int?, int?)>(context: context, builder: (_) => _PrintDialog(current: s.currentPage, total: pg.pages.length, title: s.doc?.title ?? ''));
     if (choice == null || !mounted) return;
     final items = s.printableItems(fromPage: choice.$1, toPage: choice.$2);
     if (items.isEmpty) return;
@@ -692,7 +692,8 @@ class _PageFieldState extends State<_PageField> {
 }
 
 class _PrintDialog extends StatefulWidget {
-  const _PrintDialog({required this.current, required this.total});
+  const _PrintDialog({required this.current, required this.total, this.title = ''});
+  final String title;
   final int current;
   final int total;
   @override
@@ -715,15 +716,16 @@ class _PrintDialogState extends State<_PrintDialog> {
             groupValue: _mode,
             onChanged: (v) => setState(() => _mode = v ?? 0),
             child: Column(children: [
-              const RadioListTile(value: 0, title: Text('This whole document')),
+              RadioListTile(value: 0, title: Text('This whole document${widget.title.isEmpty ? '' : ' (${widget.title}, ${widget.total} pages)'}')),
               RadioListTile(value: 1, title: Text('The posts on page ${widget.current + 1}')),
               RadioListTile(
                 value: 2,
                 title: Row(children: [
                   const Text('The posts on pages '),
-                  SizedBox(width: 50, child: TextField(controller: _from, decoration: const InputDecoration(isDense: true))),
+                  // Typing a page number picks this option.
+                  SizedBox(width: 50, child: TextField(controller: _from, decoration: const InputDecoration(isDense: true), onTap: () => setState(() => _mode = 2), onChanged: (_) => setState(() => _mode = 2))),
                   const Text('  to  '),
-                  SizedBox(width: 50, child: TextField(controller: _to, decoration: const InputDecoration(isDense: true))),
+                  SizedBox(width: 50, child: TextField(controller: _to, decoration: const InputDecoration(isDense: true), onTap: () => setState(() => _mode = 2), onChanged: (_) => setState(() => _mode = 2))),
                 ]),
               ),
             ]),
@@ -763,7 +765,14 @@ class _OptionsDialog extends StatefulWidget {
 
 class _OptionsDialogState extends State<_OptionsDialog> {
   late final ConvertOptions o = widget.session.options.copy();
-  late final _types = {for (final i in widget.session.scan.items) i.type}.toList()..sort();
+  /// Types grouped by the section they appear in ("Posts", "Activity", …).
+  late final Map<Section, List<String>> _typesBy = () {
+    final m = <Section, Set<String>>{};
+    for (final i in widget.session.scan.items) {
+      m.putIfAbsent(i.section, () => {}).add(i.type);
+    }
+    return {for (final e in m.entries) e.key: e.value.toList()..sort()};
+  }();
 
   @override
   Widget build(BuildContext context) {
@@ -794,15 +803,28 @@ class _OptionsDialogState extends State<_OptionsDialog> {
           ]),
           const SizedBox(height: 10),
           Text('Types', style: t.titleSmall),
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final ty in _types)
-              FilterChip(label: Text(ty), selected: !o.excludedTypes.contains(ty), onSelected: (v) => setState(() => v ? o.excludedTypes.remove(ty) : o.excludedTypes.add(ty))),
-          ]),
+          for (final e in _typesBy.entries.where((e) => e.value.length > 1)) ...[
+            const SizedBox(height: 6),
+            Row(children: [
+              Text(e.key.label, style: t.labelLarge),
+              const SizedBox(width: 8),
+              TextButton(onPressed: () => setState(() => o.excludedTypes.removeAll(e.value)), child: const Text('All')),
+              TextButton(onPressed: () => setState(() => o.excludedTypes.addAll(e.value)), child: const Text('None')),
+            ]),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final ty in e.value)
+                FilterChip(label: Text(ty), selected: !o.excludedTypes.contains(ty), onSelected: (v) => setState(() => v ? o.excludedTypes.remove(ty) : o.excludedTypes.add(ty))),
+            ]),
+          ],
           const Divider(),
           Text('Page content', style: t.titleSmall),
           Row(children: [
             const Text('Text size'),
+            const SizedBox(width: 12),
+            const Text('A', style: TextStyle(fontSize: 11)),
             Expanded(child: Slider(min: 8, max: 16, divisions: 16, value: o.fontSize, label: o.fontSize.toStringAsFixed(1), onChanged: (v) => setState(() => o.fontSize = v))),
+            const Text('A', style: TextStyle(fontSize: 18)),
+            SizedBox(width: 56, child: Text('${o.fontSize.toStringAsFixed(1)} pt', textAlign: TextAlign.right)),
           ]),
           sw('Comments', o.showComments, (v) => o.showComments = v),
           sw('+1s and reshares', o.showPlusOnes, (v) => o.showPlusOnes = v),

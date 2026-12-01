@@ -137,7 +137,20 @@ class _ImportScreenState extends State<ImportScreen> {
             await widget.library.cleanUp();
             if (context.mounted) Navigator.of(context).pop();
           }),
-        _Step.failed => Center(child: Padding(padding: const EdgeInsets.all(32), child: Text('Could not read this archive:\n\n$error', textAlign: TextAlign.center))),
+        _Step.failed => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.error_outline, size: 40),
+                const SizedBox(height: 12),
+                Text('Could not read this archive', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Text('$error', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: 20),
+                FilledButton.tonal(onPressed: () => Navigator.of(context).pop(), child: const Text('Back to the library')),
+              ]),
+            ),
+          ),
         _Step.preview => _preview(),
       },
     );
@@ -240,13 +253,17 @@ class _ImportScreenState extends State<ImportScreen> {
           Text('Needs ${formatBytes(needed)} · ${free == null ? 'free space unknown' : '${formatBytes(free!)} free'} at ${widget.library.root}', style: t.bodySmall),
           const SizedBox(height: 4),
           Text('Your zip ${widget.paths.length == 1 ? 'file is' : 'files are'} only read, never changed.', style: t.bodySmall),
+          if (!enough) ...[
+            const SizedBox(height: 8),
+            Text('Not enough space. Free some up, or move the library to a bigger drive with "Change…" under the archives on the library screen.', style: t.bodySmall!.copyWith(fontWeight: FontWeight.w600)),
+          ],
         ]),
       ),
       const SizedBox(height: 20),
       Row(mainAxisAlignment: MainAxisAlignment.end, children: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
         const SizedBox(width: 12),
-        FilledButton.icon(onPressed: enough ? _import : null, icon: const Icon(Icons.download_done), label: Text('Import ${formatBytes(needed)}')),
+        FilledButton.icon(onPressed: enough ? _import : null, icon: const Icon(Icons.download_done), label: Text('Import (uses ${formatBytes(needed)})')),
       ]),
     ]);
   }

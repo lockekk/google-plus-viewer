@@ -186,7 +186,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(width: 6),
               Tooltip(
                 message: withKey('Import an extracted Takeout folder', cmdLabel('O', shift: true)),
-                child: OutlinedButton.icon(onPressed: _pickFolder, icon: const Icon(Icons.folder_open_outlined), label: const Text('Import a folder…')),
+                child: OutlinedButton.icon(onPressed: _pickFolder, icon: const Icon(Icons.folder_open_outlined), label: const Text('Import an unzipped folder…')),
               ),
               const SizedBox(width: 10),
               Tooltip(
@@ -209,7 +209,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 ]),
               )
             else
-              Wrap(spacing: 16, runSpacing: 16, children: [for (final m in archives) _card(m)]),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Wrap(spacing: 16, runSpacing: 16, children: [for (final m in archives) _card(m)]),
+                const SizedBox(height: 12),
+                Text('Drop more takeout zips anywhere on this window to import them.', style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+              ]),
             const SizedBox(height: 28),
             Row(children: [
               Icon(Icons.storage_outlined, size: 16, color: cs.onSurfaceVariant),
@@ -271,7 +275,15 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 4),
               Text('${formatBytes(m.bytes)} · imported ${m.importedAt.year}-${m.importedAt.month.toString().padLeft(2, '0')}-${m.importedAt.day.toString().padLeft(2, '0')}', style: t.bodySmall),
               const SizedBox(height: 4),
-              Text(m.sources.map((s) => p.basename(s['path'] as String)).join(', '), style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Tooltip(
+                message: m.sources.map((s) => p.basename(s['path'] as String)).join('\n'),
+                child: Text(m.sources.map((s) => p.basename(s['path'] as String)).join(', '), style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.tonalIcon(onPressed: () => _open(m), icon: const Icon(Icons.menu_book_outlined, size: 18), label: const Text('Open')),
+              ),
             ]),
           ),
         ),

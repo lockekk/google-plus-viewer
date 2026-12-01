@@ -69,10 +69,13 @@ class Count {
 }
 
 class Peak {
-  Peak(this.day, this.value, this.zScore, this.items, this.topWords);
+  Peak(this.day, this.value, this.zScore, this.items, this.topWords, {this.usual = 0});
   final DateTime day;
   final int value;
   final double zScore;
+
+  /// The average of an active day, for "9× your usual day".
+  final double usual;
   final List<Item> items;
   final List<String> topWords;
 }
@@ -358,7 +361,7 @@ class ArchiveStats {
         }
       }
       final top = (words.entries.toList()..sort((a, b) => b.value - a.value)).take(6).map((e) => e.key).toList();
-      out.add(Peak(e.key, v, score, e.value.items, top));
+      out.add(Peak(e.key, v, score, e.value.items, top, usual: mean));
     }
     out.sort((a, b) => b.value - a.value);
     return out.take(max).toList();
