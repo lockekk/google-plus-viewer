@@ -217,14 +217,20 @@ class _ViewerScreenState extends State<ViewerScreen> {
           _PageField(current: s.currentPage, total: total, onSubmit: (p) => _goTo(p)),
           IconButton(tooltip: 'Next page', onPressed: () => _goTo(s.currentPage + _perRow), icon: const Icon(Icons.keyboard_arrow_down)),
           const SizedBox(width: 8),
-          IconButton(
-            tooltip: s.dualPage ? 'Two pages side by side — click for one page' : 'One page — click for two pages side by side',
-            onPressed: () {
+          // Two buttons, the current view highlighted: no guessing what a click does.
+          SegmentedButton<bool>(
+            showSelectedIcon: false,
+            style: const ButtonStyle(visualDensity: VisualDensity.compact, padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6))),
+            segments: const [
+              ButtonSegment(value: false, tooltip: 'One page', icon: Icon(Icons.crop_portrait, size: 18)),
+              ButtonSegment(value: true, tooltip: 'Two pages side by side', icon: Icon(Icons.auto_stories_outlined, size: 18)),
+            ],
+            selected: {s.dualPage},
+            onSelectionChanged: (v) {
               final p = s.currentPage;
-              s.setDualPage(!s.dualPage);
+              s.setDualPage(v.first);
               WidgetsBinding.instance.addPostFrameCallback((_) => _goTo(p));
             },
-            icon: Icon(s.dualPage ? Icons.menu_book_outlined : Icons.description_outlined),
           ),
           IconButton(tooltip: 'Zoom out', onPressed: () => s.setZoom(_scale / 1.15), icon: const Icon(Icons.remove)),
           SizedBox(
