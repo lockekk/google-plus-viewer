@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -786,10 +788,15 @@ class _OptionsDialogState extends State<_OptionsDialog> {
     final sections = {for (final i in widget.session.scan.items) i.section};
     return AlertDialog(
       title: const Text('View options'),
+      // Two columns: what is shown (left) and how pages look (right), so
+      // every setting is visible without scrolling.
       content: SizedBox(
-        width: 620,
+        width: math.min(940.0, MediaQuery.sizeOf(context).width - 96),
         height: 560,
-        child: ListView(children: [
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: ListView(children: [
+          Text('What to show', style: t.titleMedium),
+          const SizedBox(height: 10),
           Text('Documents', style: t.titleSmall),
           const SizedBox(height: 8),
           Row(children: [
@@ -821,8 +828,11 @@ class _OptionsDialogState extends State<_OptionsDialog> {
                 FilterChip(label: Text(ty), selected: !o.excludedTypes.contains(ty), onSelected: (v) => setState(() => v ? o.excludedTypes.remove(ty) : o.excludedTypes.add(ty))),
             ]),
           ],
-          const Divider(),
-          Text('Page content', style: t.titleSmall),
+          ])),
+          const VerticalDivider(width: 32),
+          Expanded(child: ListView(children: [
+          Text('Page content', style: t.titleMedium),
+          const SizedBox(height: 10),
           Row(children: [
             const Text('Text size'),
             const SizedBox(width: 12),
@@ -843,6 +853,7 @@ class _OptionsDialogState extends State<_OptionsDialog> {
             const Text('Times  '),
             DropdownButton<TimeDisplay>(value: o.time, items: [for (final v in TimeDisplay.values) DropdownMenuItem(value: v, child: Text(v.label))], onChanged: (v) => setState(() => o.time = v!)),
           ]),
+          ])),
         ]),
       ),
       actions: [

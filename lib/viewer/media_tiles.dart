@@ -47,7 +47,7 @@ class Chip2 extends StatelessWidget {
       );
 }
 
-class PostHeader extends StatelessWidget {
+class PostHeader extends StatefulWidget {
   const PostHeader({super.key, required this.author, required this.meta, this.chip, this.url, required this.scope, this.hideId, this.onAuthor});
   final String author;
   final VoidCallback? onAuthor;
@@ -58,9 +58,23 @@ class PostHeader extends StatelessWidget {
   final String? hideId;
 
   @override
+  State<PostHeader> createState() => _PostHeaderState();
+}
+
+class _PostHeaderState extends State<PostHeader> {
+  bool _hover = false;
+
+  @override
   Widget build(BuildContext context) {
+    final w = widget;
+    final author = w.author, meta = w.meta, chip = w.chip, url = w.url, scope = w.scope, hideId = w.hideId, onAuthor = w.onAuthor;
     final st = scope.style;
-    return Row(children: [
+    // "Hide" shows while the pointer is over the header, instead of an icon
+    // on every post (the toolbar's eye-slash toggle is about something else).
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: Row(children: [
       Avatar(name: author, size: 30),
       const SizedBox(width: 10),
       Expanded(
@@ -70,23 +84,31 @@ class PostHeader extends StatelessWidget {
           MouseRegion(
             cursor: url == null ? MouseCursor.defer : SystemMouseCursors.click,
             child: GestureDetector(
-              onTap: url == null ? null : () => openUrl(url!),
+              onTap: url == null ? null : () => openUrl(url),
               child: Text(meta, style: st.small, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
           ),
         ]),
       ),
-      if (chip != null) Chip2(chip!, st),
+      if (chip != null) Chip2(chip, st),
       if (hideId != null)
-        IconButton(
-          tooltip: 'Hide this post',
-          visualDensity: VisualDensity.compact,
-          iconSize: 15,
-          color: VStyle.faint,
-          onPressed: () => scope.toggleHidden(hideId!),
-          icon: const Icon(Icons.visibility_off_outlined),
+        AnimatedOpacity(
+          opacity: _hover ? 1 : 0,
+          duration: const Duration(milliseconds: 120),
+          child: IgnorePointer(
+            ignoring: !_hover,
+            child: Tooltip(
+              message: 'Hide this post (it is also left out of printing and export)',
+              child: TextButton.icon(
+                style: TextButton.styleFrom(visualDensity: VisualDensity.compact, foregroundColor: VStyle.muted, textStyle: st.small),
+                onPressed: () => scope.toggleHidden(hideId),
+                icon: const Icon(Icons.visibility_off_outlined, size: 15),
+                label: const Text('Hide'),
+              ),
+            ),
+          ),
         ),
-    ]);
+    ]));
   }
 }
 

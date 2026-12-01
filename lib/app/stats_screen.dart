@@ -410,13 +410,19 @@ class _StatsScreenState extends State<StatsScreen> {
         null,
       ),
     ];
-    return Wrap(
-      spacing: 12,
-      runSpacing: 12,
+    // As many columns as fit at about 190 px, then widened so the tiles fill
+    // the row edge to edge.
+    return LayoutBuilder(builder: (context, c) {
+      const gap = 12.0;
+      final cols = math.max(1, ((c.maxWidth + gap) / (190 + gap)).floor());
+      final tileW = (c.maxWidth - gap * (cols - 1)) / cols - 0.01;
+      return Wrap(
+      spacing: gap,
+      runSpacing: gap,
       children: [
         for (final k in tiles)
           Container(
-            width: 196,
+            width: tileW,
             height: 96,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -462,6 +468,7 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
       ],
     );
+    });
   }
 
   String _duration(int minutes) {
