@@ -1,3 +1,5 @@
+<img src="assets/icon/app_icon_source.png" width="128" alt="Google+ Archive Viewer icon">
+
 # Google+ Archive Viewer
 
 Read your old Google+ again.
