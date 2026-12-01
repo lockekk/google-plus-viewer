@@ -5,6 +5,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:googleplug2pdf/app/background.dart';
+import 'package:googleplug2pdf/app/import_screen.dart' show scanJob, importJob;
 import 'package:googleplug2pdf/core/crc32.dart';
 import 'package:googleplug2pdf/core/library.dart';
 import 'package:googleplug2pdf/core/media_resolver.dart';
@@ -164,6 +166,21 @@ void main() {
     expect(m, isNotEmpty);
     expect(await src.read(src.files[m.first.path]!), [1, 2, 3]);
     await src.close();
+    await dir.delete(recursive: true);
+  });
+
+  test('import screen jobs run in a background isolate', () async {
+    // Their closures must be sendable: a task made inside a widget method
+    // drags the widget along and fails with "object is unsendable".
+    final dir = await Directory.systemTemp.createTemp('gp2p');
+    final zip = File('${dir.path}/takeout-20190101T000000Z-001.zip');
+    await zip.writeAsBytes(storedZip({'Takeout/Google+ Stream/Posts/20140730 - Hello.html': postHtml.codeUnits.map((c) => c & 0xff).toList()}));
+    final progress = <Object?>[];
+    final scan = await BackgroundJob.start<Object?>(scanJob([zip.path]), progress.add).result as ArchiveScan;
+    expect(scan.items.whereType<PostItem>(), hasLength(1));
+    final lib = '${dir.path}/lib';
+    final r = await BackgroundJob.start<Object?>(importJob([zip.path], lib, scan), progress.add).result as List;
+    expect((r[0] as Map)['itemCount'], scan.items.length);
     await dir.delete(recursive: true);
   });
 

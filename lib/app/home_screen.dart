@@ -19,6 +19,11 @@ import 'import_screen.dart';
 import 'keys.dart';
 import 'session.dart';
 
+/// Made at top level so the task carries only these strings to the isolate
+/// (a closure made in a widget method would carry the widget's state).
+Future<Object?> Function(void Function(Object?)) _reindexJob(String root, String id) =>
+    (send) => LibraryStore(root).reindex(id, onProgress: (d, t, _) => send('$d / $t'));
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
   @override
@@ -119,10 +124,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     final root = library!.root;
     final id = m.id;
-    final job = BackgroundJob.start<Object?>((send) async {
-      final scan = await LibraryStore(root).reindex(id, onProgress: (d, t, _) => send('$d / $t'));
-      return scan;
-    }, (msg) => progress.value = '$msg');
+    final job = BackgroundJob.start<Object?>(_reindexJob(root, id), (msg) => progress.value = '$msg');
     try {
       return await job.result as ArchiveScan;
     } finally {

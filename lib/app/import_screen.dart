@@ -45,14 +45,7 @@ class _ImportScreenState extends State<ImportScreen> {
 
   Future<void> _analyze() async {
     final paths = widget.paths;
-    final j = BackgroundJob.start<Object?>((progress) async {
-      final src = await SourceSet.open(paths);
-      try {
-        return await Scanner(src, onProgress: (d, t, m) => progress([d, t, m])).scan();
-      } finally {
-        await src.close();
-      }
-    }, (m) {
+    final j = BackgroundJob.start<Object?>(scanJob(paths), (m) {
       final l = m as List;
       if (!mounted) return;
       setState(() {
@@ -88,16 +81,7 @@ class _ImportScreenState extends State<ImportScreen> {
     final paths = widget.paths;
     final root = widget.library.root;
     final s = scan!;
-    final j = BackgroundJob.start<Object?>((progress) async {
-      final src = await SourceSet.open(paths);
-      try {
-        final meta = await LibraryStore(root).import(src, s, onProgress: (d, t, m) => progress([d, t, m]));
-        final changed = await src.verifyUnchanged();
-        return [meta.toJson(), changed];
-      } finally {
-        await src.close();
-      }
-    }, (m) {
+    final j = BackgroundJob.start<Object?>(importJob(paths, root, s), (m) {
       final l = m as List;
       if (!mounted) return;
       setState(() {
@@ -279,6 +263,30 @@ class _ImportScreenState extends State<ImportScreen> {
         ]),
       );
 }
+
+// Background tasks are made by top-level functions: a closure made inside a
+// widget method would carry the widget's state along, which can't be sent to
+// another isolate ("object is unsendable"), and the import would never start.
+
+Future<Object?> Function(void Function(Object?)) scanJob(List<String> paths) => (progress) async {
+      final src = await SourceSet.open(paths);
+      try {
+        return await Scanner(src, onProgress: (d, t, m) => progress([d, t, m])).scan();
+      } finally {
+        await src.close();
+      }
+    };
+
+Future<Object?> Function(void Function(Object?)) importJob(List<String> paths, String root, ArchiveScan scan) => (progress) async {
+      final src = await SourceSet.open(paths);
+      try {
+        final meta = await LibraryStore(root).import(src, scan, onProgress: (d, t, m) => progress([d, t, m]));
+        final changed = await src.verifyUnchanged();
+        return [meta.toJson(), changed];
+      } finally {
+        await src.close();
+      }
+    };
 
 Future<void> revealInFiles(String path) async {
   path = p.normalize(path);
