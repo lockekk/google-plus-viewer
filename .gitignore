@@ -54,3 +54,6 @@ app.*.map.json
 /out/
 *.pdf
 /fonts-src/
+
+# Packages built by linux/packaging and windows/packaging
+/dist/

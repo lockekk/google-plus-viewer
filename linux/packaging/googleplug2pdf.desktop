@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Google+ Archive Viewer
+GenericName=Google+ Takeout viewer
+Comment=Read, search, print and export your Google Takeout export of Google+
+Exec=googleplug2pdf
+Icon=googleplug2pdf
+Terminal=false
+Categories=Office;Viewer;
+Keywords=Google+;Takeout;PDF;archive;
+StartupWMClass=com.lockekk.googleplug2pdf
