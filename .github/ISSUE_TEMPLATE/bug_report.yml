@@ -1,0 +1,74 @@
+name: 问题报告 / Bug report
+description: 应用出错、崩溃或显示不正确 / Something crashes, fails or looks wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请勿上传 Takeout 压缩包或含有他人姓名、照片的截图；如需截图，请先遮盖个人信息。
+        Please don't attach your Takeout files, or screenshots showing other people's names or photos; mask personal details first.
+  - type: input
+    id: version
+    attributes:
+      label: 版本 / Version
+      description: 偏好设置 → 关于 / Preferences → About
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 安装包 / Package
+      options:
+        - macOS (.dmg)
+        - Linux (.AppImage)
+        - Linux (.deb)
+        - Windows
+        - 从源码构建 / Built from source
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: 系统版本 / OS version
+      placeholder: "macOS 15.2 / Ubuntu 24.04 / Windows 11"
+    validations:
+      required: true
+  - type: dropdown
+    id: takeout
+    attributes:
+      label: Takeout 格式 / Takeout format
+      options:
+        - HTML
+        - JSON
+        - 不确定 / Not sure
+        - 与导入无关 / Not related to an import
+  - type: input
+    id: takeout_lang
+    attributes:
+      label: Takeout 语言 / Takeout language
+      description: 导出时 Google 账号使用的语言 / The language your Google account used when you exported
+      placeholder: "简体中文 / English"
+  - type: textarea
+    id: steps
+    attributes:
+      label: 重现步骤 / Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果 / Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果 / Actual
+      description: 可附上已遮盖个人信息的截图或错误信息 / Add a masked screenshot or the error text if there is one
+    validations:
+      required: true
