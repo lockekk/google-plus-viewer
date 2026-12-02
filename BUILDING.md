@@ -67,7 +67,7 @@ linux/packaging/build_appimage.sh   # Google+_Archive_Viewer-<version>-x86_64.Ap
 
 ## Windows
 
-Needs Flutter with Windows desktop support (Visual Studio 2022 with "Desktop development with C++"). In PowerShell:
+Needs Flutter with Windows desktop support: Visual Studio 2022 with "Desktop development with C++", or, without the IDE, [Build Tools for Visual Studio 2022](https://aka.ms/vs/17/release/vs_BuildTools.exe) with its "Desktop development with C++" workload. `run_task.bat` finds either. In PowerShell:
 
 ```powershell
 flutter build windows                                            # build\windows\x64\runner\Release\google-plus-viewer.exe

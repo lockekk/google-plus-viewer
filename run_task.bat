@@ -209,14 +209,20 @@ if not errorlevel 1 exit /b 0
 echo --- INITIALIZING VISUAL STUDIO BUILD ENVIRONMENT ---
 set "VS_PATH="
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+:: Ask for the MSVC x64 compiler, not a workload, and look at every product.
+:: Flutter's own check takes the IDE's NativeDesktop workload or Build
+:: Tools' VCTools one, and needs this component with either, so any install
+:: `flutter build windows` accepts is found. Without -products *, vswhere
+:: skips Build Tools.
 if exist "%VSWHERE%" (
-    for /f "usebackq tokens=*" %%i in (`"%VSWHERE%" -latest -requires Microsoft.VisualStudio.Workload.NativeDesktop -property installationPath`) do (
+    for /f "usebackq tokens=*" %%i in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do (
         set "VS_PATH=%%i"
     )
 )
 
 if not defined VS_PATH (
-    echo Error: Visual Studio with Desktop development with C++ was not found.
+    echo Error: no Visual Studio or Build Tools with the MSVC x64 C++ tools was found.
+    echo Install "Desktop development with C++" in Visual Studio, or the C++ build tools workload in Build Tools.
     exit /b 1
 )
 
