@@ -8,8 +8,10 @@
 # The app is not signed with a Developer ID or notarized; it is signed "ad
 # hoc", which needs no certificate or keychain. macOS Gatekeeper therefore
 # blocks it the first time it is opened after downloading. To open it:
-#   - right-click the app in Applications, choose Open, then Open again, or
-#   - xattr -dr com.apple.quarantine "/Applications/Google+ Archive Viewer.app"
+#   - run xattr -dr com.apple.quarantine "/Applications/Google+ Archive Viewer.app"
+#     once in Terminal, or
+#   - try to open it once, then click Open Anyway in System Settings >
+#     Privacy & Security. (Right-click > Open no longer works on macOS 15+.)
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -39,13 +41,21 @@ $name is not notarized by Apple, so the first time you open it macOS may say
 it "can't be opened" or "is damaged". It isn't; it just wasn't signed with a
 paid Apple developer certificate.
 
+To unblock it (once only):
+
 1. Drag "$name" onto Applications.
-2. Either right-click it in Applications, choose Open, then click Open,
-   or run this in Terminal:
+2. Open Terminal: press Command-Space, type Terminal, and press Return.
+3. Copy this whole line, paste it into the Terminal window, and press Return:
 
    xattr -dr com.apple.quarantine "/Applications/$name.app"
 
-After that it opens normally.
+4. If nothing is printed, it worked. Open the app as usual.
+
+If Terminal says "No such file", the app isn't in Applications yet: do
+step 1 first, then run the line again. The command doesn't need a password.
+
+Without Terminal: try to open the app once, then go to System Settings >
+Privacy & Security and click "Open Anyway" near the bottom.
 EOF
 
 mkdir -p dist
@@ -54,5 +64,5 @@ rm -f "$out"
 hdiutil create -volname "$name" -srcfolder "$stage" -format UDZO -ov "$out" >/dev/null
 echo "Built $out ($(du -h "$out" | cut -f1))"
 echo
-echo "Unsigned: to get past Gatekeeper after installing, right-click the app and choose Open, or run:"
+echo "Unsigned: to get past Gatekeeper after installing, run this once in Terminal (or use Open Anyway in System Settings > Privacy & Security):"
 echo "  xattr -dr com.apple.quarantine \"/Applications/$name.app\""

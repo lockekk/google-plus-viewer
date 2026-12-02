@@ -43,7 +43,15 @@ Posts (text, photos, albums, videos, links, reshares, polls, check-ins), comment
 
 You need a Google+ export from Google Takeout made before April 2019 (`takeout-….zip`).
 
-- **macOS**: open the `.dmg` and drag the app to Applications. The app is not notarized: on first launch, right-click it and choose Open, or run `xattr -dr com.apple.quarantine "/Applications/Google+ Archive Viewer.app"`.
+- **macOS**: open the `.dmg` and drag the app to Applications. The app isn't notarized, so macOS blocks it the first time it opens. To unblock it with Terminal (once only):
+  1. Open Terminal: press ⌘ + Space, type `Terminal`, and press Return.
+  2. Copy this whole line, paste it into the Terminal window, and press Return:
+     ```
+     xattr -dr com.apple.quarantine "/Applications/Google+ Archive Viewer.app"
+     ```
+  3. If nothing is printed, it worked: open the app as usual. If it says `No such file`, the app isn't in Applications yet: drag it there first, then run the line again.
+
+  Without Terminal: try to open the app once, then go to **System Settings** → **Privacy & Security** and click **Open Anyway** near the bottom.
 - **Linux**: install the `.deb`, or run the `.AppImage` (requires `libmpv2`).
 - **Windows**: run the installer, or use the portable build.
 

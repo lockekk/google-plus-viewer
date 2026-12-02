@@ -36,11 +36,13 @@ flutter build macos             # build/macos/Build/Products/Release/google-plus
 macos/packaging/build_dmg.sh    # dist/Google+_Archive_Viewer-<version>-macos.dmg
 ```
 
-The DMG holds "Google+ Archive Viewer.app", an Applications link and a short note. The app is signed ad hoc, not with a Developer ID, and isn't notarized, so no certificate or keychain is needed to build it. Gatekeeper blocks it the first time it's opened after downloading; to open it, right-click it in Applications and choose **Open**, or run:
+The DMG holds "Google+ Archive Viewer.app", an Applications link and a short note. The app is signed ad hoc, not with a Developer ID, and isn't notarized, so no certificate or keychain is needed to build it. Gatekeeper blocks it the first time it's opened after downloading. To unblock it, run this once in Terminal:
 
 ```sh
 xattr -dr com.apple.quarantine "/Applications/Google+ Archive Viewer.app"
 ```
+
+Or try to open the app once, then click **Open Anyway** in System Settings → Privacy & Security. Right-clicking the app and choosing **Open** no longer gets past Gatekeeper on macOS 15 and later. The README walks users through these steps.
 
 The library is kept in `~/Library/Application Support/com.lockekk.googleplusviewer/Library`. Versions before the rename to google-plus-viewer used the id `com.lockekk.googleplug2pdf`; on first start the app moves that folder (and a moved library's location) across.
 

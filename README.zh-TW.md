@@ -45,7 +45,15 @@
 
 需要 2019 年 4 月之前透過 Google Takeout 匯出的 Google+ 資料（`takeout-….zip`）。
 
-- **macOS**：開啟 `.dmg`，將應用程式拖入「應用程式」。應用程式未經 Apple 公證，首次開啟請按右鍵選擇「打開」，或執行 `xattr -dr com.apple.quarantine "/Applications/Google+ Archive Viewer.app"`。
+- **macOS**：開啟 `.dmg`，將應用程式拖入「應用程式」。應用程式未經 Apple 公證，macOS 會阻止它第一次開啟。用「終端機」解除這項限制（只需一次）：
+  1. 開啟「終端機」：按 ⌘ + 空白鍵，輸入「終端機」，按 Return。
+  2. 拷貝下面這一整行，貼到終端機視窗中，按 Return：
+     ```
+     xattr -dr com.apple.quarantine "/Applications/Google+ Archive Viewer.app"
+     ```
+  3. 沒有任何輸出就表示成功，之後照常開啟應用程式。如果出現 `No such file`，表示應用程式還不在「應用程式」中，請先把它拖進去再執行。
+
+  不想用終端機：先試著開啟應用程式一次，然後到「系統設定」→「隱私權與安全性」，在頁面下方按一下「強制打開」。
 - **Linux**：安裝 `.deb`，或執行 `.AppImage`（需要 `libmpv2`）。
 - **Windows**：執行安裝程式，或使用免安裝版。
 

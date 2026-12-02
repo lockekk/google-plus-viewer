@@ -131,8 +131,10 @@ process_input() {
             ;;
         7|"gatekeeper")
             echo "The DMG is not notarized, so macOS blocks the app the first time it opens."
-            echo "Either right-click the app in Applications, choose Open, then Open; or run:"
+            echo "To unblock it, run this once in Terminal:"
             echo "  xattr -dr com.apple.quarantine \"/Applications/$APP_NAME.app\""
+            echo "Or try to open it once, then click Open Anyway in System Settings > Privacy & Security."
+            echo "(Right-click > Open no longer gets past Gatekeeper on macOS 15 and later.)"
             ;;
         q|"quit"|"exit")
             echo "Exiting..."
