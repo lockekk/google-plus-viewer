@@ -174,7 +174,7 @@ class _ImportScreenState extends State<ImportScreen> {
     final enough = free == null || free! > needed * 1.05;
     final posts = s.items.whereType<PostItem>().toList();
     final samples = posts.length <= 4 ? posts : [posts[posts.length ~/ 5], posts[posts.length ~/ 2], posts[posts.length * 4 ~/ 5], posts.last];
-    return ListView(padding: const EdgeInsets.all(28), children: [
+    final list = ListView(padding: const EdgeInsets.all(28), children: [
       Text(s.ownerName == null ? tr.impArchive : tr.impArchiveOf(s.ownerName!), style: t.headlineSmall),
       const SizedBox(height: 4),
       Text(tr.impFilesSize(widget.paths.length == 1 ? p.basename(widget.paths.first) : tr.impSources(widget.paths.length), s.fileCount, formatBytes(s.totalBytes)), style: t.bodyMedium),
@@ -238,18 +238,23 @@ class _ImportScreenState extends State<ImportScreen> {
           Text(tr.impNeeds(formatBytes(needed), free == null ? tr.impFreeUnknown : tr.impFree(formatBytes(free!)), widget.library.root), style: t.bodySmall),
           const SizedBox(height: 4),
           Text(tr.impZipsRead(widget.paths.length), style: t.bodySmall),
-          if (!enough) ...[
-            const SizedBox(height: 8),
-            Text(tr.impNoSpace, style: t.bodySmall!.copyWith(fontWeight: FontWeight.w600)),
-          ],
         ]),
       ),
-      const SizedBox(height: 20),
-      Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr.cancel)),
-        const SizedBox(width: 12),
-        FilledButton.icon(onPressed: enough ? _import : null, icon: const Icon(Icons.download_done), label: Text(tr.impImportUses(formatBytes(needed)))),
-      ]),
+    ]);
+    // The decision stays in view however long the preview above is: Cancel and
+    // Import are pinned, and so is the reason Import is unavailable.
+    return Column(children: [
+      Expanded(child: list),
+      const Divider(height: 1),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
+        child: Row(children: [
+          if (!enough) Expanded(child: Text(tr.impNoSpace, style: t.bodySmall!.copyWith(fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.error))) else const Spacer(),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr.cancel)),
+          const SizedBox(width: 12),
+          FilledButton.icon(onPressed: enough ? _import : null, icon: const Icon(Icons.download_done), label: Text(tr.impImportUses(formatBytes(needed)))),
+        ]),
+      ),
     ]);
   }
 

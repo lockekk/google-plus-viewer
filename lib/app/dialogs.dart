@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 
 /// The text column of an alert: narrow like a Mac alert, not a wide dialog.
-const alertWidth = 360.0;
+const alertWidth = 400.0;
 
 /// A question with [confirm] (a specific verb, never "OK") and Cancel.
 /// Returns whether the person confirmed.

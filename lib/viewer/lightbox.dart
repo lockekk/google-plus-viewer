@@ -107,35 +107,48 @@ class _LightboxState extends State<Lightbox> {
             Positioned(
               top: 12,
               right: 12,
-              child: Row(children: [
+              child: _scrim(Row(mainAxisSize: MainAxisSize.min, children: [
                 if (widget.onDelete != null)
                   IconButton(tooltip: withKey(tr.deleteFromLibrary, '⌫'), color: Colors.white, onPressed: _delete, icon: const Icon(Icons.delete_outline)),
                 IconButton(tooltip: withKey(tr.showInFolder, cmdLabel('R', shift: true)), color: Colors.white, onPressed: () => _reveal(path), icon: const Icon(Icons.folder_open_outlined)),
                 IconButton(tooltip: tr.closeEsc, color: Colors.white, onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
-              ]),
+              ]), radius: 22),
             ),
             if (_media.length > 1) ...[
-              Positioned(left: 8, top: 0, bottom: 0, child: Center(child: IconButton(tooltip: withKey(tr.previous, '←'), color: Colors.white, iconSize: 36, onPressed: () => _go(-1), icon: const Icon(Icons.chevron_left)))),
-              Positioned(right: 8, top: 0, bottom: 0, child: Center(child: IconButton(tooltip: withKey(tr.next, '→'), color: Colors.white, iconSize: 36, onPressed: () => _go(1), icon: const Icon(Icons.chevron_right)))),
+              Positioned(left: 8, top: 0, bottom: 0, child: Center(child: _scrim(IconButton(tooltip: withKey(tr.previous, '←'), color: Colors.white, iconSize: 32, onPressed: () => _go(-1), icon: const Icon(Icons.chevron_left)), radius: 28))),
+              Positioned(right: 8, top: 0, bottom: 0, child: Center(child: _scrim(IconButton(tooltip: withKey(tr.next, '→'), color: Colors.white, iconSize: 32, onPressed: () => _go(1), icon: const Icon(Icons.chevron_right)), radius: 28))),
             ],
             Positioned(
               left: 24,
               right: 24,
               bottom: 16,
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                if (m.caption != null) Text(m.caption!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14)),
-                const SizedBox(height: 4),
-                Text(
-                  '${_i + 1} / ${_media.length}   ·   ${m.path!.split('/').last}${m.width != null ? '   ·   ${m.width} × ${m.height}' : ''}',
-                  style: const TextStyle(color: Colors.white60, fontSize: 12),
+              child: Center(
+                child: _scrim(
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      if (m.caption != null) Text(m.caption!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14)),
+                      if (m.caption != null) const SizedBox(height: 4),
+                      Text(
+                        '${_i + 1} / ${_media.length}   ·   ${m.path!.split('/').last}${m.width != null ? '   ·   ${m.width} × ${m.height}' : ''}',
+                        style: const TextStyle(color: Colors.white, fontSize: 12),
+                      ),
+                    ]),
+                  ),
+                  radius: 12,
                 ),
-              ]),
+              ),
             ),
           ]),
         ),
       ),
     );
   }
+
+  /// A dark backing for white controls and text, so they stay readable over a
+  /// bright photo (65 % black: white on it is at least 6:1).
+  Widget _scrim(Widget child, {required double radius}) =>
+      DecoratedBox(decoration: BoxDecoration(color: const Color(0xA6000000), borderRadius: BorderRadius.circular(radius)), child: child);
 }
 
 class _Player extends StatefulWidget {
