@@ -1,8 +1,11 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:media_kit/media_kit.dart';
 
+import 'app/app_menu.dart';
 import 'app/dev_harness.dart';
 import 'app/home_screen.dart';
 import 'app/keys.dart';
@@ -67,13 +70,41 @@ class _AppState extends State<App> {
     WidgetsBinding.instance.rootElement?.visitChildren(all);
   }
 
-  ThemeData _theme(Brightness b) => ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff1a66d6), brightness: b),
-        useMaterial3: true,
-        fontFamily: 'NotoSans',
-        fontFamilyFallback: const ['NotoSansSC', 'NotoSansKR', 'NotoColorEmoji'],
-        visualDensity: VisualDensity.compact,
-      );
+  ThemeData _theme(Brightness b) {
+    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xff1a66d6), brightness: b);
+    // Mac controls are rounded rectangles, not Material's pills (HIG, Buttons);
+    // dialogs are sheets with a modest radius.
+    final r8 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(8));
+    final base = ThemeData(
+      colorScheme: scheme,
+      useMaterial3: true,
+      // The interface uses the system font on macOS (SF Pro, PingFang for
+      // Chinese); archive pages keep their own bundled fonts (see VStyle).
+      fontFamily: Platform.isMacOS ? null : 'NotoSans',
+      fontFamilyFallback: Platform.isMacOS ? null : const ['NotoSansSC', 'NotoSansKR', 'NotoColorEmoji'],
+      visualDensity: VisualDensity.compact,
+    );
+    return base.copyWith(
+      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: r8)),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(shape: r8)),
+      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(shape: r8)),
+      iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(shape: r8)),
+      dialogTheme: DialogThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        backgroundColor: scheme.surfaceContainerHigh,
+        // Alert titles are headlines (17), not Material's 24.
+        titleTextStyle: base.textTheme.titleLarge?.copyWith(fontSize: 17, fontWeight: FontWeight.w600, color: scheme.onSurface),
+      ),
+      // Messages float at the bottom in a short, rounded bar.
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        width: 480,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+      popupMenuTheme: PopupMenuThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+      tooltipTheme: const TooltipThemeData(waitDuration: Duration(milliseconds: 600)),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -90,9 +121,11 @@ class _AppState extends State<App> {
       themeMode: settings.themeMode,
       navigatorKey: DevHarness.instance.navigator,
       // ⌘, (Ctrl+, elsewhere) opens Preferences on every screen.
-      builder: (context, child) => CallbackShortcuts(
-        bindings: {cmd(LogicalKeyboardKey.comma): () => showPreferences(DevHarness.instance.navigator.currentContext!)},
-        child: RepaintBoundary(key: DevHarness.instance.boundary, child: child),
+      builder: (context, child) => AppMenuBar(
+        child: CallbackShortcuts(
+          bindings: {cmd(LogicalKeyboardKey.comma): () => showPreferences(DevHarness.instance.navigator.currentContext!)},
+          child: RepaintBoundary(key: DevHarness.instance.boundary, child: child),
+        ),
       ),
       home: const HomeScreen(),
     );

@@ -23,6 +23,20 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 
+    // The title follows what is open (the archive and document), set from Dart.
+    let channel = FlutterMethodChannel(name: "gp2p/window", binaryMessenger: flutterViewController.engine.binaryMessenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      if call.method == "setTitle", let title = call.arguments as? String {
+        self?.title = title
+        result(nil)
+      } else if call.method == "close" {
+        self?.performClose(nil)
+        result(nil)
+      } else {
+        result(FlutterMethodNotImplemented)
+      }
+    }
+
     super.awakeFromNib()
   }
 }

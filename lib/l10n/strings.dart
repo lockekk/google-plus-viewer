@@ -63,6 +63,7 @@ abstract class Strings {
   String get copyMediaFolder;
   String get copyingMedia;
   String couldNotOpen(Object error);
+  String couldNotOpenArchive(Object title);
   String couldNotSave(Object error);
   String countComments(Object n);
   String countEntries(int n);
@@ -93,6 +94,7 @@ abstract class Strings {
   String get export;
   String get exportEverything;
   String get exportFailed;
+  String get exportFailedBody;
   String get exportFinished;
   String get exportHere;
   String exportNFiles(int n);
@@ -214,6 +216,28 @@ abstract class Strings {
   String get maxFileSize;
   String get median;
   String get membersModsOwners;
+  String get menuBack;
+  String get menuCloseWindow;
+  String get menuCopy;
+  String get menuEdit;
+  String get menuExportPdf;
+  String get menuFile;
+  String get menuFitWidth;
+  String get menuFoldLong;
+  String get menuGo;
+  String get menuHelp;
+  String get menuHideComments;
+  String get menuHideSidebar;
+  String get menuLeaveOutHidden;
+  String get menuSearch;
+  String get menuSelectAll;
+  String get menuShortcuts;
+  String get menuShowComments;
+  String get menuShowHidden;
+  String get menuShowSidebar;
+  String get menuUnfoldLong;
+  String get menuView;
+  String get menuWindow;
   String minutes(Object n);
   String get monthNames;
   String get monthShort;
@@ -253,6 +277,7 @@ abstract class Strings {
   String get nothingMatches;
   String ofTotal(Object n);
   String get off;
+  String get ok;
   String get on;
   String get onePage;
   String get onePerPost;
@@ -350,6 +375,7 @@ abstract class Strings {
   String get printNote;
   String get printPages;
   String printThisPage(Object page);
+  String get printTo;
   String get printWhole;
   String printWholeOf(Object title, Object n);
   String profileOf(Object name);
@@ -423,6 +449,7 @@ abstract class Strings {
   String get secReading;
   String get secStorage;
   String get sections;
+  String get settingsDone;
   String get sharedWebsites;
   String get sharedWith;
   String sharedWithX(Object who);
@@ -653,7 +680,9 @@ class StringsEn implements Strings {
   @override
   String couldNotOpen(Object error) => 'Could not open: ' + error.toString();
   @override
-  String couldNotSave(Object error) => 'Could not save the image: ' + error.toString();
+  String couldNotOpenArchive(Object title) => 'Couldn’t open “' + title.toString() + '”';
+  @override
+  String couldNotSave(Object error) => 'Couldn’t save the image: ' + error.toString();
   @override
   String countComments(Object n) => 'Comments  ' + n.toString();
   @override
@@ -683,7 +712,7 @@ class StringsEn implements Strings {
   @override
   String get deleteFromLibrary => 'Delete from library…';
   @override
-  String deleteWhatBody(Object name, Object what) => '“' + name.toString() + '” is deleted from your library and can’t be shown again. Everywhere it appeared, in the viewer, in printing and in exported PDFs, a “Deleted” placeholder takes its place.\n\nYour original Takeout zip is not changed; importing it again brings the ' + what.toString() + ' back.';
+  String deleteWhatBody(Object name, Object what) => '“' + name.toString() + '” is removed from your library. Wherever it appeared, a “Deleted” placeholder takes its place.\n\nYour original Takeout zip is not changed; importing it again brings the ' + what.toString() + ' back.';
   @override
   String deleteWhatTitle(Object what) => 'Delete this ' + what.toString() + '?';
   @override
@@ -712,6 +741,8 @@ class StringsEn implements Strings {
   String get exportEverything => 'Everything shown in the viewer, split into files';
   @override
   String get exportFailed => 'Export failed';
+  @override
+  String get exportFailedBody => 'The PDF files couldn’t be written. Your archive and library were not changed.';
   @override
   String get exportFinished => 'Export finished';
   @override
@@ -921,7 +952,7 @@ class StringsEn implements Strings {
   @override
   String leaveOutHidden(Object n) => 'Leave out hidden posts (' + n.toString() + ')';
   @override
-  String leftOutByOptions(Object what) => 'The viewer leaves out ' + what.toString() + ' with the current View options. Turn it on there to open this.';
+  String leftOutByOptions(Object what) => what.toString() + ' is hidden by your View options. Turn it on there to open it.';
   @override
   String get library => 'Library';
   @override
@@ -954,6 +985,50 @@ class StringsEn implements Strings {
   String get median => 'median';
   @override
   String get membersModsOwners => 'Members, moderators and owners';
+  @override
+  String get menuBack => 'Back';
+  @override
+  String get menuCloseWindow => 'Close Window';
+  @override
+  String get menuCopy => 'Copy';
+  @override
+  String get menuEdit => 'Edit';
+  @override
+  String get menuExportPdf => 'Export PDF…';
+  @override
+  String get menuFile => 'File';
+  @override
+  String get menuFitWidth => 'Fit Page Width';
+  @override
+  String get menuFoldLong => 'Fold Long Posts';
+  @override
+  String get menuGo => 'Go';
+  @override
+  String get menuHelp => 'Help';
+  @override
+  String get menuHideComments => 'Hide Comments';
+  @override
+  String get menuHideSidebar => 'Hide Sidebar';
+  @override
+  String get menuLeaveOutHidden => 'Leave Out Hidden Posts';
+  @override
+  String get menuSearch => 'Search…';
+  @override
+  String get menuSelectAll => 'Select All';
+  @override
+  String get menuShortcuts => 'Keyboard Shortcuts';
+  @override
+  String get menuShowComments => 'Show Comments';
+  @override
+  String get menuShowHidden => 'Show Hidden Posts';
+  @override
+  String get menuShowSidebar => 'Show Sidebar';
+  @override
+  String get menuUnfoldLong => 'Unfold Long Posts';
+  @override
+  String get menuView => 'View';
+  @override
+  String get menuWindow => 'Window';
   @override
   String minutes(Object n) => n.toString() + ' min';
   @override
@@ -1032,6 +1107,8 @@ class StringsEn implements Strings {
   String ofTotal(Object n) => 'of ' + n.toString();
   @override
   String get off => 'off';
+  @override
+  String get ok => 'OK';
   @override
   String get on => 'on';
   @override
@@ -1207,7 +1284,7 @@ class StringsEn implements Strings {
   @override
   String postsInCommunity(Object n) => 'Posts in this community (' + n.toString() + ' links)';
   @override
-  String get prefsTitle => 'Preferences';
+  String get prefsTitle => 'Settings';
   @override
   String get preparing => 'Preparing';
   @override
@@ -1226,6 +1303,8 @@ class StringsEn implements Strings {
   String get printPages => 'The posts on pages ';
   @override
   String printThisPage(Object page) => 'The posts on page ' + page.toString();
+  @override
+  String get printTo => 'to';
   @override
   String get printWhole => 'This whole document';
   @override
@@ -1261,7 +1340,7 @@ class StringsEn implements Strings {
   @override
   String rangeSameYear(Object from, Object to, Object year) => from.toString() + ' – ' + to.toString() + ' ' + year.toString();
   @override
-  String reindexBody(Object progress) => 'This app version reads archives a little better. Re-reading the copied files once… ' + progress.toString();
+  String reindexBody(Object progress) => 'This version reads archives a little better, so your library is being updated once. ' + progress.toString();
   @override
   String get reindexTitle => 'Updating the library';
   @override
@@ -1372,6 +1451,8 @@ class StringsEn implements Strings {
   String get secStorage => 'Storage';
   @override
   String get sections => 'Sections';
+  @override
+  String get settingsDone => 'Done';
   @override
   String get sharedWebsites => 'Shared websites';
   @override
@@ -1707,6 +1788,8 @@ class StringsZh implements Strings {
   @override
   String couldNotOpen(Object error) => '无法打开：' + error.toString();
   @override
+  String couldNotOpenArchive(Object title) => '无法打开“' + title.toString() + '”';
+  @override
   String couldNotSave(Object error) => '无法保存图片：' + error.toString();
   @override
   String countComments(Object n) => '评论  ' + n.toString();
@@ -1737,7 +1820,7 @@ class StringsZh implements Strings {
   @override
   String get deleteFromLibrary => '从资料库删除…';
   @override
-  String deleteWhatBody(Object name, Object what) => '“' + name.toString() + '”会从资料库中删除，之后无法再显示。它出现过的所有地方（查看器、打印和导出的 PDF）都会改为显示“已删除”占位图。\n\n原始 Takeout zip 不会被修改，重新导入即可恢复此' + what.toString() + '。';
+  String deleteWhatBody(Object name, Object what) => '“' + name.toString() + '”会从资料库中移除，它出现过的地方会改为显示“已删除”占位图。\n\n原始 Takeout zip 不会被修改，重新导入即可恢复此' + what.toString() + '。';
   @override
   String deleteWhatTitle(Object what) => '要删除此' + what.toString() + '吗？';
   @override
@@ -1766,6 +1849,8 @@ class StringsZh implements Strings {
   String get exportEverything => '查看器中显示的全部内容，分成多个文件';
   @override
   String get exportFailed => '导出失败';
+  @override
+  String get exportFailedBody => '无法写入 PDF 文件。你的存档和资料库没有被修改。';
   @override
   String get exportFinished => '导出完成';
   @override
@@ -1975,7 +2060,7 @@ class StringsZh implements Strings {
   @override
   String leaveOutHidden(Object n) => '略过隐藏的帖子（' + n.toString() + '）';
   @override
-  String leftOutByOptions(Object what) => '按当前的显示选项，查看器不显示 ' + what.toString() + '。请在显示选项中打开它再查看。';
+  String leftOutByOptions(Object what) => '按当前的显示选项，' + what.toString() + ' 已被隐藏。请在显示选项中打开后再查看。';
   @override
   String get library => '资料库';
   @override
@@ -2008,6 +2093,50 @@ class StringsZh implements Strings {
   String get median => '中位数';
   @override
   String get membersModsOwners => '成员、版主和所有者';
+  @override
+  String get menuBack => '后退';
+  @override
+  String get menuCloseWindow => '关闭窗口';
+  @override
+  String get menuCopy => '拷贝';
+  @override
+  String get menuEdit => '编辑';
+  @override
+  String get menuExportPdf => '导出 PDF…';
+  @override
+  String get menuFile => '文件';
+  @override
+  String get menuFitWidth => '适合页宽';
+  @override
+  String get menuFoldLong => '折叠长帖子';
+  @override
+  String get menuGo => '前往';
+  @override
+  String get menuHelp => '帮助';
+  @override
+  String get menuHideComments => '隐藏评论';
+  @override
+  String get menuHideSidebar => '隐藏侧边栏';
+  @override
+  String get menuLeaveOutHidden => '不显示隐藏的帖子';
+  @override
+  String get menuSearch => '搜索…';
+  @override
+  String get menuSelectAll => '全选';
+  @override
+  String get menuShortcuts => '键盘快捷键';
+  @override
+  String get menuShowComments => '显示评论';
+  @override
+  String get menuShowHidden => '显示隐藏的帖子';
+  @override
+  String get menuShowSidebar => '显示侧边栏';
+  @override
+  String get menuUnfoldLong => '展开长帖子';
+  @override
+  String get menuView => '显示';
+  @override
+  String get menuWindow => '窗口';
   @override
   String minutes(Object n) => n.toString() + ' 分钟';
   @override
@@ -2086,6 +2215,8 @@ class StringsZh implements Strings {
   String ofTotal(Object n) => '/ ' + n.toString();
   @override
   String get off => '关';
+  @override
+  String get ok => '好';
   @override
   String get on => '开';
   @override
@@ -2261,7 +2392,7 @@ class StringsZh implements Strings {
   @override
   String postsInCommunity(Object n) => '此社群中的帖子（' + n.toString() + ' 个链接）';
   @override
-  String get prefsTitle => '偏好设置';
+  String get prefsTitle => '设置';
   @override
   String get preparing => '正在准备';
   @override
@@ -2280,6 +2411,8 @@ class StringsZh implements Strings {
   String get printPages => '这些页上的帖子：';
   @override
   String printThisPage(Object page) => '第 ' + page.toString() + ' 页上的帖子';
+  @override
+  String get printTo => '至';
   @override
   String get printWhole => '整个文档';
   @override
@@ -2315,7 +2448,7 @@ class StringsZh implements Strings {
   @override
   String rangeSameYear(Object from, Object to, Object year) => year.toString() + '年' + from.toString() + '–' + to.toString();
   @override
-  String reindexBody(Object progress) => '新版本能更好地读取存档，正在重新读取一次已复制的文件… ' + progress.toString();
+  String reindexBody(Object progress) => '新版本能更好地读取存档，正在更新一次资料库。' + progress.toString();
   @override
   String get reindexTitle => '正在更新资料库';
   @override
@@ -2426,6 +2559,8 @@ class StringsZh implements Strings {
   String get secStorage => '存储';
   @override
   String get sections => '分类';
+  @override
+  String get settingsDone => '完成';
   @override
   String get sharedWebsites => '分享过的网站';
   @override
@@ -2761,6 +2896,8 @@ class StringsZhTw implements Strings {
   @override
   String couldNotOpen(Object error) => '無法開啟：' + error.toString();
   @override
+  String couldNotOpenArchive(Object title) => '無法開啟「' + title.toString() + '」';
+  @override
   String couldNotSave(Object error) => '無法儲存圖片：' + error.toString();
   @override
   String countComments(Object n) => '留言  ' + n.toString();
@@ -2791,7 +2928,7 @@ class StringsZhTw implements Strings {
   @override
   String get deleteFromLibrary => '從資料庫刪除…';
   @override
-  String deleteWhatBody(Object name, Object what) => '「' + name.toString() + '」會從資料庫中刪除，之後無法再顯示。它出現過的所有地方（檢視器、列印和匯出的 PDF）都會改為顯示「已刪除」預留位置。\n\n原始 Takeout zip 不會被修改，重新匯入即可恢復此' + what.toString() + '。';
+  String deleteWhatBody(Object name, Object what) => '「' + name.toString() + '」會從資料庫中移除，它出現過的地方會改為顯示「已刪除」預留位置。\n\n原始 Takeout zip 不會被修改，重新匯入即可恢復此' + what.toString() + '。';
   @override
   String deleteWhatTitle(Object what) => '要刪除此' + what.toString() + '嗎？';
   @override
@@ -2820,6 +2957,8 @@ class StringsZhTw implements Strings {
   String get exportEverything => '檢視器中顯示的全部內容，分成多個檔案';
   @override
   String get exportFailed => '匯出失敗';
+  @override
+  String get exportFailedBody => '無法寫入 PDF 檔案。你的封存檔和資料庫沒有被修改。';
   @override
   String get exportFinished => '匯出完成';
   @override
@@ -3029,7 +3168,7 @@ class StringsZhTw implements Strings {
   @override
   String leaveOutHidden(Object n) => '略過隱藏的貼文（' + n.toString() + '）';
   @override
-  String leftOutByOptions(Object what) => '依目前的顯示選項，檢視器不顯示 ' + what.toString() + '。請在顯示選項中開啟後再查看。';
+  String leftOutByOptions(Object what) => '依目前的顯示選項，' + what.toString() + ' 已被隱藏。請在顯示選項中開啟後再查看。';
   @override
   String get library => '資料庫';
   @override
@@ -3062,6 +3201,50 @@ class StringsZhTw implements Strings {
   String get median => '中位數';
   @override
   String get membersModsOwners => '成員、版主和擁有者';
+  @override
+  String get menuBack => '上一步';
+  @override
+  String get menuCloseWindow => '關閉視窗';
+  @override
+  String get menuCopy => '拷貝';
+  @override
+  String get menuEdit => '編輯';
+  @override
+  String get menuExportPdf => '匯出 PDF…';
+  @override
+  String get menuFile => '檔案';
+  @override
+  String get menuFitWidth => '符合頁寬';
+  @override
+  String get menuFoldLong => '摺疊長貼文';
+  @override
+  String get menuGo => '前往';
+  @override
+  String get menuHelp => '輔助說明';
+  @override
+  String get menuHideComments => '隱藏留言';
+  @override
+  String get menuHideSidebar => '隱藏側邊欄';
+  @override
+  String get menuLeaveOutHidden => '不顯示隱藏的貼文';
+  @override
+  String get menuSearch => '搜尋…';
+  @override
+  String get menuSelectAll => '全選';
+  @override
+  String get menuShortcuts => '鍵盤快速鍵';
+  @override
+  String get menuShowComments => '顯示留言';
+  @override
+  String get menuShowHidden => '顯示隱藏的貼文';
+  @override
+  String get menuShowSidebar => '顯示側邊欄';
+  @override
+  String get menuUnfoldLong => '展開長貼文';
+  @override
+  String get menuView => '顯示方式';
+  @override
+  String get menuWindow => '視窗';
   @override
   String minutes(Object n) => n.toString() + ' 分鐘';
   @override
@@ -3140,6 +3323,8 @@ class StringsZhTw implements Strings {
   String ofTotal(Object n) => '/ ' + n.toString();
   @override
   String get off => '關';
+  @override
+  String get ok => '好';
   @override
   String get on => '開';
   @override
@@ -3315,7 +3500,7 @@ class StringsZhTw implements Strings {
   @override
   String postsInCommunity(Object n) => '此社群中的貼文（' + n.toString() + ' 個連結）';
   @override
-  String get prefsTitle => '偏好設定';
+  String get prefsTitle => '設定';
   @override
   String get preparing => '正在準備';
   @override
@@ -3334,6 +3519,8 @@ class StringsZhTw implements Strings {
   String get printPages => '這些頁上的貼文：';
   @override
   String printThisPage(Object page) => '第 ' + page.toString() + ' 頁上的貼文';
+  @override
+  String get printTo => '至';
   @override
   String get printWhole => '整份文件';
   @override
@@ -3369,7 +3556,7 @@ class StringsZhTw implements Strings {
   @override
   String rangeSameYear(Object from, Object to, Object year) => year.toString() + '年' + from.toString() + '–' + to.toString();
   @override
-  String reindexBody(Object progress) => '新版本能更好地讀取封存檔，正在重新讀取一次已複製的檔案… ' + progress.toString();
+  String reindexBody(Object progress) => '新版本能更好地讀取封存檔，正在更新一次資料庫。' + progress.toString();
   @override
   String get reindexTitle => '正在更新資料庫';
   @override
@@ -3480,6 +3667,8 @@ class StringsZhTw implements Strings {
   String get secStorage => '儲存空間';
   @override
   String get sections => '分類';
+  @override
+  String get settingsDone => '完成';
   @override
   String get sharedWebsites => '分享過的網站';
   @override

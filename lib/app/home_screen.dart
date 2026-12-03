@@ -13,6 +13,8 @@ import '../core/model.dart';
 import '../core/model_json.dart';
 import '../viewer/viewer_screen.dart';
 import 'background.dart';
+import 'commands.dart';
+import 'dialogs.dart';
 import 'dev_harness.dart';
 import 'export_dialog.dart' show formatBytes;
 import 'import_screen.dart';
@@ -44,6 +46,12 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _init();
+  }
+
+  @override
+  void dispose() {
+    AppCommands.instance.unregister(this);
+    super.dispose();
   }
 
   Future<void> _init() async {
@@ -135,7 +143,8 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       session.dispose();
     } on Object catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr.couldNotOpen(e))));
+      // The person asked for this: a snackbar would vanish with the reason.
+      if (mounted) await errorAlert(context, title: tr.couldNotOpenArchive(m.title), detail: e);
     } finally {
       if (mounted) setState(() => opening = false);
     }
@@ -143,21 +152,34 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Rebuilds an index made by an older version, with a progress dialog.
   Future<ArchiveScan> _reindex(ArchiveMeta m) async {
-    final progress = ValueNotifier<String>(tr.starting);
+    // (fraction or null while unknown, "12 / 340")
+    final progress = ValueNotifier<(double?, String)>((null, ''));
     showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (_) => AlertDialog(
         title: Text(tr.reindexTitle),
-        content: ValueListenableBuilder(
-          valueListenable: progress,
-          builder: (_, v, _) => Column(mainAxisSize: MainAxisSize.min, children: [const LinearProgressIndicator(), const SizedBox(height: 10), Text(tr.reindexBody(v))]),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: alertWidth),
+          child: ValueListenableBuilder(
+            valueListenable: progress,
+            builder: (_, v, _) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr.reindexBody(v.$2)),
+              const SizedBox(height: 14),
+              LinearProgressIndicator(value: v.$1),
+            ]),
+          ),
         ),
       ),
     );
     final root = library!.root;
     final id = m.id;
-    final job = BackgroundJob.start<Object?>(_reindexJob(root, id), (msg) => progress.value = '$msg');
+    final job = BackgroundJob.start<Object?>(_reindexJob(root, id), (msg) {
+      // "done / total": a bar that fills, not one that only moves.
+      final parts = '$msg'.split('/').map((x) => int.tryParse(x.trim())).toList();
+      final f = parts.length == 2 && parts[0] != null && parts[1] != null && parts[1]! > 0 ? parts[0]! / parts[1]! : null;
+      progress.value = (f, '$msg');
+    });
     try {
       return await job.result as ArchiveScan;
     } finally {
@@ -166,18 +188,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _delete(ArchiveMeta m) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: Text(tr.removeTitle(m.title)),
-        content: Text(tr.removeBody(formatBytes(m.bytes))),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr.cancel)),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700), onPressed: () => Navigator.pop(context, true), child: Text(tr.remove)),
-        ],
-      ),
-    );
-    if (ok != true) return;
+    final ok = await confirmAlert(context, title: tr.removeTitle(m.title), body: tr.removeBody(formatBytes(m.bytes)), confirm: tr.remove);
+    if (!ok) return;
     await library!.delete(m.id);
     await _refresh();
   }
@@ -193,6 +205,11 @@ class _HomeScreenState extends State<HomeScreen> {
       (cmdLabel(','), tr.prefsTitle),
       (cmdLabel('/'), tr.keysThisList),
     ];
+    AppCommands.instance.register(this, {
+      'importZips': _pickZips,
+      'importFolder': _pickFolder,
+      'shortcuts': () => showShortcutHelp(context, tr.library, keys),
+    });
     return CallbackShortcuts(
       bindings: {
         cmd(LogicalKeyboardKey.keyO): _pickZips,

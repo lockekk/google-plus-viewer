@@ -1,6 +1,8 @@
 // Search by content or by person, within a time range and in a chosen order.
 // Every search is kept in a history table; click one to see its results again.
 
+import 'commands.dart';
+import 'window_title.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -42,6 +44,7 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   ArchiveSession get s => widget.session;
+  late final Object _titleToken;
   late final _text = TextEditingController(text: widget.initial ?? '');
   // Esc leaves the screen even while typing (the text field would keep it).
   final _resultsScroll = ScrollController();
@@ -105,6 +108,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   void initState() {
     super.initState();
+    _titleToken = WindowTitle.push('${tr.search} — ${s.meta.owner ?? tr.appTitle}');
     final h = DevHarness.instance.handlers;
     h['result'] = (a) {
       final g = groups[(int.tryParse(a) ?? 1) - 1];
@@ -137,6 +141,8 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   void dispose() {
+    WindowTitle.pop(_titleToken);
+    AppCommands.instance.unregister(this);
     _text.dispose();
     _focus.dispose();
     _pageFocus.dispose();
@@ -242,6 +248,12 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    AppCommands.instance.register(this, {
+      'search': () => _focus.requestFocus(),
+      'back': _navBack,
+      if (s.navForward.isNotEmpty) 'forward': _navForward,
+      'shortcuts': () => showShortcutHelp(context, tr.search, _keys),
+    });
     return CallbackShortcuts(
       bindings: {
         cmd(LogicalKeyboardKey.keyF): () => _focus.requestFocus(),

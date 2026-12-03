@@ -1,14 +1,18 @@
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app/dev_harness.dart';
+import '../app/commands.dart';
+import '../app/dialogs.dart';
 import '../app/export_dialog.dart';
 import '../app/keys.dart';
 import '../app/pdf_jobs.dart';
 import '../app/search_screen.dart';
 import '../app/session.dart';
+import '../app/window_title.dart';
 import '../app/stats_screen.dart';
 import '../core/model.dart';
 import '../core/options.dart';
@@ -31,6 +35,7 @@ class ViewerScreen extends StatefulWidget {
 
 class _ViewerScreenState extends State<ViewerScreen> {
   final _scroll = ScrollController();
+  final _hScroll = ScrollController();
   final _search = TextEditingController();
   final _pageFocus = FocusNode();
   bool _sidebar = true;
@@ -39,6 +44,11 @@ class _ViewerScreenState extends State<ViewerScreen> {
   List<Item> _results = [];
 
   ArchiveSession get s => widget.session;
+
+  late final Object _titleToken;
+
+  /// "帖子 · 2012 — Locke Huang": the document and whose archive it is.
+  String _windowTitle() => [if (s.doc != null) s.doc!.title, s.meta.owner ?? tr.appTitle].join(' — ');
 
   static const _gap = 18.0;
 
@@ -55,6 +65,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
   @override
   void initState() {
     super.initState();
+    _titleToken = WindowTitle.push(_windowTitle());
     s.addListener(_changed);
     // Reopened in two-page view: the pages get the width, as when switching.
     if (s.dualPage) {
@@ -109,9 +120,12 @@ class _ViewerScreenState extends State<ViewerScreen> {
 
   @override
   void dispose() {
+    WindowTitle.pop(_titleToken);
+    AppCommands.instance.unregister(this);
     s.removeListener(_changed);
     AppSettings.instance.removeListener(_settingsChanged);
     _scroll.dispose();
+    _hScroll.dispose();
     _search.dispose();
     _pageFocus.dispose();
     super.dispose();
@@ -127,6 +141,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
 
   void _changed() {
     if (!mounted) return;
+    WindowTitle.update(_titleToken, _windowTitle());
     setState(() {});
     final target = s.pendingPage;
     if (target != null && !s.paginating && s.pagination != null) {
@@ -188,10 +203,38 @@ class _ViewerScreenState extends State<ViewerScreen> {
     await printItems(context, s, items, title: s.doc?.title ?? 'Google+');
   }
 
+  /// Tells the menu bar what this screen can do now (File, View and Go menus).
+  void _publishCommands() {
+    AppCommands.instance.register(this, {
+      'export': _export,
+      'print': _print,
+      'options': _options,
+      'sidebar': () => setState(() => _sidebar = !_sidebar),
+      'onePage': () => _setDual(false),
+      'twoPages': () => _setDual(true),
+      'zoomIn': () => s.setZoom(_scale * 1.15),
+      'zoomOut': () => s.setZoom(_scale / 1.15),
+      'fit': () => s.setZoom(_scale, fit: true),
+      'comments': () => s.setShowComments(!s.options.showComments),
+      'hidden': () => s.setShowHidden(!s.showHidden),
+      'fold': () => s.setFoldLong(!s.foldLong),
+      if (s.navBack.isNotEmpty) 'back': _back,
+      if (s.navForward.isNotEmpty) 'forward': _forward,
+      'prevPage': () => _step(-1),
+      'nextPage': () => _step(1),
+      'goTo': () => _pageFocus.requestFocus(),
+      'search': () => _openSearch(),
+      'stats': _stats,
+      'library': () => Navigator.of(context).pop(),
+      'shortcuts': _help,
+    }, flags: {'sidebar': _sidebar, 'comments': s.options.showComments, 'hidden': s.showHidden, 'fold': s.foldLong, 'dual': s.dualPage});
+  }
+
   @override
   Widget build(BuildContext context) {
     final pg = s.pagination;
     final total = pg?.pages.length ?? 0;
+    _publishCommands();
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.pageDown): () => _step(1),
@@ -294,21 +337,25 @@ class _ViewerScreenState extends State<ViewerScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _goTo(p));
   }
 
-  Widget _toolbar(int total) => LayoutBuilder(builder: (context, c) => _toolbarRow(total, compact: c.maxWidth < 1280, labels: c.maxWidth >= 1600));
+  /// The toolbar gives things up in this order as the window narrows (it can be
+  /// 900 wide): at [tier] 1 Print and Statistics go to the More menu; at 2 the
+  /// page arrows and the one/two page switch do too. Every one of them is also
+  /// in the menu bar.
+  Widget _toolbar(int total) => LayoutBuilder(builder: (context, c) => _toolbarRow(total, tier: c.maxWidth >= 1240 ? 0 : (c.maxWidth >= 1000 ? 1 : 2), labels: c.maxWidth >= 1600));
 
-  /// [compact]: a narrow window, where View options, Print and Keyboard
-  /// shortcuts move into a "More" menu so the title keeps its room.
-  Widget _toolbarRow(int total, {required bool compact, required bool labels}) {
+  Widget _toolbarRow(int total, {required int tier, required bool labels}) {
     final theme = Theme.of(context);
     final back = s.navBack.lastOrNull, fwd = s.navForward.lastOrNull;
-    const gap = SizedBox(width: 4);
-    Widget sep() => const Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: SizedBox(height: 24, child: VerticalDivider(width: 1)));
+    const gap = SizedBox(width: 2);
+    Widget sep() => const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: SizedBox(height: 22, child: VerticalDivider(width: 1)));
+    // The macOS window title already says which document this is.
+    final showTitle = !Platform.isMacOS;
     return Material(
       color: theme.colorScheme.surface,
       child: SizedBox(
-        height: 56,
+        height: 52,
         child: Row(children: [
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           IconButton(tooltip: tr.library, onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.home_outlined)),
           gap,
           IconButton(
@@ -317,7 +364,6 @@ class _ViewerScreenState extends State<ViewerScreen> {
             onPressed: back == null ? null : _back,
             icon: const Icon(Icons.arrow_back),
           ),
-          gap,
           IconButton(
             tooltip: withKey(fwd == null ? tr.forward : tr.forwardTo(s.describe(fwd)), forwardLabel),
             onPressed: fwd == null ? null : _forward,
@@ -326,19 +372,20 @@ class _ViewerScreenState extends State<ViewerScreen> {
           sep(),
           ToggleIconButton(on: _sidebar, icon: Icons.view_sidebar_outlined, tooltip: withKey(tr.sidebar, cmdLabel('S', alt: true)), onPressed: () => setState(() => _sidebar = !_sidebar)),
           const SizedBox(width: 10),
-          // The document; the owner's name is on every page already.
           Expanded(
-            child: Tooltip(
-              message: [s.meta.owner ?? 'Google+', if (s.doc != null) s.doc!.title].join('  ·  '),
-              child: Text(s.doc?.title ?? (s.meta.owner ?? 'Google+'), style: theme.textTheme.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
+            child: showTitle
+                ? Tooltip(
+                    message: [s.meta.owner ?? 'Google+', if (s.doc != null) s.doc!.title].join('  ·  '),
+                    child: Text(s.doc?.title ?? (s.meta.owner ?? 'Google+'), style: theme.textTheme.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  )
+                : const SizedBox.shrink(),
           ),
           if (s.paginating) ...[
-            SizedBox(width: 90, child: LinearProgressIndicator(value: s.progress == 0 ? null : s.progress)),
-            const SizedBox(width: 12),
+            SizedBox(width: tier == 2 ? 48 : 90, child: LinearProgressIndicator(value: s.progress == 0 ? null : s.progress)),
+            const SizedBox(width: 10),
           ],
-          IconButton(tooltip: withKey(tr.prevPage, '←'), onPressed: () => _step(-1), icon: const Icon(Icons.keyboard_arrow_up)),
-          gap,
+          // Where you are in the document.
+          if (tier < 2) IconButton(tooltip: withKey(tr.prevPage, '←'), onPressed: () => _step(-1), icon: const Icon(Icons.keyboard_arrow_up)),
           Tooltip(
             message: withKey(tr.goToPage, cmdLabel('G')),
             child: _PageField(current: s.currentPage, total: total, pair: s.dualPage, focus: _pageFocus, onSubmit: (p) {
@@ -346,28 +393,29 @@ class _ViewerScreenState extends State<ViewerScreen> {
               _goTo(p);
             }),
           ),
-          gap,
-          IconButton(tooltip: withKey(tr.nextPage, '→'), onPressed: () => _step(1), icon: const Icon(Icons.keyboard_arrow_down)),
+          if (tier < 2) IconButton(tooltip: withKey(tr.nextPage, '→'), onPressed: () => _step(1), icon: const Icon(Icons.keyboard_arrow_down)),
           sep(),
-          // Two buttons, the current view highlighted: no guessing what a click does.
-          SegmentedButton<bool>(
-            showSelectedIcon: false,
-            style: const ButtonStyle(visualDensity: VisualDensity.compact, padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8))),
-            segments: [
-              ButtonSegment(value: false, tooltip: withKey(tr.onePage, cmdLabel('1')), icon: const Icon(Icons.crop_portrait, size: 18)),
-              ButtonSegment(value: true, tooltip: withKey(tr.twoPages, cmdLabel('2')), icon: const Icon(Icons.auto_stories_outlined, size: 18)),
-            ],
-            selected: {s.dualPage},
-            onSelectionChanged: (v) => _setDual(v.first),
-          ),
-          sep(),
+          // How the pages are laid out: the view you have is highlighted.
+          if (tier < 2) ...[
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              style: const ButtonStyle(visualDensity: VisualDensity.compact, padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8))),
+              segments: [
+                ButtonSegment(value: false, tooltip: withKey(tr.onePage, cmdLabel('1')), icon: const Icon(Icons.crop_portrait, size: 18)),
+                ButtonSegment(value: true, tooltip: withKey(tr.twoPages, cmdLabel('2')), icon: const Icon(Icons.auto_stories_outlined, size: 18)),
+              ],
+              selected: {s.dualPage},
+              onSelectionChanged: (v) => _setDual(v.first),
+            ),
+            sep(),
+          ],
           IconButton(tooltip: withKey(tr.zoomOut, cmdLabel('−')), onPressed: () => s.setZoom(_scale / 1.15), icon: const Icon(Icons.remove)),
           SizedBox(
-            width: 72,
+            width: 60,
             child: Tooltip(
               message: s.fitWidth ? tr.fitting : withKey(tr.clickToFit, cmdLabel('0')),
               child: TextButton(
-                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
+                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
                 onPressed: () => s.setZoom(_scale, fit: !s.fitWidth),
                 child: Text(s.fitWidth ? tr.fit : '${(_scale * 100).round()}%', maxLines: 1, softWrap: false, overflow: TextOverflow.visible),
               ),
@@ -375,65 +423,73 @@ class _ViewerScreenState extends State<ViewerScreen> {
           ),
           IconButton(tooltip: withKey(tr.zoomIn, cmdLabel('+')), onPressed: () => s.setZoom(_scale * 1.15), icon: const Icon(Icons.add)),
           sep(),
-          ToggleIconButton(
-            on: s.showHidden,
-            icon: Icons.visibility_off_outlined,
-            tooltip: withKey(s.showHidden ? tr.hiddenShown : tr.hiddenLeftOut, cmdLabel('H', shift: true)),
-            onPressed: () => s.setShowHidden(!s.showHidden),
-          ),
-          gap,
-          ToggleIconButton(
-            on: s.options.showComments,
-            icon: Icons.chat_outlined,
-            tooltip: withKey(tr.showComments, cmdLabel('C', shift: true)),
-            onPressed: () => s.setShowComments(!s.options.showComments),
-          ),
-          gap,
-          ToggleIconButton(
-            on: s.foldLong,
-            icon: Icons.unfold_less,
-            tooltip: withKey(tr.foldLong(foldOver), cmdLabel('L', shift: true)),
-            onPressed: () => s.setFoldLong(!s.foldLong),
-          ),
-          sep(),
           if (labels) ...[
             Tooltip(message: withKey(tr.searchByContentOrPerson, cmdLabel('F')), child: TextButton.icon(onPressed: () => _openSearch(), icon: const Icon(Icons.manage_search), label: Text(tr.search))),
-            gap,
-            Tooltip(message: withKey(tr.statistics, cmdLabel('I')), child: TextButton.icon(onPressed: _stats, icon: const Icon(Icons.insights_outlined), label: Text(tr.statistics))),
+            if (tier == 0) Tooltip(message: withKey(tr.statistics, cmdLabel('I')), child: TextButton.icon(onPressed: _stats, icon: const Icon(Icons.insights_outlined), label: Text(tr.statistics))),
           ] else ...[
             IconButton(tooltip: withKey(tr.searchByContentOrPerson, cmdLabel('F')), onPressed: () => _openSearch(), icon: const Icon(Icons.manage_search)),
-            gap,
-            IconButton(tooltip: withKey(tr.statistics, cmdLabel('I')), onPressed: _stats, icon: const Icon(Icons.insights_outlined)),
+            if (tier == 0) IconButton(tooltip: withKey(tr.statistics, cmdLabel('I')), onPressed: _stats, icon: const Icon(Icons.insights_outlined)),
           ],
+          // What the pages show: one menu, with a check beside what is on.
+          _viewMenu(),
+          if (tier == 0) IconButton(tooltip: withKey(tr.print, cmdLabel('P')), onPressed: _print, icon: const Icon(Icons.print_outlined)),
+          if (tier > 0) _moreMenu(tier),
           sep(),
-          if (compact)
-            PopupMenuButton<VoidCallback>(
-              tooltip: tr.more,
-              icon: const Icon(Icons.more_horiz),
-              onSelected: (f) => f(),
-              itemBuilder: (_) => [
-                _menuItem(Icons.tune, tr.viewOptionsMenu, cmdLabel(',', shift: true), _options),
-                _menuItem(Icons.print_outlined, tr.printMenu, cmdLabel('P'), _print),
-              ],
-            )
-          else ...[
-            IconButton(tooltip: withKey(tr.viewOptions, cmdLabel(',', shift: true)), onPressed: _options, icon: const Icon(Icons.tune)),
-            gap,
-            IconButton(tooltip: withKey(tr.print, cmdLabel('P')), onPressed: _print, icon: const Icon(Icons.print_outlined)),
-          ],
-          const SizedBox(width: 12),
           Tooltip(
             message: withKey(tr.exportPdf, cmdLabel('E')),
-            child: FilledButton.tonalIcon(onPressed: _export, icon: const Icon(Icons.picture_as_pdf_outlined, size: 18), label: Text(tr.exportPdf)),
+            child: tier == 2
+                ? IconButton.filledTonal(onPressed: _export, icon: const Icon(Icons.picture_as_pdf_outlined, size: 20))
+                : FilledButton.tonalIcon(onPressed: _export, icon: const Icon(Icons.picture_as_pdf_outlined, size: 18), label: Text(tr.exportPdf)),
           ),
-          // Preferences, rightmost on every screen.
-          const SizedBox(width: 6),
+          // Settings, rightmost on every screen.
+          const SizedBox(width: 4),
           const PreferencesButton(),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
         ]),
       ),
     );
   }
+
+  /// The View pull-down: what the pages show, each with a check when on.
+  Widget _viewMenu() => PopupMenuButton<VoidCallback>(
+        tooltip: tr.menuView,
+        constraints: const BoxConstraints(minWidth: 300),
+        icon: const Icon(Icons.tune),
+        onSelected: (f) => f(),
+        itemBuilder: (_) => [
+          _checkItem(s.options.showComments, tr.showComments, cmdLabel('C', shift: true), () => s.setShowComments(!s.options.showComments)),
+          _checkItem(s.showHidden, tr.hiddenShown, cmdLabel('H', shift: true), () => s.setShowHidden(!s.showHidden)),
+          _checkItem(s.foldLong, tr.foldLong(foldOver), cmdLabel('L', shift: true), () => s.setFoldLong(!s.foldLong)),
+          const PopupMenuDivider(),
+          _menuItem(Icons.tune, tr.viewOptionsMenu, cmdLabel(',', shift: true), _options),
+        ],
+      );
+
+  /// What gave way as the window narrowed (see [_toolbar]).
+  Widget _moreMenu(int tier) => PopupMenuButton<VoidCallback>(
+        tooltip: tr.more,
+        icon: const Icon(Icons.more_horiz),
+        onSelected: (f) => f(),
+        itemBuilder: (_) => [
+          if (tier == 2) ...[
+            _checkItem(!s.dualPage, tr.onePage, cmdLabel('1'), () => _setDual(false)),
+            _checkItem(s.dualPage, tr.twoPages, cmdLabel('2'), () => _setDual(true)),
+            const PopupMenuDivider(),
+          ],
+          _menuItem(Icons.insights_outlined, tr.statistics, cmdLabel('I'), _stats),
+          _menuItem(Icons.print_outlined, tr.printMenu, cmdLabel('P'), _print),
+        ],
+      );
+
+  PopupMenuItem<VoidCallback> _checkItem(bool on, String label, String key, VoidCallback f) => CheckedPopupMenuItem(
+        value: f,
+        checked: on,
+        child: Row(children: [
+          Expanded(child: Text(label)),
+          const SizedBox(width: 24),
+          Text(key, style: Theme.of(context).textTheme.bodySmall),
+        ]),
+      );
 
   PopupMenuItem<VoidCallback> _menuItem(IconData icon, String label, String key, VoidCallback f) => PopupMenuItem(
         value: f,
@@ -627,10 +683,13 @@ class _ViewerScreenState extends State<ViewerScreen> {
         return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const CircularProgressIndicator(), const SizedBox(height: 12), Text(tr.layingOut((s.progress * 100).round()))]));
       }
       final scale = _scale;
-      // Drag over any text on the pages to select it; Cmd/Ctrl+C copies it.
-      return SelectionArea(
-        child: Scrollbar(
-        controller: _scroll,
+      // Zoomed past the window, the pages scroll sideways: without this the
+      // part of the page beyond the right edge can't be reached.
+      final rowW = (VStyle.pageW * scale) * _perRow + (_perRow - 1) * _gap + 64;
+      final contentW = math.max(c.maxWidth, rowW);
+      final wide = contentW > c.maxWidth;
+      Widget rows = SizedBox(
+        width: contentW,
         child: ListView.builder(
           controller: _scroll,
           padding: const EdgeInsets.symmetric(vertical: 24),
@@ -648,8 +707,17 @@ class _ViewerScreenState extends State<ViewerScreen> {
             ],
           ),
         ),
-      ),
       );
+      if (wide) {
+        rows = Scrollbar(
+          controller: _hScroll,
+          child: SingleChildScrollView(controller: _hScroll, scrollDirection: Axis.horizontal, child: rows),
+        );
+      }
+      // The vertical bar belongs to the window edge, not to the wide content.
+      rows = Scrollbar(controller: _scroll, notificationPredicate: (n) => n.depth == (wide ? 1 : 0), child: rows);
+      // Drag over any text on the pages to select it; Cmd/Ctrl+C copies it.
+      return SelectionArea(child: rows);
     });
   }
 
@@ -770,7 +838,7 @@ class _PrintDialogState extends State<_PrintDialog> {
                   Text(tr.printPages),
                   // Typing a page number picks this option.
                   SizedBox(width: 50, child: TextField(controller: _from, decoration: const InputDecoration(isDense: true), onTap: () => setState(() => _mode = 2), onChanged: (_) => setState(() => _mode = 2))),
-                  const Text('  to  '),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(tr.printTo)),
                   SizedBox(width: 50, child: TextField(controller: _to, decoration: const InputDecoration(isDense: true), onTap: () => setState(() => _mode = 2), onChanged: (_) => setState(() => _mode = 2))),
                 ]),
               ),
@@ -830,8 +898,8 @@ class _OptionsDialogState extends State<_OptionsDialog> {
       // Two columns: what is shown (left) and how pages look (right), so
       // every setting is visible without scrolling.
       content: SizedBox(
-        width: math.min(940.0, MediaQuery.sizeOf(context).width - 96),
-        height: 560,
+        width: sheetSize(context, width: 940, height: 560).width,
+        height: sheetSize(context, width: 940, height: 560).height,
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: ListView(children: [
           Text(tr.whatToShow, style: t.titleMedium),

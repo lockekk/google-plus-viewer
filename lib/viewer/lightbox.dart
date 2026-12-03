@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart' as mk;
 import 'package:media_kit_video/media_kit_video.dart';
 
+import '../app/dialogs.dart';
 import '../app/import_screen.dart' show revealFile;
 import '../app/keys.dart';
 import '../core/model.dart';
@@ -33,22 +34,8 @@ class _LightboxState extends State<Lightbox> {
   Future<void> _delete() async {
     final m = _media[_i];
     final what = m.kind == MediaKind.image ? tr.photo : tr.videoLower;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(tr.deleteWhatTitle(what)),
-        content: Text(tr.deleteWhatBody(m.path!.split('/').last, what)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr.cancel)),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(tr.delete),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
+    final ok = await confirmAlert(context, title: tr.deleteWhatTitle(what), body: tr.deleteWhatBody(m.path!.split('/').last, what), confirm: tr.delete);
+    if (!ok || !mounted) return;
     await widget.onDelete!(m);
     if (!mounted) return;
     if (_media.length == 1) {

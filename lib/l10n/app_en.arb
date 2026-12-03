@@ -60,6 +60,40 @@
   "byPerson": "Person",
   "calendar": "Calendar",
   "cancel": "Cancel",
+  "ok": "OK",
+  "couldNotOpenArchive": "Couldn’t open “{title}”",
+  "@couldNotOpenArchive": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "printTo": "to",
+  "exportFailedBody": "The PDF files couldn’t be written. Your archive and library were not changed.",
+  "settingsDone": "Done",
+  "menuFile": "File",
+  "menuEdit": "Edit",
+  "menuView": "View",
+  "menuGo": "Go",
+  "menuWindow": "Window",
+  "menuHelp": "Help",
+  "menuCopy": "Copy",
+  "menuSelectAll": "Select All",
+  "menuBack": "Back",
+  "menuExportPdf": "Export PDF…",
+  "menuShowSidebar": "Show Sidebar",
+  "menuHideSidebar": "Hide Sidebar",
+  "menuShowComments": "Show Comments",
+  "menuHideComments": "Hide Comments",
+  "menuShowHidden": "Show Hidden Posts",
+  "menuLeaveOutHidden": "Leave Out Hidden Posts",
+  "menuFoldLong": "Fold Long Posts",
+  "menuUnfoldLong": "Unfold Long Posts",
+  "menuFitWidth": "Fit Page Width",
+  "menuShortcuts": "Keyboard Shortcuts",
+  "menuSearch": "Search…",
+  "menuCloseWindow": "Close Window",
   "cardImported": "{size} · imported {date}",
   "@cardImported": {
     "placeholders": {
@@ -135,7 +169,7 @@
       }
     }
   },
-  "couldNotSave": "Could not save the image: {error}",
+  "couldNotSave": "Couldn’t save the image: {error}",
   "@couldNotSave": {
     "placeholders": {
       "error": {
@@ -220,7 +254,7 @@
   },
   "delete": "Delete",
   "deleteFromLibrary": "Delete from library…",
-  "deleteWhatBody": "“{name}” is deleted from your library and can’t be shown again. Everywhere it appeared, in the viewer, in printing and in exported PDFs, a “Deleted” placeholder takes its place.\n\nYour original Takeout zip is not changed; importing it again brings the {what} back.",
+  "deleteWhatBody": "“{name}” is removed from your library. Wherever it appeared, a “Deleted” placeholder takes its place.\n\nYour original Takeout zip is not changed; importing it again brings the {what} back.",
   "@deleteWhatBody": {
     "placeholders": {
       "name": {
@@ -630,7 +664,7 @@
       }
     }
   },
-  "leftOutByOptions": "The viewer leaves out {what} with the current View options. Turn it on there to open this.",
+  "leftOutByOptions": "{what} is hidden by your View options. Turn it on there to open it.",
   "@leftOutByOptions": {
     "placeholders": {
       "what": {
@@ -1028,7 +1062,7 @@
       }
     }
   },
-  "prefsTitle": "Preferences",
+  "prefsTitle": "Settings",
   "preparing": "Preparing",
   "preparingPrint": "Preparing to print",
   "prevPage": "Previous page",
@@ -1109,7 +1143,7 @@
       }
     }
   },
-  "reindexBody": "This app version reads archives a little better. Re-reading the copied files once… {progress}",
+  "reindexBody": "This version reads archives a little better, so your library is being updated once. {progress}",
   "@reindexBody": {
     "placeholders": {
       "progress": {

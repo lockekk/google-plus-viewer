@@ -88,11 +88,8 @@ class _PreferencesDialogState extends State<PreferencesDialog> {
         constraints: const BoxConstraints(maxWidth: 560, maxHeight: 860),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 18, 12, 4),
-            child: Row(children: [
-              Expanded(child: Text(tr.prefsTitle, style: t.titleLarge)),
-              IconButton(tooltip: tr.closeEsc, onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
-            ]),
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 4),
+            child: Align(alignment: Alignment.centerLeft, child: Text(tr.prefsTitle, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w600))),
           ),
           Flexible(
             child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 16), children: [
@@ -172,6 +169,10 @@ class _PreferencesDialogState extends State<PreferencesDialog> {
               ),
             ]),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 4, 24, 16),
+            child: Align(alignment: Alignment.centerRight, child: FilledButton(autofocus: true, onPressed: () => Navigator.pop(context), child: Text(tr.done))),
+          ),
         ]),
       ),
     );
@@ -183,11 +184,8 @@ class _Section extends StatelessWidget {
   final String title;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 18, 24, 4),
-        child: Text(
-          title.toUpperCase(),
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(letterSpacing: 1.0, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary),
-        ),
+        padding: const EdgeInsets.fromLTRB(24, 22, 24, 4),
+        child: Text(title, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant)),
       );
 }
 
@@ -218,8 +216,7 @@ class _Pad extends StatelessWidget {
   Widget build(BuildContext context) => Padding(padding: const EdgeInsets.fromLTRB(24, 0, 24, 4), child: Align(alignment: Alignment.centerLeft, child: child));
 }
 
-/// A settings row with a switch; the whole row toggles. Scaled down like
-/// MyTube's, so a list of them doesn't look heavy.
+/// A settings row with a switch; the whole row toggles.
 class _Switch extends StatelessWidget {
   const _Switch({required this.value, required this.onChanged, required this.title});
   final bool value;
@@ -230,6 +227,6 @@ class _Switch extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 24),
         title: Text(title),
         onTap: () => onChanged(!value),
-        trailing: Transform.scale(scale: 0.8, child: Switch(value: value, onChanged: onChanged, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap)),
+        trailing: Switch(value: value, onChanged: onChanged),
       );
 }

@@ -88,14 +88,20 @@ Future<void> showShortcutHelp(BuildContext context, String title, List<KeyHelp> 
                     TableRow(children: [
                       Padding(
                         padding: const EdgeInsets.fromLTRB(0, 4, 18, 4),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Theme.of(c).colorScheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                          child: Text(k, style: t.bodyMedium!.copyWith(fontWeight: FontWeight.w600)),
-                        ),
+                        // One cap per key, so "Home  End" reads as two keys.
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          for (final (i, key) in k.split(RegExp(r'\s{2,}')).indexed) ...[
+                            if (i > 0) const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Theme.of(c).colorScheme.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                              child: Text(key, style: t.bodyMedium!.copyWith(fontWeight: FontWeight.w600)),
+                            ),
+                          ],
+                        ]),
                       ),
                       Text(w, style: t.bodyMedium),
                     ]),
@@ -103,7 +109,7 @@ Future<void> showShortcutHelp(BuildContext context, String title, List<KeyHelp> 
               ),
             ),
           ),
-          actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(tr.close))],
+          actions: [FilledButton(autofocus: true, onPressed: () => Navigator.pop(c), child: Text(tr.done))],
         );
       },
     );

@@ -1,3 +1,5 @@
+import 'commands.dart';
+import 'window_title.dart';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -90,6 +92,7 @@ class _StatsScreenState extends State<StatsScreen> {
   int topTab = 0;
 
   ArchiveSession get s => widget.session;
+  late final Object _titleToken;
   final _scroll = ScrollController();
   final _content = GlobalKey();
   bool _saving = false;
@@ -97,6 +100,7 @@ class _StatsScreenState extends State<StatsScreen> {
   @override
   void initState() {
     super.initState();
+    _titleToken = WindowTitle.push('${tr.statistics} — ${s.meta.owner ?? tr.appTitle}');
     DevHarness.instance.handlers['scroll'] = (a) =>
         _scroll.jumpTo(double.tryParse(a) ?? 0);
     DevHarness.instance.handlers['png'] = _savePng;
@@ -124,6 +128,8 @@ class _StatsScreenState extends State<StatsScreen> {
 
   @override
   void dispose() {
+    WindowTitle.pop(_titleToken);
+    AppCommands.instance.unregister(this);
     final h = DevHarness.instance.handlers;
     if (h['png'] == _savePng) h.remove('png');
     _scroll.dispose();
@@ -211,6 +217,10 @@ class _StatsScreenState extends State<StatsScreen> {
   Widget build(BuildContext context) {
     _dark = Theme.of(context).brightness == Brightness.dark;
     final t = Theme.of(context).textTheme;
+    AppCommands.instance.register(this, {
+      'back': () => Navigator.of(context).maybePop(),
+      'shortcuts': () => showShortcutHelp(context, tr.statistics, _keys),
+    });
     return CallbackShortcuts(
       bindings: {
         cmd(LogicalKeyboardKey.keyE): () => _saving ? null : _exportPng(),

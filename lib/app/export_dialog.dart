@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import '../core/planner.dart';
 import 'pdf_jobs.dart';
 import 'session.dart';
 import '../l10n/l10n.dart';
+import 'dialogs.dart';
 
 String formatBytes(num b) {
   if (b >= 1 << 30) return '${(b / (1 << 30)).toStringAsFixed(2)} GB';
@@ -109,9 +111,14 @@ class _ExportDialogState extends State<ExportDialog> {
       return AlertDialog(
         title: Text(error == null ? tr.exportFinished : tr.exportFailed),
         content: SizedBox(
-          width: 520,
+          width: math.min(520, sheetSize(context, width: 520, height: 0).width),
           child: error != null
-              ? Text(error!)
+              ? Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(tr.exportFailedBody),
+                  const SizedBox(height: 10),
+                  // The system's own message, to copy into a bug report.
+                  SelectableText(error!, style: t.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                ])
               : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(tr.pdfFilesIn(done!.length, outDir!), style: t.bodyMedium),
                   const SizedBox(height: 8),
@@ -133,7 +140,7 @@ class _ExportDialogState extends State<ExportDialog> {
         ),
         actions: [
           if (error == null) TextButton(onPressed: _reveal, child: Text(tr.showInFolder)),
-          FilledButton(onPressed: () => Navigator.pop(context), child: Text(tr.done)),
+          FilledButton(autofocus: true, onPressed: () => Navigator.pop(context), child: Text(tr.done)),
         ],
       );
     }
@@ -152,6 +159,7 @@ class _ExportDialogState extends State<ExportDialog> {
     }
 
     final pl = plan;
+    final size = sheetSize(context, width: 900, height: 560);
     Widget sw(String label, bool v, ValueChanged<bool> on) => SwitchListTile(dense: true, title: Text(label), value: v, onChanged: (x) => setState(() => on(x)));
     Widget dd<T extends Enum>(String label, T value, List<T> values, String Function(T) name, ValueChanged<T> on) => Row(children: [
           SizedBox(width: 120, child: Text(label)),
@@ -160,8 +168,8 @@ class _ExportDialogState extends State<ExportDialog> {
     return AlertDialog(
       title: Text(tr.exportPdf),
       content: SizedBox(
-        width: 900,
-        height: 560,
+        width: size.width,
+        height: size.height,
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: ListView(children: [
