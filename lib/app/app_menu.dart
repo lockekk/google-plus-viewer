@@ -35,9 +35,11 @@ class AppMenuBar extends StatelessWidget {
 
   /// An item for command [id]: dimmed when the screen on top doesn't have it.
   static PlatformMenuItem _item(String id, String label, [MenuSerializableShortcut? key]) =>
-      PlatformMenuItem(label: label, shortcut: key, onSelected: _c.action(id));
+      PlatformMenuItem(label: label, shortcut: key, onSelected: _c.has(id) ? () => _c.invoke(id) : null);
 
-  static PlatformMenuItem _copy(String label, Intent intent, MenuSerializableShortcut key) => PlatformMenuItem(
+  /// An Edit command: handed to whatever has the focus (a text field, or the
+  /// selectable pages), which knows what Copy and the rest mean there.
+  static PlatformMenuItem _edit(String label, Intent intent, MenuSerializableShortcut key) => PlatformMenuItem(
         label: label,
         shortcut: key,
         onSelected: () {
@@ -56,7 +58,8 @@ class AppMenuBar extends StatelessWidget {
           PlatformMenuItem(
             label: '${tr.prefsTitle}…',
             shortcut: cmd(LogicalKeyboardKey.comma),
-            onSelected: () => showPreferences(DevHarness.instance.navigator.currentContext!),
+            // Not over a dialog (it would open on top of it).
+            onSelected: _c.blocked ? null : () => showPreferences(DevHarness.instance.navigator.currentContext!),
           ),
         ]),
         PlatformMenuItemGroup(members: [_sys(PlatformProvidedMenuItemType.servicesSubmenu)]),
@@ -82,8 +85,14 @@ class AppMenuBar extends StatelessWidget {
       ]),
       PlatformMenu(label: tr.menuEdit, menus: [
         PlatformMenuItemGroup(members: [
-          _copy(tr.menuCopy, CopySelectionTextIntent.copy, cmd(LogicalKeyboardKey.keyC)),
-          _copy(tr.menuSelectAll, const SelectAllTextIntent(SelectionChangedCause.keyboard), cmd(LogicalKeyboardKey.keyA)),
+          _edit(tr.undo, const UndoTextIntent(SelectionChangedCause.keyboard), cmd(LogicalKeyboardKey.keyZ)),
+          _edit(tr.menuRedo, const RedoTextIntent(SelectionChangedCause.keyboard), cmd(LogicalKeyboardKey.keyZ, shift: true)),
+        ]),
+        PlatformMenuItemGroup(members: [
+          _edit(tr.menuCut, CopySelectionTextIntent.cut(SelectionChangedCause.keyboard), cmd(LogicalKeyboardKey.keyX)),
+          _edit(tr.menuCopy, CopySelectionTextIntent.copy, cmd(LogicalKeyboardKey.keyC)),
+          _edit(tr.menuPaste, const PasteTextIntent(SelectionChangedCause.keyboard), cmd(LogicalKeyboardKey.keyV)),
+          _edit(tr.menuSelectAll, const SelectAllTextIntent(SelectionChangedCause.keyboard), cmd(LogicalKeyboardKey.keyA)),
         ]),
         PlatformMenuItemGroup(members: [_item('search', tr.menuSearch, cmd(LogicalKeyboardKey.keyF))]),
       ]),

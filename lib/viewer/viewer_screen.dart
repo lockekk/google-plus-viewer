@@ -227,7 +227,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
       'stats': _stats,
       'library': () => Navigator.of(context).pop(),
       'shortcuts': _help,
-    }, flags: {'sidebar': _sidebar, 'comments': s.options.showComments, 'hidden': s.showHidden, 'fold': s.foldLong, 'dual': s.dualPage});
+    }, flags: {'sidebar': _sidebar, 'comments': s.options.showComments, 'hidden': s.showHidden, 'fold': s.foldLong});
   }
 
   @override
@@ -684,38 +684,45 @@ class _ViewerScreenState extends State<ViewerScreen> {
       }
       final scale = _scale;
       // Zoomed past the window, the pages scroll sideways: without this the
-      // part of the page beyond the right edge can't be reached.
+      // part of the page beyond the right edge can't be reached. The tree has
+      // the same shape at every zoom (the horizontal view simply has nothing to
+      // scroll when the pages fit): a tree that changed shape would rebuild the
+      // list and lose the place in the document.
       final rowW = (VStyle.pageW * scale) * _perRow + (_perRow - 1) * _gap + 64;
       final contentW = math.max(c.maxWidth, rowW);
-      final wide = contentW > c.maxWidth;
-      Widget rows = SizedBox(
-        width: contentW,
-        child: ListView.builder(
-          controller: _scroll,
-          padding: const EdgeInsets.symmetric(vertical: 24),
-          itemExtent: _extent,
-          itemCount: (pg.pages.length + _perRow - 1) ~/ _perRow,
-          cacheExtent: _extent,
-          itemBuilder: (_, row) => Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var k = 0; k < _perRow; k++) ...[
-                if (k > 0) const SizedBox(width: _gap),
-                if (row * _perRow + k < pg.pages.length) _sheet(row * _perRow + k, pg, scale) else SizedBox(width: VStyle.pageW * scale),
-              ],
-            ],
+      Widget rows = Scrollbar(
+        controller: _scroll,
+        // The vertical bar belongs to the window edge, not to the wide content
+        // (the horizontal view sits between it and the list).
+        notificationPredicate: (n) => n.depth == 1,
+        child: Scrollbar(
+          controller: _hScroll,
+          child: SingleChildScrollView(
+            controller: _hScroll,
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: contentW,
+              child: ListView.builder(
+                controller: _scroll,
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                itemExtent: _extent,
+                itemCount: (pg.pages.length + _perRow - 1) ~/ _perRow,
+                cacheExtent: _extent,
+                itemBuilder: (_, row) => Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (var k = 0; k < _perRow; k++) ...[
+                      if (k > 0) const SizedBox(width: _gap),
+                      if (row * _perRow + k < pg.pages.length) _sheet(row * _perRow + k, pg, scale) else SizedBox(width: VStyle.pageW * scale),
+                    ],
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       );
-      if (wide) {
-        rows = Scrollbar(
-          controller: _hScroll,
-          child: SingleChildScrollView(controller: _hScroll, scrollDirection: Axis.horizontal, child: rows),
-        );
-      }
-      // The vertical bar belongs to the window edge, not to the wide content.
-      rows = Scrollbar(controller: _scroll, notificationPredicate: (n) => n.depth == (wide ? 1 : 0), child: rows);
       // Drag over any text on the pages to select it; Cmd/Ctrl+C copies it.
       return SelectionArea(child: rows);
     });

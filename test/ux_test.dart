@@ -81,6 +81,54 @@ void main() {
     });
   });
 
+  group('AppCommands and routes', () {
+    testWidgets('a dialog over a screen blocks its commands until it closes', (t) async {
+      final owner = Object();
+      var ran = 0;
+      AppCommands.instance.register(owner, {'print': () => ran++});
+      addTearDown(() => AppCommands.instance.unregister(owner));
+      await t.pumpWidget(MaterialApp(
+        navigatorObservers: [CommandsObserver()],
+        home: Builder(builder: (c) => TextButton(onPressed: () => showDialog<void>(context: c, builder: (_) => const AlertDialog(title: Text('Busy'))), child: const Text('go'))),
+      ));
+      expect(AppCommands.instance.has('print'), isTrue);
+      await t.tap(find.text('go'));
+      await t.pumpAndSettle();
+      expect(AppCommands.instance.has('print'), isFalse, reason: 'File > Print must not open a second dialog');
+      AppCommands.instance.invoke('print');
+      expect(ran, 0);
+      await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      await t.pumpAndSettle();
+      expect(AppCommands.instance.has('print'), isTrue);
+      AppCommands.instance.invoke('print');
+      expect(ran, 1);
+    });
+
+    testWidgets('a screen sliding away blocks commands until it is gone', (t) async {
+      await t.pumpWidget(MaterialApp(navigatorObservers: [CommandsObserver()], home: const Scaffold(body: Text('home'))));
+      final nav = t.state<NavigatorState>(find.byType(Navigator));
+      nav.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('page'))));
+      await t.pumpAndSettle();
+      expect(AppCommands.instance.blocked, isFalse);
+      nav.pop();
+      await t.pump(const Duration(milliseconds: 50));
+      expect(AppCommands.instance.blocked, isTrue, reason: 'the departing screen is still on show');
+      await t.pumpAndSettle();
+      expect(AppCommands.instance.blocked, isFalse);
+    });
+
+    test('a menu click runs the latest registration, not the one it was built with', () {
+      final c = AppCommands.instance;
+      final o = Object();
+      final ran = <String>[];
+      c.register(o, {'x': () => ran.add('old')});
+      c.register(o, {'x': () => ran.add('new')}); // same ids, new closure
+      c.invoke('x');
+      expect(ran, ['new']);
+      c.unregister(o);
+    });
+  });
+
   group('alerts', () {
     Future<void> open(WidgetTester t, void Function(Future<Object?>) got, Future<Object?> Function(BuildContext) show) async {
       await t.pumpWidget(MaterialApp(
@@ -111,18 +159,16 @@ void main() {
       expect(await r, true);
     });
 
-    testWidgets('confirmAlert: Esc cancels, Return confirms', (t) async {
+    testWidgets('confirmAlert: Esc cancels; no button is the default, so Return alone does nothing', (t) async {
       Future<Object?>? r;
       await open(t, (f) => r = f, (c) => confirmAlert(c, title: 'T', body: 'B', confirm: 'Delete'));
+      await t.sendKeyEvent(LogicalKeyboardKey.enter);
+      await t.pumpAndSettle();
+      expect(find.text('T'), findsOneWidget, reason: 'still asking: Return must not confirm an irreversible action');
       await t.sendKeyEvent(LogicalKeyboardKey.escape);
       await t.pumpAndSettle();
       expect(await r, false);
-
-      await t.tap(find.text('go'));
-      await t.pumpAndSettle();
-      await t.sendKeyEvent(LogicalKeyboardKey.enter);
-      await t.pumpAndSettle();
-      expect(await r, true, reason: 'the confirm button has focus');
+      expect(find.text('T'), findsNothing);
     });
 
     testWidgets('errorAlert: says what happened, keeps the system message, closes with OK', (t) async {
@@ -296,12 +342,47 @@ void main() {
     test('every command the menu asks for is registered by some screen', () {
       final menu = File('lib/app/app_menu.dart').readAsStringSync();
       final asked = RegExp(r"_item\('(\w+)'").allMatches(menu).map((m) => m.group(1)!).toSet();
-      final screens = [
-        for (final f in ['lib/app/home_screen.dart', 'lib/viewer/viewer_screen.dart', 'lib/app/search_screen.dart', 'lib/app/stats_screen.dart']) File(f).readAsStringSync(),
-      ].join('\n');
+      // The keys of the map literal in each `AppCommands.instance.register(this, { … })`.
+      final registered = <String>{};
+      for (final f in ['lib/app/home_screen.dart', 'lib/viewer/viewer_screen.dart', 'lib/app/search_screen.dart', 'lib/app/stats_screen.dart']) {
+        final src = File(f).readAsStringSync();
+        var from = 0;
+        while (true) {
+          final at = src.indexOf('AppCommands.instance.register(this, {', from);
+          if (at < 0) break;
+          var i = at + 'AppCommands.instance.register(this, {'.length, depth = 1;
+          final start = i;
+          while (depth > 0) {
+            final ch = src[i++];
+            if (ch == '{') depth++;
+            if (ch == '}') depth--;
+          }
+          final block = src.substring(start, i - 1);
+          // Top-level keys only: strings followed by a colon at nesting depth 0.
+          var d = 0;
+          for (var k = 0; k < block.length; k++) {
+            if ('{(['.contains(block[k])) d++;
+            if ('})]'.contains(block[k])) d--;
+            if (d == 0 && block[k] == "'") {
+              final end = block.indexOf("'", k + 1);
+              if (block.substring(end + 1).trimLeft().startsWith(':')) registered.add(block.substring(k + 1, end));
+              k = end;
+            }
+          }
+          from = i;
+        }
+      }
       for (final id in asked) {
-        expect(screens.contains("'$id'"), isTrue, reason: 'no screen registers "$id": its menu item would always be dimmed');
+        expect(registered, contains(id), reason: 'no screen registers "$id": its menu item would always be dimmed');
       }
     });
+
+    testWidgets('Edit has the usual commands', (t) async {
+      useLanguage('en');
+      await pump(t);
+      for (final label in ['Undo', 'Redo', 'Cut', 'Copy', 'Paste', 'Select All']) {
+        expect(items(t).containsKey(label), isTrue, reason: label);
+      }
+    }, skip: !Platform.isMacOS, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
   });
 }

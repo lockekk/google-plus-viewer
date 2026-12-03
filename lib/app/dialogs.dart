@@ -17,7 +17,11 @@ const alertWidth = 400.0;
 ///
 /// The confirm button is not tinted red: people chose the command
 /// ("Remove from library…") themselves, and the destructive style is for an
-/// action they didn't deliberately choose (alerts.md › Buttons).
+/// action they didn't deliberately choose (alerts.md › Buttons). No button is
+/// the default either (Return does nothing until one is chosen): these
+/// questions are about data that can't be brought back, and alerts.md says to
+/// leave out the default "to encourage people to read an alert and not just
+/// automatically press Return". Esc and Cancel dismiss it.
 Future<bool> confirmAlert(BuildContext context, {required String title, required String body, required String confirm}) async {
   final ok = await showDialog<bool>(
     context: context,
@@ -26,7 +30,7 @@ Future<bool> confirmAlert(BuildContext context, {required String title, required
       content: ConstrainedBox(constraints: const BoxConstraints(maxWidth: alertWidth), child: Text(body)),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr.cancel)),
-        FilledButton(autofocus: true, onPressed: () => Navigator.pop(c, true), child: Text(confirm)),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(confirm)),
       ],
     ),
   );

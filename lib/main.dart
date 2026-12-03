@@ -6,12 +6,14 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'app/app_menu.dart';
+import 'app/commands.dart';
 import 'app/dev_harness.dart';
 import 'app/home_screen.dart';
 import 'app/keys.dart';
 import 'app/migrate.dart';
 import 'app/preferences.dart';
 import 'app/settings.dart';
+import 'app/window_title.dart';
 import 'l10n/l10n.dart';
 
 Future<void> main() async {
@@ -61,6 +63,7 @@ class _AppState extends State<App> {
     setState(() {});
     if (_language == languageCode) return;
     _language = languageCode;
+    WindowTitle.reset();
     // Text comes from the global [tr], which no widget depends on: rebuild all.
     void all(Element e) {
       e.markNeedsBuild();
@@ -84,6 +87,8 @@ class _AppState extends State<App> {
       fontFamilyFallback: Platform.isMacOS ? null : const ['NotoSansSC', 'NotoSansKR', 'NotoColorEmoji'],
       visualDensity: VisualDensity.compact,
     );
+    // Mac chrome for now; Windows and Linux follow once checked there.
+    if (!Platform.isMacOS) return base;
     return base.copyWith(
       filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: r8)),
       outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(shape: r8)),
@@ -120,6 +125,7 @@ class _AppState extends State<App> {
       darkTheme: _theme(Brightness.dark),
       themeMode: settings.themeMode,
       navigatorKey: DevHarness.instance.navigator,
+      navigatorObservers: [CommandsObserver()],
       // ⌘, (Ctrl+, elsewhere) opens Preferences on every screen.
       builder: (context, child) => AppMenuBar(
         child: CallbackShortcuts(

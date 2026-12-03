@@ -26,7 +26,8 @@ class WindowTitle {
   }
 
   static void update(Object token, String title) {
-    if (_titles[token] == title) return;
+    // A token that was popped must not come back (nothing would remove it).
+    if (!_stack.contains(token) || _titles[token] == title) return;
     _titles[token] = title;
     _apply();
   }

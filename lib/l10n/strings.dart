@@ -219,6 +219,7 @@ abstract class Strings {
   String get menuBack;
   String get menuCloseWindow;
   String get menuCopy;
+  String get menuCut;
   String get menuEdit;
   String get menuExportPdf;
   String get menuFile;
@@ -229,6 +230,8 @@ abstract class Strings {
   String get menuHideComments;
   String get menuHideSidebar;
   String get menuLeaveOutHidden;
+  String get menuPaste;
+  String get menuRedo;
   String get menuSearch;
   String get menuSelectAll;
   String get menuShortcuts;
@@ -449,7 +452,6 @@ abstract class Strings {
   String get secReading;
   String get secStorage;
   String get sections;
-  String get settingsDone;
   String get sharedWebsites;
   String get sharedWith;
   String sharedWithX(Object who);
@@ -682,7 +684,7 @@ class StringsEn implements Strings {
   @override
   String couldNotOpenArchive(Object title) => 'Couldn’t open “' + title.toString() + '”';
   @override
-  String couldNotSave(Object error) => 'Couldn’t save the image: ' + error.toString();
+  String couldNotSave(Object error) => 'Could not save the image: ' + error.toString();
   @override
   String countComments(Object n) => 'Comments  ' + n.toString();
   @override
@@ -992,6 +994,8 @@ class StringsEn implements Strings {
   @override
   String get menuCopy => 'Copy';
   @override
+  String get menuCut => 'Cut';
+  @override
   String get menuEdit => 'Edit';
   @override
   String get menuExportPdf => 'Export PDF…';
@@ -1011,6 +1015,10 @@ class StringsEn implements Strings {
   String get menuHideSidebar => 'Hide Sidebar';
   @override
   String get menuLeaveOutHidden => 'Leave Out Hidden Posts';
+  @override
+  String get menuPaste => 'Paste';
+  @override
+  String get menuRedo => 'Redo';
   @override
   String get menuSearch => 'Search…';
   @override
@@ -1451,8 +1459,6 @@ class StringsEn implements Strings {
   String get secStorage => 'Storage';
   @override
   String get sections => 'Sections';
-  @override
-  String get settingsDone => 'Done';
   @override
   String get sharedWebsites => 'Shared websites';
   @override
@@ -2100,6 +2106,8 @@ class StringsZh implements Strings {
   @override
   String get menuCopy => '拷贝';
   @override
+  String get menuCut => '剪切';
+  @override
   String get menuEdit => '编辑';
   @override
   String get menuExportPdf => '导出 PDF…';
@@ -2119,6 +2127,10 @@ class StringsZh implements Strings {
   String get menuHideSidebar => '隐藏侧边栏';
   @override
   String get menuLeaveOutHidden => '不显示隐藏的帖子';
+  @override
+  String get menuPaste => '粘贴';
+  @override
+  String get menuRedo => '重做';
   @override
   String get menuSearch => '搜索…';
   @override
@@ -2559,8 +2571,6 @@ class StringsZh implements Strings {
   String get secStorage => '存储';
   @override
   String get sections => '分类';
-  @override
-  String get settingsDone => '完成';
   @override
   String get sharedWebsites => '分享过的网站';
   @override
@@ -3208,6 +3218,8 @@ class StringsZhTw implements Strings {
   @override
   String get menuCopy => '拷貝';
   @override
+  String get menuCut => '剪下';
+  @override
   String get menuEdit => '編輯';
   @override
   String get menuExportPdf => '匯出 PDF…';
@@ -3227,6 +3239,10 @@ class StringsZhTw implements Strings {
   String get menuHideSidebar => '隱藏側邊欄';
   @override
   String get menuLeaveOutHidden => '不顯示隱藏的貼文';
+  @override
+  String get menuPaste => '貼上';
+  @override
+  String get menuRedo => '重做';
   @override
   String get menuSearch => '搜尋…';
   @override
@@ -3667,8 +3683,6 @@ class StringsZhTw implements Strings {
   String get secStorage => '儲存空間';
   @override
   String get sections => '分類';
-  @override
-  String get settingsDone => '完成';
   @override
   String get sharedWebsites => '分享過的網站';
   @override

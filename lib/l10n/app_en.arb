@@ -71,7 +71,6 @@
   },
   "printTo": "to",
   "exportFailedBody": "The PDF files couldn’t be written. Your archive and library were not changed.",
-  "settingsDone": "Done",
   "menuFile": "File",
   "menuEdit": "Edit",
   "menuView": "View",
@@ -79,6 +78,9 @@
   "menuWindow": "Window",
   "menuHelp": "Help",
   "menuCopy": "Copy",
+  "menuRedo": "Redo",
+  "menuCut": "Cut",
+  "menuPaste": "Paste",
   "menuSelectAll": "Select All",
   "menuBack": "Back",
   "menuExportPdf": "Export PDF…",
@@ -169,7 +171,7 @@
       }
     }
   },
-  "couldNotSave": "Couldn’t save the image: {error}",
+  "couldNotSave": "Could not save the image: {error}",
   "@couldNotSave": {
     "placeholders": {
       "error": {
