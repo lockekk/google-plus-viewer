@@ -210,6 +210,7 @@ class _HomeScreenState extends State<HomeScreen> {
       'importFolder': _pickFolder,
       'shortcuts': () => showShortcutHelp(context, tr.library, keys),
     });
+    final empty = archives.isEmpty;
     return CallbackShortcuts(
       bindings: {
         cmd(LogicalKeyboardKey.keyO): _pickZips,
@@ -228,63 +229,34 @@ class _HomeScreenState extends State<HomeScreen> {
           _import(d.files.map((f) => f.path).toList());
         },
         child: Stack(children: [
-          ListView(padding: const EdgeInsets.fromLTRB(40, 40, 40, 40), children: [
-            Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(tr.appTitle, style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 4),
-                  Text(tr.homeTagline, style: t.bodyLarge?.copyWith(color: cs.onSurfaceVariant)),
-                ]),
-              ),
-              Tooltip(
-                message: withKey(tr.homeImportFolderTip, cmdLabel('O', shift: true)),
-                child: OutlinedButton.icon(onPressed: _pickFolder, icon: const Icon(Icons.folder_open_outlined), label: Text(tr.homeImportFolder)),
-              ),
-              const SizedBox(width: 10),
-              Tooltip(
-                message: withKey(tr.homeImportZipsTip, cmdLabel('O')),
-                child: FilledButton.icon(onPressed: _pickZips, icon: const Icon(Icons.add), label: Text(tr.homeImportZips)),
-              ),
-              // Language, theme and the rest are in Preferences.
-              const SizedBox(width: 6),
-              const PreferencesButton(),
-            ]),
-            const SizedBox(height: 28),
-            if (archives.isEmpty)
-              Container(
-                height: 280,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(border: Border.all(color: cs.outlineVariant, width: 1.5), borderRadius: BorderRadius.circular(16)),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.archive_outlined, size: 48, color: cs.primary),
-                  const SizedBox(height: 12),
-                  Text(tr.homeDropHere, style: t.titleMedium),
-                  const SizedBox(height: 4),
-                  Text(tr.homeSeveralParts, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                ]),
-              )
-            else
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Wrap(spacing: 16, runSpacing: 16, children: [for (final m in archives) _card(m)]),
-                const SizedBox(height: 12),
-                Text(tr.homeDropMore, style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+          // One centred column: it reads the same in a small window and on a
+          // large display, instead of clinging to the top-left corner.
+          Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: ListView(padding: const EdgeInsets.fromLTRB(32, 44, 32, 32), children: [
+                _header(empty),
+                const SizedBox(height: 28),
+                if (empty) _emptyState() else ...[for (final m in archives) ...[_card(m), const SizedBox(height: 12)]],
+                if (!empty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(tr.homeDropMore, style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant))),
+                const SizedBox(height: 28),
+                _libraryFooter(),
               ]),
-            const SizedBox(height: 28),
-            Row(children: [
-              Icon(Icons.storage_outlined, size: 16, color: cs.onSurfaceVariant),
-              const SizedBox(width: 6),
-              Expanded(child: Text(tr.homeLibraryAt(library?.root ?? ''), style: t.bodySmall, overflow: TextOverflow.ellipsis)),
-              Tooltip(message: tr.homeShowLibraryTip, child: TextButton(onPressed: library == null ? null : () => revealInFiles(library!.root), child: Text(tr.show))),
-              Tooltip(message: tr.homeChangeTip, child: TextButton(onPressed: _changeLocation, child: Text(tr.homeChange))),
-            ]),
-          ]),
+            ),
+          ),
           if (dragging)
             Positioned.fill(
-              child: Container(
-                color: cs.primary.withValues(alpha: 0.08),
-                alignment: Alignment.center,
-                child: Text(tr.homeDropToImport, style: t.headlineSmall?.copyWith(color: cs.primary)),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: cs.primary.withValues(alpha: 0.07),
+                    border: Border.all(color: cs.primary, width: 2),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Center(child: Text(tr.homeDropToImport, style: t.headlineSmall?.copyWith(color: cs.primary))),
+                ),
               ),
             ),
           if (opening) Positioned.fill(child: ColoredBox(color: cs.surface.withValues(alpha: 0.35), child: const Center(child: CircularProgressIndicator()))),
@@ -292,6 +264,69 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     )),
     );
+  }
+
+  /// Title and one line of what this is, with the import buttons below (in the
+  /// empty state they are in its own panel instead).
+  Widget _header(bool empty) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final title = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(tr.appTitle, style: t.headlineMedium?.copyWith(fontSize: 26, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 4),
+      Text(tr.homeTagline, style: t.bodyLarge?.copyWith(color: cs.onSurfaceVariant)),
+    ]);
+    final actions = Row(mainAxisSize: MainAxisSize.min, children: [
+      Tooltip(
+        message: withKey(tr.homeImportFolderTip, cmdLabel('O', shift: true)),
+        child: OutlinedButton.icon(onPressed: _pickFolder, icon: const Icon(Icons.folder_open_outlined, size: 18), label: Text(tr.homeImportFolder)),
+      ),
+      const SizedBox(width: 8),
+      Tooltip(
+        message: withKey(tr.homeImportZipsTip, cmdLabel('O')),
+        child: FilledButton.icon(onPressed: _pickZips, icon: const Icon(Icons.add, size: 18), label: Text(tr.homeImportZips)),
+      ),
+      // Language, theme and the rest are in Settings.
+      const SizedBox(width: 4),
+      const PreferencesButton(),
+    ]);
+    if (empty) return Row(children: [Expanded(child: title), const PreferencesButton()]);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [title, const SizedBox(height: 16), Align(alignment: Alignment.centerRight, child: actions)]);
+  }
+
+  /// No archive yet: say what to do, and give the buttons right here.
+  Widget _emptyState() {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 44),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(border: Border.all(color: cs.outlineVariant, width: 1.5), borderRadius: BorderRadius.circular(16)),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.archive_outlined, size: 44, color: cs.primary),
+        const SizedBox(height: 14),
+        Text(tr.homeDropHere, style: t.titleMedium, textAlign: TextAlign.center),
+        const SizedBox(height: 4),
+        Text(tr.homeSeveralParts, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant), textAlign: TextAlign.center),
+        const SizedBox(height: 22),
+        Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
+          FilledButton.icon(onPressed: _pickZips, icon: const Icon(Icons.add, size: 18), label: Text(tr.homeImportZips)),
+          OutlinedButton.icon(onPressed: _pickFolder, icon: const Icon(Icons.folder_open_outlined, size: 18), label: Text(tr.homeImportFolder)),
+        ]),
+      ]),
+    );
+  }
+
+  Widget _libraryFooter() {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    return Row(children: [
+      Icon(Icons.storage_outlined, size: 16, color: cs.onSurfaceVariant),
+      const SizedBox(width: 6),
+      Expanded(child: Text(tr.homeLibraryAt(library?.root ?? ''), style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant), overflow: TextOverflow.ellipsis)),
+      Tooltip(message: tr.homeShowLibraryTip, child: TextButton(onPressed: library == null ? null : () => revealInFiles(library!.root), child: Text(tr.show))),
+      Tooltip(message: tr.homeChangeTip, child: TextButton(onPressed: _changeLocation, child: Text(tr.homeChange))),
+    ]);
   }
 
   /// "Imported" (from N zips): this archive is a copy in the library, so it
@@ -315,60 +350,58 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// One archive: whose it is, its years and size, and where it came from. The
+  /// whole row opens it; Open is there for those who look for a button.
   Widget _card(ArchiveMeta m) {
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     String y(DateTime? d) => d == null ? '' : '${d.year}';
-    return SizedBox(
-      width: 340,
-      child: Card(
-        elevation: 0,
-        color: cs.surfaceContainerLow,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => _open(m),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                CircleAvatar(backgroundColor: cs.primary, child: Text((m.owner ?? 'G').characters.first.toUpperCase(), style: const TextStyle(color: Colors.white))),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(m.title, style: t.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    const SizedBox(height: 4),
-                    _importedBadge(m),
-                  ]),
-                ),
-                PopupMenuButton<String>(
-                  tooltip: tr.more,
-                  onSelected: (v) {
-                    if (v == 'show') revealInFiles(library!.dirOf(m.id));
-                    if (v == 'delete') _delete(m);
-                  },
-                  itemBuilder: (_) => [
-                    PopupMenuItem(value: 'show', child: Text(Platform.isMacOS ? tr.showInFinder : Platform.isWindows ? tr.showInExplorer : tr.showInFiles)),
-                    PopupMenuItem(value: 'delete', child: Text(tr.homeRemoveFromLibrary)),
-                  ],
+    String day(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    final sources = m.sources.map((s) => p.basename(s['path'] as String)).join(', ');
+    return Card(
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      color: cs.surfaceContainerLow,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.6))),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _open(m),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 10, 16),
+          child: Row(children: [
+            CircleAvatar(radius: 22, backgroundColor: cs.primary, child: Text((m.owner ?? 'G').characters.first.toUpperCase(), style: TextStyle(color: cs.onPrimary, fontSize: 17, fontWeight: FontWeight.w600))),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Flexible(child: Text(m.title, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  const SizedBox(width: 8),
+                  _importedBadge(m),
+                ]),
+                const SizedBox(height: 6),
+                Text(tr.cardSummary('${y(m.first)} – ${y(m.last)}', m.postCount, m.itemCount), style: t.bodyMedium),
+                const SizedBox(height: 2),
+                Tooltip(
+                  message: m.sources.map((s) => p.basename(s['path'] as String)).join('\n'),
+                  child: Text('${tr.cardImported(formatBytes(m.bytes), day(m.importedAt))}  ·  $sources', style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
               ]),
-              const SizedBox(height: 14),
-              Text(tr.cardSummary('${y(m.first)} – ${y(m.last)}', m.postCount, m.itemCount), style: t.bodyMedium),
-              const SizedBox(height: 4),
-              Text(tr.cardImported(formatBytes(m.bytes), '${m.importedAt.year}-${m.importedAt.month.toString().padLeft(2, '0')}-${m.importedAt.day.toString().padLeft(2, '0')}'), style: t.bodySmall),
-              const SizedBox(height: 4),
-              Tooltip(
-                message: m.sources.map((s) => p.basename(s['path'] as String)).join('\n'),
-                child: Text(m.sources.map((s) => p.basename(s['path'] as String)).join(', '), style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-              ),
-              const SizedBox(height: 10),
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.tonalIcon(onPressed: () => _open(m), icon: const Icon(Icons.menu_book_outlined, size: 18), label: Text(tr.open)),
-              ),
-            ]),
-          ),
+            ),
+            const SizedBox(width: 12),
+            FilledButton.tonalIcon(onPressed: () => _open(m), icon: const Icon(Icons.menu_book_outlined, size: 18), label: Text(tr.open)),
+            PopupMenuButton<String>(
+              tooltip: tr.more,
+              onSelected: (v) {
+                if (v == 'show') revealInFiles(library!.dirOf(m.id));
+                if (v == 'delete') _delete(m);
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'show', child: Text(Platform.isMacOS ? tr.showInFinder : Platform.isWindows ? tr.showInExplorer : tr.showInFiles)),
+                const PopupMenuDivider(),
+                PopupMenuItem(value: 'delete', child: Text(tr.homeRemoveFromLibrary)),
+              ],
+            ),
+          ]),
         ),
       ),
     );
